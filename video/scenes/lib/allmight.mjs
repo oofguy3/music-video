@@ -389,13 +389,13 @@ function paintPart(R, P) {
       if (rw > 0) {
         const rp = new Path2D();
         edgeBand(rp, S, R.light, rw, 1, 0.05, 0.6);
-        ctx.fillStyle = P.rim || R.col.rim; ctx.globalAlpha *= rimA; ctx.fill(rp); ctx.globalAlpha /= rimA;
+        ctx.fillStyle = P.rim || R.col.rim; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * rimA; ctx.fill(rp); ctx.globalAlpha = ga;
       }
       return;
     }
     const fillAll = (L) => { const path = new Path2D(); for (const q of L) crClosed(path, q, k); ctx.fill(path); };
     ctx.fillStyle = P.shade; ctx.fill(P.path);      // unioned outlines: layered fills
-    if (B) { ctx.fillStyle = P.rim || R.col.rim; ctx.globalAlpha *= rimA; fillAll(A); ctx.globalAlpha /= rimA; ctx.fillStyle = P.fill; fillAll(B); }
+    if (B) { ctx.fillStyle = P.rim || R.col.rim; const ga = ctx.globalAlpha; ctx.globalAlpha = ga * rimA; fillAll(A); ctx.globalAlpha = ga; ctx.fillStyle = P.fill; fillAll(B); }
     else { ctx.fillStyle = P.fill; fillAll(A); }
     return;
   }
@@ -1256,12 +1256,15 @@ function render(ctx, R, px, py, sx, sy, alpha, margin) {
   const bx = Math.max(0, Math.floor(x0)), by = Math.max(0, Math.floor(y0));
   const w = Math.min(cw, Math.ceil(x1)) - bx, h = Math.min(ch, Math.ceil(y1)) - by;
   if (w <= 0 || h <= 0) return;
-  if (!layerCache || layerCache.width < w || layerCache.height < h) {
-    layerCache = createCanvas(Math.max(w, layerCache?.width || 0), Math.max(h, layerCache?.height || 0));
-  }
+  // one buffer the size of the target canvas, so its size never depends on earlier calls
+  const lw = Math.max(w, Math.min(cw, 4096)), lh = Math.max(h, Math.min(ch, 4096));
+  if (!layerCache || layerCache.width !== lw || layerCache.height !== lh) layerCache = createCanvas(lw, lh);
   const lctx = layerCache.getContext('2d');
+  lctx.save();                                  // every use starts from the default drawing state
   lctx.setTransform(1, 0, 0, 1, 0, 0);
-  lctx.clearRect(0, 0, w + 2, h + 2);
+  lctx.globalAlpha = 1;
+  lctx.globalCompositeOperation = 'source-over';
+  lctx.clearRect(0, 0, layerCache.width, layerCache.height);
   lctx.setTransform(m.a, m.b, m.c, m.d, m.e - bx, m.f - by);
   lctx.translate(px, py);
   lctx.scale(sx, sy);
@@ -1269,10 +1272,12 @@ function render(ctx, R, px, py, sx, sy, alpha, margin) {
   R.ctx = lctx;
   drawGroups(R);
   R.ctx = keep;
-  lctx.setTransform(1, 0, 0, 1, 0, 0);
+  lctx.restore();
+  lctx.getImageData(0, 0, 1, 1);                // flush the pending draws before using it as a source
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha *= alpha;
+  ctx.imageSmoothingEnabled = false;            // a 1:1 copy: no filtering at the clipped edges
   ctx.drawImage(layerCache, 0, 0, w, h, bx, by, w, h);
   ctx.restore();
 }

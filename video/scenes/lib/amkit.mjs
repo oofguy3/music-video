@@ -115,15 +115,18 @@ export function withAlpha(ctx, alpha, fn) {
     bufCtx = bufCanvas.getContext('2d');
   }
   const T = ctx.getTransform();
+  bufCtx.save();                                // every use starts from the default drawing state
   bufCtx.setTransform(1, 0, 0, 1, 0, 0);
   bufCtx.globalAlpha = 1;
   bufCtx.globalCompositeOperation = 'source-over';
   bufCtx.clearRect(0, 0, cw, ch);
   bufCtx.setTransform(T.a, T.b, T.c, T.d, T.e, T.f);
   const out = fn(bufCtx);
+  bufCtx.restore();
   ctx.save();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalAlpha *= alpha;
+  ctx.imageSmoothingEnabled = false;            // a 1:1 copy
   ctx.drawImage(bufCanvas, 0, 0);
   ctx.restore();
   return out;

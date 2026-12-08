@@ -42,7 +42,8 @@ def snap(t: float) -> float:
 
 
 def r3(t: float) -> float:
-    return round(snap(t), 4)
+    # exactly the frame's time (frame / 30), so `t >= P.x` in a scene is true from the event's own frame
+    return snap(t)
 
 
 def main() -> None:
@@ -236,7 +237,7 @@ def main() -> None:
             "post": {"bloom": 0.2, "vignette": 0.2, "grain": 0.03,
                      "shake": [[E["ussof"], 0], [E["ussof"], 6, "step"], [E["impact"], 8, "smooth"], [E["impact"], 30, "step"],
                                [E["impact"] + 0.9, 0, "smooth"]],
-                     "rgbSplit": [[E["impact"], 0], [E["impact"], 24, "step"], [E["impact"] + 0.35, 0, "smooth"]],
+                     "rgbSplit": [[E["impact"] + 3 / 30, 0], [E["impact"] + 3 / 30, 24, "step"], [E["impact"] + 0.45, 0, "smooth"]],
                      "zoom": [[E["impact"], 0], [E["impact"], 0.06, "step"], [E["impact"] + 0.5, 0, "smooth"]]},
             "brief": (
                 "THE DROP KICK. Colour slams back to full saturation. SHOT 1 (start to P.impactT): a dynamic low-angle two-shot: ALL "
@@ -292,7 +293,7 @@ def main() -> None:
         {"type": "flash", "t": b_chase, "dur": "0.2s", "params": {"peak": 0.45, "tau": 0.06, "color": "#FFFFFF"}, "why": "the chase starts"},
         {"type": "flash", "t": b_kick, "dur": "0.25s", "params": {"peak": 0.7, "tau": 0.07, "color": "#FFFFFF"}, "why": "colour slams back"},
         {"type": "flash", "t": b_verdict, "dur": "0.3s", "params": {"peak": 0.6, "tau": 0.08, "color": "#FFF3C0"}, "why": "the verdict"},
-        {"type": "fade_to_black", "t": round(end - 0.5, 4), "dur": "0.5s"},
+        {"type": "fade_to_black", "t": round(end - 0.5, 4), "dur": "0.56s"},   # runs past the last frame (44.5 s)
     ]
 
     spec = {
