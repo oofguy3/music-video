@@ -125,6 +125,8 @@ export class Treatment {
     this.title = spec.title
       ? { ...spec.title, t0: snapToFrame(resolveTime(spec.title.t0 ?? 0, feats), feats.fps), t1: snapToFrame(resolveTime(spec.title.t1 ?? 5, feats), feats.fps) }
       : null;
+    // word captions: { style, lines: [{ t0, t1, words: [[t0, t1, text], ...] }] } in seconds
+    this.captions = spec.captions && Array.isArray(spec.captions.lines) ? spec.captions : null;
     this.timeline = (spec.timeline || []).map((e, idx) => this._compileEntry(e, idx, registry));
     this.timeline.sort((a, b) => a.t0 - b.t0);
     this.transitions = (spec.transitions || []).map((tr) => ({

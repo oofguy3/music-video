@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Music-video renderer CLI.
 //
-//   node render.mjs full                      1920x1080 final (x264 slow, crf 18) with audio
-//   node render.mjs preview                   960x540 quick look (veryfast) with audio
-//   node render.mjs stills --frames 100,2933  PNG stills (default 960x540; --size 1920x1080)
+//   node render.mjs full                      full-size final (x264 slow, crf 18) with audio
+//   node render.mjs preview                   half-size quick look (veryfast) with audio
+//   node render.mjs stills --frames 100,2933  PNG stills (default half size; --size 1920x1080)
 //   node render.mjs sheet --entry milksea     contact sheet of a timeline entry (or --range a:b)
 //   node render.mjs strip --around 2933       consecutive frames around an event (--radius 4)
 //   node render.mjs review                    the whole review pack (sheets, strips, filmstrip, metrics)
@@ -15,6 +15,7 @@
 //
 // Common options: --motion PATH --treatment PATH --out DIR --workers N --range a:b
 //                 --scenes debug (override every scene) --size WxH --no-dither --no-post
+// Sizes default to the treatment's canvas (global.canvas, 1920x1080 unless set, e.g. [1080, 1920]).
 
 import crypto from 'crypto';
 import { spawnSync } from 'child_process';
@@ -57,6 +58,20 @@ const treatmentPath = path.resolve(args.treatment || path.join(HERE, 'treatments
 const outDir = path.resolve(args.out || path.join(songDir, 'video'));
 const workers = Number(args.workers || 3);
 const sceneOverride = typeof args.scenes === 'string' ? args.scenes : null;
+
+let _canvas = null;
+/** The treatment's logical canvas [W, H]: global.canvas, or 1920x1080. */
+function canvasWH() {
+  if (_canvas) return _canvas;
+  let c = null;
+  try { c = JSON.parse(fs.readFileSync(treatmentPath, 'utf8')).global?.canvas; } catch { /* no treatment yet */ }
+  return (_canvas = Array.isArray(c) && c.length === 2 ? c : [1920, 1080]);
+}
+const even = (x) => 2 * Math.max(1, Math.round(x / 2));
+/** The canvas scaled by f as [w, h], rounded to even sizes for the encoder. */
+const canvasAt = (f) => canvasWH().map((v) => even(v * f));
+const sizeAt = (f) => canvasAt(f).join('x');
+const portrait = () => canvasWH()[1] > canvasWH()[0];
 
 function size(def) {
   const s = typeof args.size === 'string' ? args.size : def;
@@ -102,7 +117,7 @@ function rgbaToCanvas(buf, w, h) {
 }
 
 async function encode(kind) {
-  const [w, h] = kind === 'full' ? size('1920x1080') : size('960x540');
+  const [w, h] = kind === 'full' ? size(sizeAt(1)) : size(sizeAt(0.5));
   const F = feats();
   const frames = framesFrom(F.n);
   const range = [frames[0], frames[frames.length - 1] + 1];
@@ -154,7 +169,7 @@ async function renderTo(frames, w, h, onImage, nWorkers = workers) {
 }
 
 async function stills() {
-  const [w, h] = size('960x540');
+  const [w, h] = size(sizeAt(0.5));
   const frames = typeof args.entry === 'string' && !args.frames ? await entryFrames(args.entry, Number(args.count || 8)) : framesFrom(feats().n);
   const dir = path.join(outDir, 'stills', args.label || 'misc');
   guardIgnored(dir);
@@ -168,7 +183,7 @@ function label(ctx, text, x, y, size = 14) {
   ctx.fillText(text, x, y);
 }
 
-async function sheetOf(frames, file, { cols = 4, cw = 480, ch = 270, title = '' } = {}) {
+async function sheetOf(frames, file, { cols = portrait() ? 6 : 4, cw = canvasAt(0.25)[0], ch = canvasAt(0.25)[1], title = '' } = {}) {
   const rows = Math.ceil(frames.length / cols);
   const pad = 26;
   const sheet = createCanvas(cols * cw, rows * (ch + pad) + (title ? 30 : 0));
@@ -211,7 +226,7 @@ async function sheet() {
   }
   const dir = path.join(outDir, 'sheets');
   guardIgnored(dir);
-  const f = await sheetOf(frames, path.join(dir, name), { cols: Number(args.cols || 4), title: args.title || name });
+  const f = await sheetOf(frames, path.join(dir, name), { cols: Number(args.cols || (portrait() ? 6 : 4)), title: args.title || name });
   log(`sheet -> ${f}`);
 }
 
@@ -221,7 +236,8 @@ async function strip() {
   for (let i = c - r; i <= c + r; i++) if (i >= 0 && i < feats().n) frames.push(i);
   const dir = path.join(outDir, 'strips');
   guardIgnored(dir);
-  const f = await sheetOf(frames, path.join(dir, args.name || `strip-${c}.png`), { cols: Number(args.cols || 3), cw: 400, ch: 225, title: args.title || `around frame ${c}` });
+  const [sw, sh] = canvasAt(400 / 1920);
+  const f = await sheetOf(frames, path.join(dir, args.name || `strip-${c}.png`), { cols: Number(args.cols || (portrait() ? 9 : 3)), cw: sw, ch: sh, title: args.title || `around frame ${c}` });
   log(`strip -> ${f}`);
 }
 
@@ -254,26 +270,27 @@ async function review() {
     seen.add(f);
     const frames = [];
     for (let i = f - 4; i <= f + 4; i++) if (i >= 0 && i < F.n) frames.push(i);
-    made.push(await sheetOf(frames, path.join(dir, `strip-${name}-f${f}.png`), { cols: 3, cw: 400, ch: 225, title: `${name}: frames ${f - 4}..${f + 4} (event on f${f}, centre)` }));
+    const [sw, sh] = canvasAt(400 / 1920);
+    made.push(await sheetOf(frames, path.join(dir, `strip-${name}-f${f}.png`), { cols: portrait() ? 9 : 3, cw: sw, ch: sh, title: `${name}: frames ${f - 4}..${f + 4} (event on f${f}, centre)` }));
   }
   const bar = F.beatS * F.bpb;
   const film = [];
   for (let t = 0; t < F.duration; t += 2 * bar) film.push(Math.min(F.n - 1, Math.round(t * fps)));
-  made.push(await sheetOf(film, path.join(dir, 'filmstrip.png'), { cols: 8, cw: 240, ch: 135, title: 'story filmstrip: one frame every 2 bars' }));
+  made.push(await sheetOf(film, path.join(dir, 'filmstrip.png'), { cols: portrait() ? 12 : 8, cw: canvasAt(0.125)[0], ch: canvasAt(0.125)[1], title: 'story filmstrip: one frame every 2 bars' }));
   // timing at 1080p on a sample of frames per entry
   const sample = [];
   for (const e of tr.timeline) {
     const a = Math.round(e.t0 * fps), b = Math.min(feats().n - 1, Math.round(e.t1 * fps) - 1);
     for (let k = 0; k < 6; k++) sample.push(Math.round(a + ((b - a) * k) / 5));
   }
-  const { ms, sceneMs, seconds } = await renderFrames({ frames: sample, workers: 1, opts: opts(1920, 1080, { timing: true }), onFrame: () => {} });
+  const { ms, sceneMs, seconds } = await renderFrames({ frames: sample, workers: 1, opts: opts(...canvasAt(1), { timing: true }), onFrame: () => {} });
   const metrics = await writeMetrics(sample, ms, path.join(dir, 'metrics.json'), seconds, sceneMs);
   fs.writeFileSync(path.join(dir, 'index.json'), JSON.stringify({ files: made.map((m) => path.relative(dir, m)), metrics }, null, 1));
   log(`review pack -> ${dir} (${made.length} images)`);
 }
 
 async function hashes() {
-  const [w, h] = size('960x540');
+  const [w, h] = size(sizeAt(0.5));
   let frames = framesFrom(feats().n);
   if (args.order === 'rev') frames = [...frames].reverse();
   const out = {};
@@ -324,7 +341,7 @@ async function bench() {
     for (let k = 0; k < 4; k++) { sample.push(a + k); keep.push(false); }
     for (let k = 0; k < n; k++) { sample.push(Math.round(a + ((b - a) * k) / Math.max(1, n - 1))); keep.push(true); }
   }
-  const [w, h] = size('1920x1080');
+  const [w, h] = size(sizeAt(1));
   const { ms, sceneMs, seconds } = await renderFrames({ frames: sample, workers: 1, opts: opts(w, h, { timing: true }), onFrame: () => {} });
   const pick = (arr) => Float64Array.from(arr.filter((_, j) => keep[j]));
   const m = await writeMetrics(sample.filter((_, j) => keep[j]), pick(ms), path.join(outDir, 'work', `bench${typeof args.entry === 'string' ? '-' + args.entry : ''}.json`), seconds, pick(sceneMs));
@@ -343,7 +360,7 @@ function entryFrames(id, n) {
 
 /** Purity: the same frames rendered forward with 1 worker and in reverse with 2 must be identical. */
 async function purity() {
-  const [w, h] = size('480x270');
+  const [w, h] = size(sizeAt(0.25));
   const frames = typeof args.entry === 'string' ? await entryFrames(args.entry, Number(args.count || 10)) : framesFrom(feats().n);
   const hashOf = async (list, nw) => {
     const out = {};
@@ -364,7 +381,7 @@ async function probe() {
 const COMMANDS = { full: () => encode('full'), preview: () => encode('preview'), stills, sheet, strip, review, hashes, cut, web, bench, purity, probe };
 
 if (!COMMANDS[cmd]) {
-  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 17).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 18).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
   process.exit(cmd === 'help' ? 0 : 2);
 }
 COMMANDS[cmd]().catch((e) => { console.error(e && e.stack ? e.stack : e); process.exit(1); });

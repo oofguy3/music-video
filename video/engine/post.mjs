@@ -57,7 +57,7 @@ export class Post {
     const { w, h } = this;
     const c = createCanvas(w, h), x = c.getContext('2d');
     const img = x.createImageData(w, h), d = img.data;
-    const k = w / 1920;
+    const k = Math.min(w, h) / 1080;
     const vn = (seed, px, py) => {                       // value noise on an integer lattice
       const ix = Math.floor(px), iy = Math.floor(py), fx = px - ix, fy = py - iy;
       const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
@@ -100,7 +100,7 @@ export class Post {
   _vj(canvas, ctx, P, F) {
     const { w, h } = this;
     const frame = F && Number.isFinite(F.frame) ? F.frame : 0;
-    const k = w / 1920;
+    const k = Math.min(w, h) / 1080;
     // vjGateBy names a column (e.g. 'numb') that silences every VJ effect as it rises to 1
     const gc = P.vjGateBy && F && F.c ? F.c[P.vjGateBy] : 0;
     const gate = typeof gc === 'number' ? 1 - Math.max(0, Math.min(1, gc)) : 1;
@@ -180,7 +180,7 @@ export class Post {
     if (frostAmt > 0.002) {
       const hc = this.half.getContext('2d');
       hc.globalCompositeOperation = 'copy';
-      hc.filter = `blur(${Math.max(0.5, 1.5 * (w / 1920) * 2 * frostAmt).toFixed(2)}px)`;
+      hc.filter = `blur(${Math.max(0.5, 1.5 * (Math.min(w, h) / 1080) * 2 * frostAmt).toFixed(2)}px)`;
       hc.drawImage(canvas, 0, 0, this.half.width, this.half.height);
       hc.filter = 'none';
       ctx.globalCompositeOperation = 'source-over';
@@ -208,7 +208,7 @@ export class Post {
     const bloom = P.bloom ?? 0;
     if (bloom > 0) {
       const qc = this.q.getContext('2d');
-      const r = (P.bloomRadius ?? 24) * (w / 1920) / 4;
+      const r = (P.bloomRadius ?? 24) * (Math.min(w, h) / 1080) / 4;
       qc.globalCompositeOperation = 'copy';
       qc.filter = `blur(${r.toFixed(2)}px)`;
       qc.drawImage(canvas, 0, 0, this.q.width, this.q.height);

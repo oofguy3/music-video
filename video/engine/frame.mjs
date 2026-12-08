@@ -1,7 +1,8 @@
 // Renders one frame = pure function of (frame index, features, treatment).
 // Order: black -> scene(s) (crossfades via a blend layer) -> transitions -> title -> post
-//        -> hard-stop black -> RGBA readback (+ dither).
-// Scenes draw in logical 1920x1080 coordinates; the context is pre-scaled to the device size.
+//        -> captions -> hard-stop black -> RGBA readback (+ dither).
+// Scenes draw in logical coordinates (1920x1080, or the treatment's global.canvas, e.g. [1080, 1920]
+// for a vertical video); the context is pre-scaled to the device size.
 
 import fs from 'fs';
 import { createCanvas, ensureFonts } from './canvas.mjs';
@@ -18,6 +19,12 @@ import { loadScenes } from '../scenes/index.mjs';
 export const LOGICAL_W = 1920;
 export const LOGICAL_H = 1080;
 
+/** Logical [W, H] of a treatment: its global.canvas, or 1920x1080. */
+export function logicalSize(spec) {
+  const c = spec && spec.global && spec.global.canvas;
+  return Array.isArray(c) && c.length === 2 && c[0] > 0 && c[1] > 0 ? [c[0], c[1]] : [LOGICAL_W, LOGICAL_H];
+}
+
 const strSeed = (s) => noise.hash32(...String(s).split('').map((ch) => ch.charCodeAt(0)));
 
 export async function createRenderer({ width = 1920, height = 1080, motion, treatment, sceneOverride = null, dither = true, post = true, allowMissing = true, clock = null }) {
@@ -26,16 +33,18 @@ export async function createRenderer({ width = 1920, height = 1080, motion, trea
   const loaded = await loadScenes();
   // Scenes still being built fall back to the debug scene, so partial builds always render.
   const registry = allowMissing && loaded.debug
-    ? new Proxy(loaded, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && !['transitions', 'title', 'then'].includes(k) ? o.debug : undefined) })
+    ? new Proxy(loaded, { get: (o, k) => (k in o ? o[k] : typeof k === 'string' && !['transitions', 'title', 'captions', 'then'].includes(k) ? o.debug : undefined) })
     : loaded;
   let spec = typeof treatment === 'string' ? JSON.parse(fs.readFileSync(treatment, 'utf8')) : treatment;
   if (sceneOverride) {
     spec = { ...spec, title: null, timeline: spec.timeline.map((e) => ({ ...e, scene: sceneOverride, params: {}, post: {} })) };
   }
   const tr = new Treatment(spec, feats, registry);
+  const [LW, LH] = logicalSize(spec);
+  if (Math.abs(height / width - LH / LW) > 0.01) throw new Error(`frame ${width}x${height} does not match the treatment's ${LW}x${LH} canvas`);
   const canvas = createCanvas(width, height);
   const ctx = canvas.getContext('2d');
-  const scale = width / LOGICAL_W;
+  const scale = width / LW;
   const sprites = new Sprites();
   const postFx = new Post(width, height);
   const layers = new Map();
@@ -57,7 +66,7 @@ export async function createRenderer({ width = 1920, height = 1080, motion, trea
     return L;
   }
 
-  const base = { W: LOGICAL_W, H: LOGICAL_H, scale, devW: width, devH: height, sprites, noise, color, ease, world, createCanvas, layer };
+  const base = { W: LW, H: LH, scale, devW: width, devH: height, sprites, noise, color, ease, world, createCanvas, layer };
   const snapCache = new Map();
 
   /** The raw (pre-post) image of timeline entry `id` at time t, for afterimages; cached per frame. */
@@ -158,6 +167,18 @@ export async function createRenderer({ width = 1920, height = 1080, motion, trea
     }
     const postP = tr.postParams(primary, t);
     if (post) postFx.apply(canvas, postP, F);
+
+    // captions sit on top of the post effects, so shakes, bloom and strobes never smear them
+    if (tr.captions && registry.captions) {
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.filter = 'none';
+      const g = { ...base, ctx, snapshot };
+      ctx.save();
+      registry.captions.draw(g, t, F, tr.captions, primary ? sceneState(primary, t, F, 1) : null);
+      ctx.restore();
+    }
 
     if (F.c.stopped >= 0.5) {
       ctx.setTransform(1, 0, 0, 1, 0, 0);

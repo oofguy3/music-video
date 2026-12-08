@@ -6,7 +6,8 @@
 // while scenes are still being built.
 
 const NAMES = ['debug', 'title', 'transitions', 'dusk', 'milksea', 'deep', 'goldlake', 'storm', 'lastkite',
-  'kzRise', 'kzField', 'kzImpact', 'kzThrone', 'kzCity', 'kzPanels', 'kzRival', 'kzCrown', 'kzReign'];
+  'kzRise', 'kzField', 'kzImpact', 'kzThrone', 'kzCity', 'kzPanels', 'kzRival', 'kzCrown', 'kzReign',
+  'captions', 'amHook', 'amHero', 'amVillain', 'amCave', 'amChase', 'amSlow', 'amKick', 'amOrbit', 'amVerdict'];
 
 let cached = null;
 

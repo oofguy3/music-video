@@ -16,9 +16,10 @@ const sceneFiles = () => [...listMjs(path.join(ROOT, 'scenes')), ...listMjs(path
 const engineFiles = () => fs.readdirSync(path.join(ROOT, 'engine')).filter((f) => f.endsWith('.mjs')).map((f) => path.join(ROOT, 'engine', f));
 const strip = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
 
-test('only the title card draws text', () => {
+test('only the title card, captions and comic lettering draw text', () => {
+  const allowed = new Set(['title.mjs', 'captions.mjs', 'lettering.mjs']);
   for (const f of sceneFiles()) {
-    if (path.basename(f) === 'title.mjs') continue;
+    if (allowed.has(path.basename(f))) continue;
     assert.ok(!/\b(fillText|strokeText)\s*\(/.test(strip(read(f))), `${path.basename(f)} draws text`);
   }
 });
@@ -34,10 +35,18 @@ test('scenes and render engine are pure (no Math.random, Date, performance)', ()
   }
 });
 
+// A treatment whose global.originalAudio is true is set to our own audio (a narration we wrote), so
+// its transcript is not someone else's lyrics; every other analysed song's words are guarded.
+const ownAudio = (slug) => {
+  const t = path.join(ROOT, 'treatments', `${slug}.json`);
+  if (!fs.existsSync(t)) return false;
+  try { return JSON.parse(read(t))?.global?.originalAudio === true; } catch { return false; }
+};
 const lyricFiles = () => {
   const out = path.join(ROOT, '../out');
   if (!fs.existsSync(out)) return [];
-  return fs.readdirSync(out).map((d) => path.join(out, d, 'stages', 'lyrics.json')).filter((f) => fs.existsSync(f));
+  return fs.readdirSync(out).filter((d) => !ownAudio(d))
+    .map((d) => path.join(out, d, 'stages', 'lyrics.json')).filter((f) => fs.existsSync(f));
 };
 
 test('no lyric lines in scenes or treatments', { skip: !lyricFiles().length }, () => {

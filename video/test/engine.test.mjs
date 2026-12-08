@@ -205,3 +205,47 @@ test('the kaiser-emperor treatment resolves against its analysis', { skip: !fs.e
   assert.equal(tr.postParams(impact, 1271 / F.fps).invert, 1);   // the strike lands on its frame
   assert.equal(tr.postParams(impact, 1270 / F.fps).invert, 0);
 });
+
+test('vertical canvas: 9:16 frames, captions over post, lettering is deterministic', async () => {
+  const { createRenderer } = await import('../engine/frame.mjs');
+  const { createCanvas } = await import('../engine/canvas.mjs');
+  const { chunksOf, activeChunk } = await import('../scenes/captions.mjs');
+  const L = await import('../scenes/lib/lettering.mjs');
+  const words = [[0.5, 0.8, 'Could'], [0.85, 1.2, 'PRIME'], [1.3, 1.5, 'heroes'], [1.55, 1.9, 'win?']];
+  const spec = {
+    global: { canvas: [1080, 1920] },
+    timeline: [{ id: 'd', scene: 'debug', t0: 0, t1: '@end' }],
+    post: { vignette: 0.3 },
+    captions: { style: { size: 110 }, lines: [{ t0: 0.5, t1: 1.9, words, chunks: [2, 2] }] },
+  };
+  const line = spec.captions.lines[0];
+  assert.deepEqual(chunksOf(line).map((c) => c.map((w) => w.text)), [['COULD', 'PRIME'], ['HEROES', 'WIN?']]);
+  assert.equal(chunksOf(line)[0][1].emph, true);
+  assert.equal(activeChunk(spec.captions, 0.3), null);
+  assert.equal(activeChunk(spec.captions, 1.0).index, 0);
+  assert.equal(activeChunk(spec.captions, 1.4).index, 1);
+  assert.equal(activeChunk(spec.captions, 3.0), null);       // gone after its hold
+  const r = await createRenderer({ width: 108, height: 192, motion: fixtureMotion(), treatment: spec });
+  const px = (f) => Buffer.from(r.renderFrame(f));
+  const withCap = px(30), again = px(30);
+  assert.ok(withCap.equals(again), 'deterministic');
+  const r2 = await createRenderer({ width: 108, height: 192, motion: fixtureMotion(), treatment: { ...spec, captions: null } });
+  assert.ok(!withCap.equals(Buffer.from(r2.renderFrame(30))), 'captions drawn');
+  assert.ok(px(90).equals(Buffer.from(r2.renderFrame(90))), 'no captions when no word is near');
+  await assert.rejects(createRenderer({ width: 192, height: 108, motion: fixtureMotion(), treatment: spec }), /canvas/);
+  const draw = () => {
+    const c = createCanvas(108, 192), ctx = c.getContext('2d');
+    ctx.scale(0.1, 0.1);
+    const g = { ctx, W: 1080, H: 1920, scale: 0.1, createCanvas, layer: () => { const lc = createCanvas(108, 192); return { canvas: lc, ctx: lc.getContext('2d') }; } };
+    L.burst(ctx, 540, 900, 400, { seed: 3 });
+    const a = L.slamIn(1.05, 1.0);
+    L.letter(g, 'BOOM!', 540, 900, { size: 220, scale: a.scale, rotate: a.rot, jitter: 4, boil: 2 });
+    L.balloon(ctx, 540, 400, 300, 160, { tx: 700, ty: 700, shout: true });
+    L.ribbon(ctx, 540, 1500, 800, 160);
+    L.stamp(g, 'K.O.', 540, 1500, { size: 140 });
+    return Buffer.from(ctx.getImageData(0, 0, 108, 192).data);
+  };
+  assert.ok(draw().equals(draw()));
+  assert.equal(L.slamIn(0.5, 1).alpha, 0);
+  assert.ok(Math.abs(L.slamIn(3, 1).scale - 1) < 1e-6);
+});
