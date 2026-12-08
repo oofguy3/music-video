@@ -114,8 +114,15 @@ export function draw(g, t, F, P) {
     // the twinkle
     if (reached(t, P.twinkleT)) {
       const tu = t - P.twinkleT;
-      const r = 110 * Math.exp(-tu / 0.35) * (0.6 + 0.4 * Math.abs(Math.sin(tu * 40)));
-      if (r > 3) K.twinkle(ctx, SKY_POINT[0], SKY_POINT[1], r, { rot: tu * 3 });
+      const r = 190 * Math.exp(-tu / 0.35) * (0.6 + 0.4 * Math.abs(Math.sin(tu * 40)));
+      if (r > 3) {
+        const gl = ctx.createRadialGradient(SKY_POINT[0], SKY_POINT[1], 0, SKY_POINT[0], SKY_POINT[1], r * 2.2);
+        gl.addColorStop(0, `rgba(255,255,240,${Math.min(1, r / 120)})`);
+        gl.addColorStop(1, 'rgba(255,255,240,0)');
+        ctx.fillStyle = gl;
+        ctx.fillRect(SKY_POINT[0] - r * 2.2, SKY_POINT[1] - r * 2.2, r * 4.4, r * 4.4);
+        K.twinkle(ctx, SKY_POINT[0], SKY_POINT[1], r, { rot: tu * 3 });
+      }
     }
   }
   ctx.restore();

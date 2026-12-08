@@ -133,7 +133,7 @@ export function draw(g, t, F, P, S) {
   ctx.restore();
 
   if (boom) {
-    const s = slamIn(t, P.soundT, { from: 3, shake: 18 });
+    const s = slamIn(t, P.soundT - 0.05, { from: 3, shake: 18 });   // on screen from the boom's own frame
     burst(ctx, 540 + s.dx, 380 + s.dy, 250 * s.scale, { spikes: 16, seed: 3 + (bo % 3), fill: '#6FD3FF', lineW: 9, alpha: s.alpha });
     letter(g, 'BOOM!', 540 + s.dx, 385 + s.dy, { size: 190, fill: FILLS.hero, outer: '#FFFFFF', scale: s.scale, rotate: -0.08 + s.rot, alpha: s.alpha, jitter: 3, boil: bo });
   }

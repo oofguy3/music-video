@@ -170,7 +170,8 @@ def main() -> None:
                      "shake": [[E["explosion"], 0], [E["explosion"], 26, "step"], [E["explosion"] + 1.2, 0, "smooth"],
                                [E["iamhere"], 0], [E["iamhere"], 12, "step"], [E["iamhere"] + 0.5, 0, "smooth"]],
                      "invert": [[E["explosion"], 0], [E["explosion"], 1, "step"], [E["explosion"] + 2 / 30, 0, "step"]],
-                     "flash": [[E["explosion"], 0], [E["explosion"] + 2 / 30, 0.9, "step"], [E["explosion"] + 0.5, 0, "smooth"]]},
+                     "flash": [[E["explosion"], 0], [E["explosion"] + 2 / 30, 0.9, "step"], [E["explosion"] + 0.5, 0, "smooth"],
+                               [E["iamhere"], 0], [E["iamhere"], 0.5, "step"], [E["iamhere"] + 0.3, 0, "smooth"]]},
             "brief": (
                 "THE PLAN. 'Bin Laden's plan? Hide in a cave.' then 'All Might's plan? Remove... the mountain.' SHOT 1 (start to "
                 "P.amPlanT): a big cartoon desert MOUNTAIN (layered ochre/brown rock strata, chunky outlined shapes, a hot pale sky, "

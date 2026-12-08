@@ -138,6 +138,8 @@ export function draw(g, t, F, P) {
   // the landing
   if (reached(t, P.iamhereT)) {
     const lu = seg(t, P.iamhereT, P.iamhereT + 0.6);
+    const hu = (t - P.iamhereT) / 0.18;
+    if (hu < 1) burst(ctx, 470, 1420, 160 + 520 * hu, { spikes: 16, seed: 12, fill: '#FFFFFF', lineW: 0, alpha: 0.85 * (1 - hu) });
     K.groundCracks(ctx, 470, 1505, 260, { seed: 5, grow: outCubic(lu * 2.5) });
     if (lu < 1) K.dustCloud(ctx, 470, 1490, 120 + 220 * lu, { seed: 8, grow: lu, alpha: 1 - lu, flat: 0.6 });
   }
