@@ -526,7 +526,7 @@
     ]
    },
    "post": {},
-   "brief": "A rapid exchange in quick cuts (one every two beats): Levi's blades against Deku's iron gauntlets. Sparks fly, and Deku is pushed back step by step, green lightning crackling."
+   "brief": "A rapid exchange in quick cuts (one every two beats): Levi's blades against Deku's iron gauntlets, sparks flying. Deku is pushed back step by step, and Levi's last cut opens a long tear in Deku's sleeve: Levi wins this exchange."
   },
   {
    "id": "S16",
@@ -677,7 +677,7 @@
     ]
    },
    "post": {},
-   "brief": "Aerial chase between the skyscrapers. Bakugo rockets on explosions while Mikasa swings on her wires, intercepting. They trade a blade swipe against a gauntlet (beat 7). Wide sky shot, then a tracking shot alongside them."
+   "brief": "Aerial chase between the skyscrapers. Bakugo rockets on explosions while Mikasa swings on her wires, intercepting. Neither can land a hit: blast, dodge, swipe, block (blade on gauntlet at beat 7). Wide sky shot, then a tracking shot alongside them."
   },
   {
    "id": "S19",
@@ -687,18 +687,15 @@
    "params": {
     "shot": "S19",
     "cues": {
-     "spark": [
-      40.0
+     "whoosh": [
+      40.2,
+      40.8
+     ],
+     "thud": [
+      40.6
      ]
     },
-    "lines": [
-     [
-      40.2,
-      "bakugo",
-      "Not bad, scarf girl! But—",
-      "say"
-     ]
-    ],
+    "lines": [],
     "beats": [
      40.0,
      40.4,
@@ -706,8 +703,25 @@
      41.2
     ]
    },
-   "post": {},
-   "brief": "Mid-air close-up: Bakugo hanging on an explosion, grinning at Mikasa."
+   "post": {
+    "shake": [
+     [
+      40.6,
+      0
+     ],
+     [
+      40.6,
+      10,
+      "step"
+     ],
+     [
+      40.9,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Mikasa slips under a blast and lands a spinning kick to Bakugo's chest. He spirals down toward the street."
   },
   {
    "id": "S20",
@@ -717,21 +731,24 @@
    "params": {
     "shot": "S20",
     "cues": {
+     "explode_m": [
+      41.733333333333334
+     ],
      "explode_l": [
-      41.8
+      42.2
      ],
      "glass": [
-      42.4
+      42.8
      ],
      "crash": [
-      42.43333333333333
+      42.833333333333336
      ]
     },
     "lines": [
      [
-      41.666666666666664,
+      41.766666666666666,
       "bakugo",
-      "—DIE!!!",
+      "Not bad, scarf girl! But— DIE!!!",
       "shout"
      ]
     ],
@@ -745,32 +762,42 @@
    "post": {
     "shake": [
      [
-      41.8,
+      41.733333333333334,
       0
      ],
      [
-      41.8,
-      22,
+      41.733333333333334,
+      10,
       "step"
      ],
      [
-      42.4,
+      42.083333333333336,
       0,
       "smooth"
      ],
      [
-      42.43333333333333,
+      42.2,
+      22,
+      "step"
+     ],
+     [
+      42.800000000000004,
+      0,
+      "smooth"
+     ],
+     [
+      42.833333333333336,
       14,
       "step"
      ],
      [
-      42.83333333333333,
+      43.233333333333334,
       0,
       "smooth"
      ]
     ]
    },
-   "brief": "A huge point-blank explosion. Mikasa blocks with crossed blades and is blasted back through an office window."
+   "brief": "Inches above the asphalt Bakugo stops his fall with a blast, then fires back point-blank: a huge explosion. Mikasa crosses her blades and is blown back through an office window."
   },
   {
    "id": "S21",
@@ -1019,7 +1046,7 @@
      ]
     ]
    },
-   "brief": "Deku's flying kick: ST. LOUIS SMASH. Naoya steps aside in a 24-fps stutter and the kick hits only his afterimage, which dissolves; the shockwave flattens a car behind it."
+   "brief": "Deku's flying kick: ST. LOUIS SMASH. Naoya steps aside in a 24-fps stutter and the kick hits only his afterimage, but the shockwave rips Naoya's sleeve to shreds and flattens a car. Naoya glances at the torn sleeve, annoyed: a near miss."
   },
   {
    "id": "S27",
@@ -1201,7 +1228,7 @@
      ]
     ]
    },
-   "brief": "Levi and Mikasa dive from both sides and cross their blades through the frozen cel: an X-slash with two white arcs and sparks. The cel shatters."
+   "brief": "Levi and Mikasa dive from both sides and cross their blades through the frozen cel: an X-slash with two white arcs and sparks. The cel shatters; Danger Sense lets Deku get his gauntlets up at the last instant, but the blow still smashes him down."
   },
   {
    "id": "S31",
@@ -1755,7 +1782,7 @@
      ]
     ]
    },
-   "brief": "Deku swings her down into a parked truck, which crumples; her blades clatter away."
+   "brief": "Deku swings her down into a parked truck, which crumples; her blades clatter away. (Heroes score.)"
   },
   {
    "id": "S45",
@@ -1765,24 +1792,18 @@
    "params": {
     "shot": "S45",
     "cues": {
-     "afterimage": [
-      105.6
+     "whoosh": [
+      105.8
      ],
-     "smash_m": [
-      106.0
+     "slash": [
+      106.0,
+      106.2
      ],
-     "crash": [
+     "thud": [
       106.6
      ]
     },
-    "lines": [
-     [
-      105.83333333333333,
-      "deku",
-      "DELAWARE SMASH!",
-      "attack"
-     ]
-    ],
+    "lines": [],
     "beats": [
      105.6,
      106.0,
@@ -1793,65 +1814,54 @@
    "post": {
     "shake": [
      [
-      106.0,
+      106.6,
       0
      ],
      [
-      106.0,
-      20,
-      "step"
-     ],
-     [
-      106.5,
-      0,
-      "smooth"
-     ],
-     [
       106.6,
-      14,
+      10,
       "step"
      ],
      [
-      107.0,
+      106.89999999999999,
       0,
       "smooth"
      ]
     ]
    },
-   "brief": "Naoya stutters in through the smoke at Deku. Danger Sense, and Deku turns and flicks: DELAWARE SMASH, an air blast that blows Naoya out of the smoke and into a billboard."
+   "brief": "Levi uses the smoke against them: he bursts out of the murk behind Deku and slashes across his back. The cape shreds and Deku stumbles forward. (The trio answers.)"
   },
   {
    "id": "S46",
    "scene": "fsCounterA",
    "t0": 107.2,
-   "t1": 110.4,
+   "t1": 108.8,
    "params": {
     "shot": "S46",
     "cues": {
-     "explode_m": [
+     "afterimage": [
+      107.2
+     ],
+     "smash_m": [
       107.6
      ],
-     "whoosh": [
-      108.0
+     "crash": [
+      108.2
      ]
     },
     "lines": [
      [
-      107.4,
-      "bakugo",
-      "Clear!",
-      "shout"
+      107.43333333333334,
+      "deku",
+      "DELAWARE SMASH!",
+      "attack"
      ]
     ],
     "beats": [
      107.2,
      107.6,
      108.0,
-     108.4,
-     108.8,
-     109.2,
-     109.6,
-     110.0
+     108.4
     ]
    },
    "post": {
@@ -1862,11 +1872,71 @@
      ],
      [
       107.6,
+      20,
+      "step"
+     ],
+     [
+      108.1,
+      0,
+      "smooth"
+     ],
+     [
+      108.2,
+      14,
+      "step"
+     ],
+     [
+      108.60000000000001,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Naoya stutters in through the smoke at Deku. Danger Sense, and Deku turns and flicks: DELAWARE SMASH, an air blast that blows Naoya out of the smoke and into a billboard."
+  },
+  {
+   "id": "S47",
+   "scene": "fsCounterA",
+   "t0": 108.8,
+   "t1": 110.4,
+   "params": {
+    "shot": "S47",
+    "cues": {
+     "explode_m": [
+      109.2
+     ],
+     "whoosh": [
+      109.6
+     ]
+    },
+    "lines": [
+     [
+      109.0,
+      "bakugo",
+      "Clear!",
+      "shout"
+     ]
+    ],
+    "beats": [
+     108.8,
+     109.2,
+     109.6,
+     110.0
+    ]
+   },
+   "post": {
+    "shake": [
+     [
+      109.2,
+      0
+     ],
+     [
+      109.2,
       10,
       "step"
      ],
      [
-      107.94999999999999,
+      109.55,
       0,
       "smooth"
      ]
@@ -1875,12 +1945,12 @@
    "brief": "Bakugo spins with explosions and the blast ring blows all the smoke away, revealing Levi in mid-air."
   },
   {
-   "id": "S47",
+   "id": "S48",
    "scene": "fsCounterA",
    "t0": 110.4,
    "t1": 112.0,
    "params": {
-    "shot": "S47",
+    "shot": "S48",
     "cues": {
      "flash": [
       110.8
@@ -1922,18 +1992,21 @@
    "brief": "Bakugo points his palm at Levi: STUN GRENADE, a blinding white flash."
   },
   {
-   "id": "S48",
+   "id": "S49",
    "scene": "fsCounterA",
    "t0": 112.0,
    "t1": 113.6,
    "params": {
-    "shot": "S48",
+    "shot": "S49",
     "cues": {
      "slash": [
       112.4
      ],
      "clang": [
       112.6
+     ],
+     "spark": [
+      112.8
      ]
     },
     "lines": [],
@@ -1945,15 +2018,15 @@
     ]
    },
    "post": {},
-   "brief": "Levi, eyes squeezed shut, still slashes on instinct and grazes Bakugo's gauntlet with a shower of sparks."
+   "brief": "Levi, eyes squeezed shut, still slashes on instinct. His blade bites into Bakugo's right gauntlet, which cracks and sparks. Even blind, he lands it."
   },
   {
-   "id": "S49",
+   "id": "S50",
    "scene": "fsCounterA",
    "t0": 113.6,
    "t1": 116.8,
    "params": {
-    "shot": "S49",
+    "shot": "S50",
     "cues": {
      "explode_s": [
       114.0,
@@ -2031,12 +2104,12 @@
    "brief": "CLUSTER: a chain of explosions climbing up to Levi. One hits his gas tank, which sputters; Levi drops and rolls."
   },
   {
-   "id": "S50",
+   "id": "S51",
    "scene": "fsCounterB",
    "t0": 116.8,
    "t1": 120.0,
    "params": {
-    "shot": "S50",
+    "shot": "S51",
     "cues": {
      "spear": [
       117.6,
@@ -2045,6 +2118,9 @@
      "explode_l": [
       118.4,
       118.6
+     ],
+     "crash": [
+      119.2
      ]
     },
     "lines": [],
@@ -2101,24 +2177,37 @@
       "step"
      ],
      [
-      119.19999999999999,
+      119.16666666666667,
+      0,
+      "smooth"
+     ],
+     [
+      119.2,
+      14,
+      "step"
+     ],
+     [
+      119.60000000000001,
       0,
       "smooth"
      ]
     ]
    },
-   "brief": "Mikasa, up again, raises her Thunder Spears and fires two at Bakugo. They stick, and a beat later explode in a huge double blast."
+   "brief": "Mikasa, up again, fires two Thunder Spears at Bakugo. They stick, and a beat later explode square on him in a huge double blast that hurls him into a building facade. (The trio answers, hard.)"
   },
   {
-   "id": "S51",
+   "id": "S52",
    "scene": "fsCounterB",
    "t0": 120.0,
    "t1": 123.2,
    "params": {
-    "shot": "S51",
+    "shot": "S52",
     "cues": {
-     "spark": [
+     "debris": [
       120.0
+     ],
+     "spark": [
+      120.8
      ]
     },
     "lines": [
@@ -2141,15 +2230,15 @@
     ]
    },
    "post": {},
-   "brief": "Bakugo walks out of the fireball, laughing, shrugging off the smoke."
+   "brief": "Bakugo staggers out of the crater in the wall: one gauntlet cracked, smoking, swaying, but laughing."
   },
   {
-   "id": "S52",
+   "id": "S53",
    "scene": "fsCounterB",
    "t0": 123.2,
    "t1": 126.4,
    "params": {
-    "shot": "S52",
+    "shot": "S53",
     "cues": {
      "slash": [
       123.2,
@@ -2157,11 +2246,13 @@
      ],
      "clang": [
       123.6,
-      124.4,
-      125.2
+      124.4
      ],
      "snap": [
-      125.26666666666667
+      124.8
+     ],
+     "thud": [
+      125.2
      ]
     },
     "lines": [],
@@ -2176,16 +2267,33 @@
      126.0
     ]
    },
-   "post": {},
-   "brief": "Mikasa against Deku: a blade flurry against Full Cowl dodges. Deku blocks one strike with his iron gauntlet and her blade snaps clean in two."
+   "post": {
+    "shake": [
+     [
+      125.2,
+      0
+     ],
+     [
+      125.2,
+      10,
+      "step"
+     ],
+     [
+      125.5,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Mikasa against Deku: a blade flurry against Full Cowl dodges. Deku's gauntlet snaps her blade in two, but she spins straight into a kick that cracks across his jaw. Both slide back, even."
   },
   {
-   "id": "S53",
+   "id": "S54",
    "scene": "fsCounterB",
    "t0": 126.4,
    "t1": 129.6,
    "params": {
-    "shot": "S53",
+    "shot": "S54",
     "cues": {
      "debris": [
       126.8
@@ -2214,12 +2322,12 @@
    "brief": "Naoya peels himself out of the billboard: hair a mess, furious, a vein on his forehead."
   },
   {
-   "id": "S54",
+   "id": "S55",
    "scene": "fsCounterB",
    "t0": 129.6,
    "t1": 132.8,
    "params": {
-    "shot": "S54",
+    "shot": "S55",
     "cues": {
      "click": [
       130.4,
@@ -2252,12 +2360,12 @@
    "brief": "Levi on one knee swaps to his last gas tank and slams fresh blades into his handles, calm and focused."
   },
   {
-   "id": "S55",
+   "id": "S56",
    "scene": "fsCounterB",
    "t0": 132.8,
    "t1": 137.6,
    "params": {
-    "shot": "S55",
+    "shot": "S56",
     "cues": {
      "zip": [
       132.8
@@ -2303,22 +2411,25 @@
      ]
     ]
    },
-   "brief": "The trio regroups on a high rooftop against the dusk sky, looking down. A slow push as the music tightens."
+   "brief": "The trio regroups on a high rooftop against the dusk sky, looking down at the two battered heroes. A slow push as the music tightens."
   },
   {
-   "id": "S56",
+   "id": "S57",
    "scene": "fsStands",
    "t0": 137.6,
    "t1": 140.8,
    "params": {
-    "shot": "S56",
+    "shot": "S57",
     "cues": {
      "afterimage": [
       137.6,
-      138.0,
-      138.4,
       138.8,
-      139.2
+      139.6
+     ],
+     "thud": [
+      138.0,
+      138.2,
+      138.4
      ]
     },
     "lines": [
@@ -2340,16 +2451,53 @@
      140.4
     ]
    },
-   "post": {},
-   "brief": "Naoya at full speed: the screen fills with 24-fps afterimages strobing toward Bakugo, a film-strip motif racing across the frame."
+   "post": {
+    "shake": [
+     [
+      138.0,
+      0
+     ],
+     [
+      138.0,
+      10,
+      "step"
+     ],
+     [
+      138.16666666666666,
+      0,
+      "smooth"
+     ],
+     [
+      138.2,
+      10,
+      "step"
+     ],
+     [
+      138.36666666666667,
+      0,
+      "smooth"
+     ],
+     [
+      138.4,
+      10,
+      "step"
+     ],
+     [
+      138.70000000000002,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Naoya at full speed: the screen fills with 24-fps afterimages and a film-strip motif racing across the frame. He lands three palm strikes on Deku in one second, and Deku reels. Then he turns on Bakugo."
   },
   {
-   "id": "S57",
+   "id": "S58",
    "scene": "fsStands",
    "t0": 140.8,
    "t1": 142.4,
    "params": {
-    "shot": "S57",
+    "shot": "S58",
     "cues": {
      "freeze": [
       141.6
@@ -2407,18 +2555,24 @@
    "brief": "Naoya's palm touches Bakugo, but Bakugo was waiting and detonates point-blank. Naoya's own cel frame cracks and he is blown away."
   },
   {
-   "id": "S58",
+   "id": "S59",
    "scene": "fsStands",
    "t0": 142.4,
    "t1": 145.6,
    "params": {
-    "shot": "S58",
+    "shot": "S59",
     "cues": {
      "zip": [
       142.4
      ],
      "spin": [
       142.8
+     ],
+     "thud": [
+      144.4
+     ],
+     "crash": [
+      144.8
      ]
     },
     "lines": [],
@@ -2433,16 +2587,43 @@
      145.2
     ]
    },
-   "post": {},
-   "brief": "Levi's SPIN attack: a whirling cyclone of blade arcs descending on Deku from above."
+   "post": {
+    "shake": [
+     [
+      144.4,
+      0
+     ],
+     [
+      144.4,
+      10,
+      "step"
+     ],
+     [
+      144.70000000000002,
+      0,
+      "smooth"
+     ],
+     [
+      144.8,
+      14,
+      "step"
+     ],
+     [
+      145.20000000000002,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Levi's SPIN attack: a whirling cyclone of blade arcs descending on Deku. Its edge catches him: costume shredded, he is thrown across the street. (The trio scores.)"
   },
   {
-   "id": "S59",
+   "id": "S60",
    "scene": "fsStands",
    "t0": 145.6,
    "t1": 147.2,
    "params": {
-    "shot": "S59",
+    "shot": "S60",
     "cues": {
      "float": [
       145.8
@@ -2464,15 +2645,15 @@
     ]
    },
    "post": {},
-   "brief": "Deku FLOATs straight up over the cyclone, with an air ripple under his feet."
+   "brief": "The cyclone comes round for a second pass; Deku FLOATs straight up out of its path by a hair."
   },
   {
-   "id": "S60",
+   "id": "S61",
    "scene": "fsStands",
    "t0": 147.2,
    "t1": 148.8,
    "params": {
-    "shot": "S60",
+    "shot": "S61",
     "cues": {
      "whip": [
       147.4
@@ -2520,12 +2701,12 @@
    "brief": "Blackwhip catches both of Levi's blades mid-spin. Levi lets them go and kicks Deku square in the face, a clean hit."
   },
   {
-   "id": "S61",
+   "id": "S62",
    "scene": "fsStands",
    "t0": 148.8,
    "t1": 150.4,
    "params": {
-    "shot": "S61",
+    "shot": "S62",
     "cues": {},
     "lines": [
      [
@@ -2546,21 +2727,24 @@
    "brief": "Levi lands lightly; Deku wipes his mouth and smiles. Mutual respect."
   },
   {
-   "id": "S62",
+   "id": "S63",
    "scene": "fsStands",
    "t0": 150.4,
    "t1": 153.6,
    "params": {
-    "shot": "S62",
+    "shot": "S63",
     "cues": {
-     "explode_m": [
+     "clang": [
       150.8
      ],
-     "clang": [
+     "slash": [
       151.2
      ],
-     "whoosh": [
-      151.6
+     "explode_m": [
+      152.0
+     ],
+     "thud": [
+      152.4
      ]
     },
     "lines": [],
@@ -2578,30 +2762,40 @@
    "post": {
     "shake": [
      [
-      150.8,
+      152.0,
       0
      ],
      [
-      150.8,
+      152.0,
       10,
       "step"
      ],
      [
-      151.15,
+      152.35,
+      0,
+      "smooth"
+     ],
+     [
+      152.4,
+      10,
+      "step"
+     ],
+     [
+      152.70000000000002,
       0,
       "smooth"
      ]
     ]
    },
-   "brief": "Mikasa dives from above with blades; Bakugo intercepts with an explosion-propelled kick. Blade against gauntlet, both sliding back."
+   "brief": "Mikasa dives on Bakugo and pins his cracked gauntlet to a wall with her blade. He blasts free with the other hand; both are knocked sprawling."
   },
   {
-   "id": "S63",
+   "id": "S64",
    "scene": "fsStands",
    "t0": 153.6,
    "t1": 156.8,
    "params": {
-    "shot": "S63",
+    "shot": "S64",
     "cues": {
      "zip": [
       153.6,
@@ -2624,15 +2818,15 @@
     ]
    },
    "post": {},
-   "brief": "The three take positions in a pincer: Levi left, Mikasa right, Naoya above. Slow push on the two heroes."
+   "brief": "The three take positions in a pincer: Levi left, Mikasa right, Naoya above. The heroes are breathing hard, back to back. Slow push."
   },
   {
-   "id": "S64",
+   "id": "S65",
    "scene": "fsStands",
    "t0": 156.8,
    "t1": 163.2,
    "params": {
-    "shot": "S64",
+    "shot": "S65",
     "cues": {
      "zip": [
       156.8,
@@ -2672,12 +2866,12 @@
    "brief": "All three attack at once from three sides, and time slows to a crawl (the music drops). Blade tips glint and Naoya's palm reaches."
   },
   {
-   "id": "S65",
+   "id": "S66",
    "scene": "fsFinale",
    "t0": 163.2,
    "t1": 166.4,
    "params": {
-    "shot": "S65",
+    "shot": "S66",
     "cues": {
      "heartbeat": [
       163.2
@@ -2712,12 +2906,12 @@
    "brief": "Slow motion, back to back: the three closing in from all sides; the heroes' eyes meet."
   },
   {
-   "id": "S66",
+   "id": "S67",
    "scene": "fsFinale",
    "t0": 166.4,
    "t1": 168.0,
    "params": {
-    "shot": "S66",
+    "shot": "S67",
     "cues": {
      "whip": [
       166.4,
@@ -2766,12 +2960,12 @@
    "brief": "Blackwhip explodes out of Deku and binds Levi and Mikasa in mid-air, wrapping them tight."
   },
   {
-   "id": "S67",
+   "id": "S68",
    "scene": "fsFinale",
    "t0": 168.0,
    "t1": 171.2,
    "params": {
-    "shot": "S67",
+    "shot": "S68",
     "cues": {
      "explode_s": [
       168.0,
@@ -2875,12 +3069,12 @@
    "brief": "Bakugo spins into the air, explosions building into a tornado: HOWITZER IMPACT blasts Naoya into the sky."
   },
   {
-   "id": "S68",
+   "id": "S69",
    "scene": "fsFinale",
    "t0": 171.2,
    "t1": 172.8,
    "params": {
-    "shot": "S68",
+    "shot": "S69",
     "cues": {
      "explode_m": [
       171.6
@@ -2922,18 +3116,24 @@
      ]
     ]
    },
-   "brief": "Bakugo grabs Deku's wrist and launches him straight up with an explosion."
+   "brief": "Bakugo, his gauntlet finally shattering, grabs Deku's wrist and launches him straight up with his last big explosion."
   },
   {
-   "id": "S69",
+   "id": "S70",
    "scene": "fsFinale",
    "t0": 172.8,
    "t1": 176.0,
    "params": {
-    "shot": "S69",
+    "shot": "S70",
     "cues": {
      "crackle_big": [
       172.8
+     ],
+     "gas": [
+      173.6
+     ],
+     "zip": [
+      174.0
      ],
      "riser": [
       174.4
@@ -2952,16 +3152,19 @@
     ]
    },
    "post": {},
-   "brief": "Deku in the sky at 100%: his arm blazing with green lightning, costume torn, cape streaming. The bound duo far below."
+   "brief": "Deku in the sky at 100%, his arm blazing with lightning. Below, Levi spins free of the Blackwhip on his last gas and rockets straight up at him, blade first."
   },
   {
-   "id": "S70",
+   "id": "S71",
    "scene": "fsFinale",
    "t0": 176.0,
    "t1": 179.2,
    "params": {
-    "shot": "S70",
+    "shot": "S71",
     "cues": {
+     "clang": [
+      177.2
+     ],
      "silence": [
       178.0
      ],
@@ -3044,15 +3247,15 @@
      ]
     ]
    },
-   "brief": "DETROIT SMASH straight down: a colossal punch and an air-pressure cone. The clouds part above him."
+   "brief": "DETROIT SMASH against Levi's blade. In slow motion the blade tip stops an inch from Deku's eye as the punch lands. The blade shatters, and the air-pressure cone parts the clouds."
   },
   {
-   "id": "S71",
+   "id": "S72",
    "scene": "fsFinale",
    "t0": 179.2,
    "t1": 182.4,
    "params": {
-    "shot": "S71",
+    "shot": "S72",
     "cues": {
      "impact": [
       179.2
@@ -3091,15 +3294,15 @@
      ]
     ]
    },
-   "brief": "The shockwave hits the street between Levi and Mikasa (released at the last instant). Both are blown away, buildings sway, and the frame goes white."
+   "brief": "The shockwave hits the street, blasting Levi and Mikasa away; buildings sway and the frame goes white."
   },
   {
-   "id": "S72",
+   "id": "S73",
    "scene": "fsFinale",
    "t0": 182.4,
-   "t1": 188.8,
+   "t1": 185.6,
    "params": {
-    "shot": "S72",
+    "shot": "S73",
     "cues": {
      "wind": [
       182.4
@@ -3114,7 +3317,35 @@
      184.0,
      184.4,
      184.8,
-     185.2,
+     185.2
+    ]
+   },
+   "post": {},
+   "brief": "A huge dust cloud rolls over the city. Silence and wind. Two silhouettes are still standing in the dust: Bakugo, swaying, and Naoya, battered, behind him."
+  },
+  {
+   "id": "S74",
+   "scene": "fsFinale",
+   "t0": 185.6,
+   "t1": 188.8,
+   "params": {
+    "shot": "S74",
+    "cues": {
+     "heartbeat": [
+      185.6
+     ],
+     "afterimage": [
+      186.4
+     ],
+     "explode_s": [
+      187.4
+     ],
+     "thud": [
+      188.4
+     ]
+    },
+    "lines": [],
+    "beats": [
      185.6,
      186.0,
      186.4,
@@ -3125,16 +3356,33 @@
      188.4
     ]
    },
-   "post": {},
-   "brief": "A huge dust cloud rolls over the city. Silence and wind; slowly it clears."
+   "post": {
+    "shake": [
+     [
+      188.4,
+      0
+     ],
+     [
+      188.4,
+      10,
+      "step"
+     ],
+     [
+      188.70000000000002,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "The last second. Naoya stutters forward for one final touch; Bakugo, without turning, snaps his fingers: one tiny pop of an explosion, all he has left. A beat of silence, then Naoya topples."
   },
   {
-   "id": "S73",
+   "id": "S75",
    "scene": "fsOutro",
    "t0": 188.8,
    "t1": 192.0,
    "params": {
-    "shot": "S73",
+    "shot": "S75",
     "cues": {},
     "lines": [
      [
@@ -3159,12 +3407,12 @@
    "brief": "Levi on one knee in the rubble, gas tanks empty, both blades snapped. He exhales."
   },
   {
-   "id": "S74",
+   "id": "S76",
    "scene": "fsOutro",
    "t0": 192.0,
    "t1": 193.6,
    "params": {
-    "shot": "S74",
+    "shot": "S76",
     "cues": {},
     "lines": [],
     "beats": [
@@ -3178,12 +3426,12 @@
    "brief": "Mikasa sits against rubble, scarf pulled up over her chin, exhausted, and gives a small nod."
   },
   {
-   "id": "S75",
+   "id": "S77",
    "scene": "fsOutro",
    "t0": 193.6,
    "t1": 195.2,
    "params": {
-    "shot": "S75",
+    "shot": "S77",
     "cues": {
      "debris": [
       193.6
@@ -3205,21 +3453,25 @@
     ]
    },
    "post": {},
-   "brief": "Naoya buried head-first in a pile of rubble, legs sticking out and twitching."
+   "brief": "Naoya face-down in the dust, out cold, one hand still reaching."
   },
   {
-   "id": "S76",
+   "id": "S78",
    "scene": "fsOutro",
    "t0": 195.2,
    "t1": 198.4,
    "params": {
-    "shot": "S76",
-    "cues": {},
+    "shot": "S78",
+    "cues": {
+     "thud": [
+      196.8
+     ]
+    },
     "lines": [
      [
       195.6,
       "bakugo",
-      "Hmph. Told ya. Easy.",
+      "...Told ya. Easy.",
       "say"
      ]
     ],
@@ -3234,16 +3486,33 @@
      198.0
     ]
    },
-   "post": {},
-   "brief": "Deku and Bakugo standing in the settling dust, battered and grinning. Bakugo looks away; Deku laughs."
+   "post": {
+    "shake": [
+     [
+      196.8,
+      0
+     ],
+     [
+      196.8,
+      10,
+      "step"
+     ],
+     [
+      197.10000000000002,
+      0,
+      "smooth"
+     ]
+    ]
+   },
+   "brief": "Bakugo, swaying, trying to look unbothered. Then his knees give out; Deku catches his arm and laughs, and they hold each other up, both wrecked."
   },
   {
-   "id": "S77",
+   "id": "S79",
    "scene": "fsOutro",
    "t0": 198.4,
    "t1": 201.6,
    "params": {
-    "shot": "S77",
+    "shot": "S79",
     "cues": {
      "impact": [
       198.4
@@ -3286,7 +3555,7 @@
      ]
     ]
    },
-   "brief": "Final card: WINNER: DEKU & BAKUGO over both silhouettes against the sunset; fade out."
+   "brief": "Final card: WINNER: DEKU & BAKUGO over both silhouettes against the sunset, then a fade out."
   }
  ],
  "transitions": [

@@ -93,19 +93,19 @@ Heights at scale 1: 1000 px means 180 cm, so pass `scale` and the design does th
 
 ## The plan
 
-There are 77 shots at 150 BPM (a bar is 1.6 s), 126 bars in all, for a total of 201.6 s. The shot table,
+There are 79 shots at 150 BPM (a bar is 1.6 s), 126 bars in all, for a total of 201.6 s. The shot table,
 with every cue, line and beat, lives in `video/tools/fight_plan.py`:
 
 | act | bars | what happens |
 |---|---|---|
 | Intro | 0–13 | A ruined city at dusk. The heroes land. "Three of 'em? Easy." Levi, Mikasa and Naoya are on the rooftops. A VS splash, a falling piece of debris, then GO. |
-| Clash | 14–37 | ODM launch. AP SHOT. Levi and Deku trade blows; Blackwhip grabs his wire and he cuts it. Bakugo and Mikasa fight in the air. Naoya freezes Bakugo in a cel and kicks it. Deku: ST. LOUIS SMASH. They are surrounded. |
-| Freeze | 38–53 | Naoya freezes Deku, and Levi and Mikasa X-slash the cel. Bakugo is frozen again. The heroes are down. |
+| Clash | 14–37 | ODM launch and AP SHOT. Levi wins the blade exchange; Blackwhip grabs his wire and he cuts it. In the air, Mikasa kicks Bakugo down and he blasts her through a window. Naoya freezes Bakugo in a cel and kicks it. ST. LOUIS SMASH only shreds Naoya's sleeve. Deku is surrounded. |
+| Freeze | 38–53 | Naoya freezes Deku, and Levi and Mikasa X-slash the cel. Bakugo is frozen again. Both heroes are down. |
 | Rise | 54–61 | Bakugo gets up: "You think THAT'S enough?" Deku's eyes glow and they stand back to back. SMOKESCREEN. |
-| Counter | 62–85 | Danger Sense in the smoke. Blackwhip slams Mikasa. DELAWARE SMASH hits Naoya. Bakugo clears the smoke, then STUN GRENADE and CLUSTER take out Levi's gas. Thunder Spears hit Bakugo, who laughs it off. Mikasa's blade snaps. The trio regroups. |
-| Stands | 86–101 | Naoya at full speed, but Bakugo's explosion trap blows up his touch. Levi's SPIN attack; Deku FLOATs over it, catches the blades, and takes a kick: "Not bad, brat." Then a three-way pincer and slow motion. |
-| Finale | 102–117 | Back to back: "Kacchan!" "I KNOW!" Blackwhip binds Levi and Mikasa. HOWITZER IMPACT blasts Naoya skyward. Bakugo launches Deku, who throws DETROIT SMASH from the sky. The shockwave whites out and the dust rolls. |
-| Outro | 118–125 | Levi kneels, out of gas: "...Tch. You win, brats." Mikasa rests. Naoya is buried head-first. "Hmph. Told ya. Easy." WINNER: DEKU & BAKUGO. |
+| Counter | 62–85 | A seesaw where every win is answered. Blackwhip slams Mikasa, but Levi ambushes Deku out of the smoke. DELAWARE SMASH hits Naoya. Bakugo clears the smoke and hits Levi with STUN GRENADE, but blind Levi still cracks his gauntlet. CLUSTER takes out Levi's gas, then Thunder Spears hurl Bakugo into a wall and he staggers out laughing. Mikasa's blade snaps, but she kicks Deku's jaw. The trio regroups. |
+| Stands | 86–101 | Naoya at full speed lands three strikes on Deku, but Bakugo's trap blows up his touch. Levi's SPIN catches Deku; Deku FLOATs out of the second pass, catches the blades and takes a kick: "Not bad, brat." Mikasa pins Bakugo and he blasts free. A three-way pincer, then slow motion. |
+| Finale | 102–117 | Back to back: "Kacchan!" "I KNOW!" Blackwhip binds Levi and Mikasa. HOWITZER IMPACT blasts Naoya skyward. Bakugo's gauntlet shatters as he launches Deku. Levi breaks free and rockets up, and DETROIT SMASH meets his blade an inch from Deku's eye. Whiteout and dust. The last second: Naoya's final touch against Bakugo's last tiny pop. |
+| Outro | 118–125 | Levi kneels, out of gas: "...Tch. You win, brats." Mikasa rests, Naoya is out cold. "...Told ya. Easy." Bakugo's knees give and Deku holds him up. WINNER: DEKU & BAKUGO. |
 
 ## Engine notes (see `video/README.md` for the full contract)
 
