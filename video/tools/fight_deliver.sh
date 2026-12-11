@@ -273,7 +273,7 @@ step_avcheck() {
 step_web() {
   cd "$VIDEO"
   need "$FULL" "run the render step first"
-  run node render.mjs web --slug "$SLUG" --src "$FULL" --cap "$CAP_MIB" --size 1280x720 --name "$(basename "$WEB720")"
+  run node render.mjs web --slug "$SLUG" --src "$FULL" --cap "$CAP_MIB" --size 1280x720 --tune animation --name "$(basename "$WEB720")"
   if ((DRY)); then return 0; fi
   deliverable "$WEB720" 1280x720 "$NFRAMES"
 }
@@ -285,8 +285,8 @@ step_parts() {
   # cut re-encodes --src frame-exactly and re-cuts the audio from mix.wav by sample (both get a short fade-in)
   run node render.mjs cut --slug "$SLUG" --src "$FULL" --start 0 --end "$SPLIT_FRAME" --name "$(basename "$cut1")"
   run node render.mjs cut --slug "$SLUG" --src "$FULL" --start "$SPLIT_FRAME" --end "$NFRAMES" --name "$(basename "$cut2")"
-  run node render.mjs web --slug "$SLUG" --src "$cut1" --cap "$CAP_MIB" --name "$(basename "$PART1")"
-  run node render.mjs web --slug "$SLUG" --src "$cut2" --cap "$CAP_MIB" --name "$(basename "$PART2")"
+  run node render.mjs web --slug "$SLUG" --src "$cut1" --cap "$CAP_MIB" --tune animation --name "$(basename "$PART1")"
+  run node render.mjs web --slug "$SLUG" --src "$cut2" --cap "$CAP_MIB" --tune animation --name "$(basename "$PART2")"
   if ((DRY)); then return 0; fi
   deliverable "$PART1" 1920x1080 "$SPLIT_FRAME"
   deliverable "$PART2" 1920x1080 "$((NFRAMES - SPLIT_FRAME))"
