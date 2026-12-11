@@ -15,7 +15,7 @@ import { drawFighter, drawFace, pose, lerpPose, reach, joints, duotone } from '.
 import * as FX from './lib/anime/fx.mjs';
 import * as city from './lib/anime/city.mjs';
 import {
-  SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, outBack, boilOf, reached, local, cue, cues, shake, wash, letterbox, drawLines,
+  SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, boilOf, reached, cue, shake, wash, letterbox, drawLines,
 } from './lib/anime/shotkit.mjs';
 import * as K from './lib/amkit.mjs';
 
@@ -320,46 +320,132 @@ function glow(ctx, x, y, r, color, alpha) {
 }
 
 // ============================================================================================ S10
-// GO. The rooftops at dusk, continuing S05's staging: Levi crouched on the ledge, Mikasa standing, Naoya on the
-// water tank. Frame 0 is the downbeat after the silence: a white impact frame, a negative frame, then colour with
-// a flash, a heavy jolt, a shock ring and dust off the ledge as Levi launches; Mikasa follows on the second zip,
-// the gas cue blasts her forward, and on the afterimage cue Naoya steps away at 24 fps and is gone.
+// GO, the downbeat after the silence. Frames 0-5 stay on S09's boulevard with its exact last camera: the falling
+// chunk (fsIntro) meets the asphalt on frame 0, so the shot opens on a white impact frame and a negative frame,
+// then colour with a flash, a heavy jolt, a dust blast, flying fragments, a shock ring and cracks, the letterbox
+// snapping open and Levi's hook (the first zip) streaking over the street. On the second zip it cuts to the
+// rooftop (S05's staging): Mikasa launches off the ledge behind Levi's swing, the gas cue blasts her forward,
+// and on the afterimage cue Naoya steps away at 24 fps and is gone.
+
+const CAM09 = { x: 68, y: -105, zoom: 1.21 };          // fsIntro's S09 camera on its last frame
+const CHUNK09 = { X: 7.0, Z: 17, R: 1.35 };              // where its chunk lands (street metres) and its radius
 
 function s10(g, t, F, P, S) {
+  const zipL = cue(P, 'zip', 0) ?? S.t0, zipM = cue(P, 'zip', 1) ?? S.t0 + 0.2;
+  if (!reached(t, zipM)) s10Street(g, t, P, S, zipL);
+  else s10Roof(g, t, P, S, zipL, zipM);
+}
+
+function s10Street(g, t, P, S, zipL) {
+  const { ctx } = g;
+  const tHit = S.t0, dt = t - tHit;
+  const bo = boilOf(t);
+  const punch = outCubic(clamp(dt / 0.1));
+  const cam0 = { x: CAM09.x + 34 * punch, y: CAM09.y + 26 * punch, zoom: CAM09.zoom * (1 + 0.08 * punch), rot: -0.015 * punch };
+  const V = city.view(ctx, 'wide_boulevard', { cam: shaken(cam0, jolt(t, tHit + 2 / FPS, 40, 0.16, 1)), t, seed: 1 });
+  const G = V.ground3(CHUNK09.X, CHUNK09.Z);
+  const R = CHUNK09.R * (1000 / 1.8) * V.scaleAt(G[1]);
+  const deku = [715, 765], baku = [554, 745];
+  const sD = V.scaleAt(deku[1]), sB = V.scaleAt(baku[1]);
+  const brace = lerpPose(pose('stance'), pose('block'), 0.35 * smooth(dt / 0.1));
+
+  ctx.save();
+  V.apply(ctx);
+  // the dent and the cracks racing out across the asphalt
+  ctx.save();
+  ctx.fillStyle = 'rgba(14,9,22,0.7)';
+  ctx.beginPath(); ctx.ellipse(G[0], G[1], R * 1.5, R * 0.32, 0, 0, TAU); ctx.fill();
+  ctx.strokeStyle = INK; ctx.lineCap = 'round'; ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, R * 0.05);
+  const grow = outCubic(clamp(dt / 0.08));
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * TAU + H(70, i, 1) * 0.5, len = R * (2.2 + 3 * H(70, i, 2)) * grow;
+    ctx.beginPath(); ctx.moveTo(G[0], G[1]);
+    for (let k = 1; k <= 4; k++) {
+      const r = (len * k) / 4, j = (H(70, i, 10 + k) - 0.5) * 0.35;
+      ctx.lineTo(G[0] + Math.cos(a + j) * r * 1.4, G[1] + Math.sin(a + j) * r * 0.26);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  groundRing(ctx, t, tHit, G[0], G[1], R, R * 11, { dur: 0.3, squash: 0.2, width: 16 });
+  // the heroes brace against the blast (Deku still hooded from the intro)
+  drawFighter(ctx, 'bakugo', brace, { x: baku[0], y: baku[1], scale: sB, t, boil: bo, wind: [-1.4, -0.3], expression: 'grin' });
+  const DA = drawFighter(ctx, 'deku', brace, { x: deku[0], y: deku[1], scale: sD, hood: 'up', mask: 'down', t, boil: bo, wind: [-1.4, -0.3], expression: 'determined' });
+  if (DA) FX.cowlLightning(ctx, { x: DA.bbox[0], y: DA.bbox[1], w: DA.bbox[2] - DA.bbox[0], h: DA.bbox[3] - DA.bbox[1] }, { t, seed: 6, level: 0.6 });
+  // the chunk bursts: fragments, its broken base, the dust blast
+  ctx.save();
+  ctx.translate(G[0], G[1] - R * 0.2);
+  ctx.fillStyle = '#4A3E52'; ctx.strokeStyle = INK; ctx.lineWidth = Math.max(2, R * 0.06); ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(-R * 0.9, R * 0.2); ctx.lineTo(-R * 0.5, -R * 0.35); ctx.lineTo(R * 0.15, -R * 0.2); ctx.lineTo(R * 0.7, -R * 0.45); ctx.lineTo(R, R * 0.2); ctx.closePath();
+  ctx.fill(); ctx.stroke();
+  ctx.restore();
+  dustBurst(ctx, t, tHit, G[0], G[1] - R * 0.3, R * 2.6, { seed: 72, grow: 0.22, life: 1.2, alpha: 0.92, flat: 0.4 });
+  dustBurst(ctx, t, tHit + 0.03, G[0] - R * 2.4, G[1], R * 1.5, { seed: 73, grow: 0.25, life: 1.0, alpha: 0.8, flat: 0.6 });
+  K.debris(ctx, { seed: 71, t, t0: tHit, x: G[0], y: G[1] - R * 0.4, n: 11, speed: 1100, spread: 2.4, angle: -Math.PI / 2 - 0.1, gravity: 3200, size: R * 0.32, colors: ['#5A4E68', '#B07A6E', '#4A3E52'], ground: G[1] + R * 0.2 });
+  // Levi's hook streaking across the street from the rooftops (the first zip)
+  FX.odmWire(ctx, 2250, 20, 330, 120, { t, t0: zipL, width: 3.2, seed: 74 });
+  ctx.restore();
+  V.front(ctx);
+
+  const gS = V.toScreen(G[0], G[1]);
+  const f = fIn(t, tHit);
+  if (f >= 2) K.concentrationLines(ctx, { cx: gS[0], cy: gS[1] - 40, n: 130, inner: 280, outer: 2400, color: PAPER, alpha: 0.6 * (1 - (f - 2) / 6), seed: 9, boil: f });
+  FX.impactFlash(ctx, { t, t0: tHit + 2 / FPS, color: '#FFF1D8', dur: 0.14, alpha: 0.7 });
+  ash(ctx, t, 10, 0.8);
+  letterbox(ctx, 0.75 * (1 - outCubic(clamp((dt - 1 / FPS) / 0.1))));
+
+  // frames 0-1: the impact strobe (white, then negative)
+  const heads = { deku: DA ? V.toScreen(DA.head[0], DA.head[1]) : null };
+  impactBW(ctx, t, tHit, { at: [gS[0], gS[1] - 30], seed: 11, frames: 2, neg: [false, true], inner: 180 }, (ink, paper) => {
+    V.apply(ctx);
+    drawFighter(ctx, 'bakugo', brace, { x: baku[0], y: baku[1], scale: sB, t, silhouette: ink });
+    drawFighter(ctx, 'deku', brace, { x: deku[0], y: deku[1], scale: sD, hood: 'up', t, silhouette: ink });
+    // the splash of the impact: a jagged ink burst with the chunk at its heart
+    ctx.fillStyle = ink;
+    ctx.beginPath();
+    for (let i = 0; i < 22; i++) {
+      const a = (i / 22) * TAU, r = R * (i % 2 ? 1.1 : 2.4 + 1.2 * H(75, i, 1));
+      const x = G[0] + Math.cos(a) * r * 1.3, y = G[1] - R * 0.5 + Math.sin(a) * r * 0.75;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = paper;
+    ctx.beginPath(); ctx.ellipse(G[0], G[1] - R * 0.45, R * 0.75, R * 0.5, -0.3, 0, TAU); ctx.fill();
+  });
+  drawLines(g, t, P, S, heads);
+}
+
+function s10Roof(g, t, P, S, zipL, zipM) {
   const { ctx } = g;
   const T0 = S.t0, u = t - T0;
-  const zipL = cue(P, 'zip', 0) ?? T0, zipM = cue(P, 'zip', 1) ?? T0 + 0.2;
   const gasT = cue(P, 'gas', 0) ?? T0 + 0.4, aftT = cue(P, 'afterimage', 0) ?? T0 + 0.8;
   const bo = boilOf(t);
 
-  // camera: tight on the trio for the strobe, then a punch-out that chases the swing, then a drift back to the tank
-  const c0 = [1250, 545, 1.2, 0], c1 = [1060, 560, 1.03, -0.02], c2 = [860, 590, 1.08, -0.03];
-  let cv;
-  if (u < 0.08) cv = c0;
-  else if (u < 0.5) cv = mixA(c0, c1, outCubic((u - 0.08) / 0.42));
-  else cv = mixA(c1, c2, smooth((u - 0.5) / 1.1));
-  const d = sumJ(jolt(t, zipL + 2 / FPS, 34, 0.2, 1), jolt(t, zipM, 12, 0.12, 2), jolt(t, gasT, 7, 0.1, 3), jolt(t, aftT, 5, 0.08, 4));
-  const cam = shaken(camAt(...cv), d);
-  const V = city.view(ctx, 'rooftops', { cam, t, seed: 1 });
+  // camera: on the ledge for Mikasa's launch, then a pull-back that tracks left with the swingers
+  const c0 = [1190, 545, 1.12, 0], c1 = [1030, 560, 1.03, -0.02], c2 = [840, 525, 1.05, -0.03];
+  const uc = t - zipM;
+  const cv = uc < 0.42 ? mixA(c0, c1, outCubic(uc / 0.42)) : mixA(c1, c2, smooth((uc - 0.42) / Math.max(0.1, S.t1 - zipM - 0.42)));
+  const d = sumJ(jolt(t, zipM, 16, 0.14, 2), jolt(t, gasT, 8, 0.1, 3), jolt(t, aftT, 5, 0.08, 4));
+  const V = city.view(ctx, 'rooftops', { cam: shaken(camAt(...cv), d), t, seed: 1 });
   const ly = V.ground;
   const sc = V.scale || 0.36;
   const tank = V.tank || { x: 1560, top: 399, w: 212 };
 
-  // --- Levi: launch pose on the ledge, then a fast arc off to screen-left
+  // --- Levi launched on the first zip (off screen, during the impact): already swinging out to screen-left
   const launch = pose('odmLaunch'), swing = pose('odmSwing');
   const lFeet = [1120, ly];
   const lP0 = joints('levi', launch, { x: lFeet[0], y: lFeet[1], scale: sc, facing: -1 }).pelvis;
-  const lPath = [lP0, [640, 880], [-470, 250]];
-  const lS = (tt) => { const s = clamp((tt - zipL - 0.05) / 1.15); return 1 - (1 - s) ** 1.7; };
+  const lPath = [lP0, [560, 930], [40, 40]];
+  const lS = (tt) => { const s = clamp((tt - zipL - 0.05) / 1.55); return 1 - (1 - s) ** 1.6; };
   const lAt = (tt) => bez(lPath[0], lPath[1], lPath[2], lS(tt));
   const lHook = [260, -780];
 
-  // --- Mikasa: a ready crouch, the launch on the second zip, the gas burst kicks her along
+  // --- Mikasa: launches on the cut (the second zip); the gas burst kicks her along
   const mFeet = [1335, ly];
   const mP0 = joints('mikasa', launch, { x: mFeet[0], y: mFeet[1], scale: sc, facing: -1 }).pelvis;
-  const mPath = [mP0, [880, 930], [-430, 320]];
+  const mPath = [mP0, [800, 980], [230, 120]];
   const mS = (tt) => {
-    const s = clamp((tt - zipM - 0.05) / 1.3);
+    const s = clamp((tt - zipM - 0.06) / 1.4);
     const kick = 0.1 * smooth((tt - gasT) / 0.18) * (1 - s);
     return clamp(1 - (1 - s) ** 1.5 + kick);
   };
@@ -373,32 +459,23 @@ function s10(g, t, F, P, S) {
   const steps = t >= aftT ? FX.afterimageSteps(t, aftT, aftT + 0.3, 4, { fps: 24, ease: (v) => v ** 1.6, alpha: 0.7 }) : null;
   const nPose = (us) => (us < 0.14 ? lerpPose(pose('sit'), pose('dash'), us / 0.14) : pose('dash'));
 
-  const leviState = () => {
-    const dl = t - zipL;
-    if (dl < 0.05) return { p: launch, o: { x: lFeet[0], y: lFeet[1] } };
-    const pp = lAt(t);
-    return { p: lerpPose(launch, swing, smooth((dl - 0.05) / 0.16)), o: { x: pp[0], y: pp[1], anchor: 'pelvis' } };
-  };
-  const mikasaState = () => {
-    const dm = t - zipM;
-    if (dm < -0.12) return { p: pose('bladeStance'), o: { x: mFeet[0], y: mFeet[1] } };
-    if (dm < 0.05) return { p: lerpPose(pose('bladeStance'), launch, smooth((dm + 0.12) / 0.12)), o: { x: mFeet[0], y: mFeet[1] } };
-    const pp = mAt(t);
-    return { p: lerpPose(launch, swing, smooth((dm - 0.05) / 0.16)), o: { x: pp[0], y: pp[1], anchor: 'pelvis' } };
-  };
-  const LV = leviState(), MK = mikasaState();
+  const dl = t - zipL, dm = t - zipM;
+  const lp = lAt(t);
+  const LV = { p: lerpPose(launch, swing, smooth((dl - 0.05) / 0.16)), o: { x: lp[0], y: lp[1], anchor: 'pelvis' } };
+  const mp = mAt(t);
+  const MK = dm < 0.06 ? { p: launch, o: { x: mFeet[0], y: mFeet[1] } } : { p: lerpPose(launch, swing, smooth((dm - 0.06) / 0.16)), o: { x: mp[0], y: mp[1], anchor: 'pelvis' } };
   const wFly = [0.95, -0.25];
 
   ctx.save();
   V.apply(ctx);
-  // gas trails behind the swingers
-  gasTrail(ctx, t, zipL + 0.04, zipL + 1.2, (tt) => add(lAt(tt), nozzleOff), { seed: 3, size: 0.5 });
-  gasTrail(ctx, t, zipM + 0.04, zipM + 1.35, (tt) => add(mAt(tt), nozzleOff), { seed: 5, size: 0.5 });
+  // the scuffed ledge where Levi kicked off, the gas trails behind the swingers
+  dustBurst(ctx, t, zipL, lFeet[0] + 30, ly - 4, 62, { seed: 11, life: 0.9, alpha: 0.7 });
+  gasTrail(ctx, t, zipL + 0.04, zipL + 1.6, (tt) => add(lAt(tt), nozzleOff), { seed: 3, size: 0.5 });
+  gasTrail(ctx, t, zipM + 0.05, zipM + 1.45, (tt) => add(mAt(tt), nozzleOff), { seed: 5, size: 0.5 });
 
   // Naoya
-  let NA = null;
   if (!steps) {
-    NA = drawFighter(ctx, 'naoya', 'sit', { x: nSit[0], y: nSit[1], anchor: 'pelvis', scale: sc, facing: -1, t, boil: bo, wind: [-0.5, -0.1] });
+    drawFighter(ctx, 'naoya', 'sit', { x: nSit[0], y: nSit[1], anchor: 'pelvis', scale: sc, facing: -1, t, boil: bo, wind: [-0.5, -0.1] });
   } else {
     for (const st of steps) {
       const pp = bez(nPath[0], nPath[1], nPath[2], st.u);
@@ -407,55 +484,29 @@ function s10(g, t, F, P, S) {
       if (st.ghost) {
         drawFighter(ctx, 'naoya', nPose(st.u), { ...o, colors: GHOST, alpha: st.alpha * 0.85 });
         filmFrame(ctx, pp[0], pp[1] - sc * 120, sc * 640, sc * 760, st.alpha * 0.55);
-      } else NA = drawFighter(ctx, 'naoya', nPose(st.u), o);
+      } else drawFighter(ctx, 'naoya', nPose(st.u), o);
     }
   }
 
   // Mikasa and Levi, their wires
-  const MA = drawFighter(ctx, 'mikasa', MK.p, { ...MK.o, scale: sc, facing: -1, t, boil: bo, wind: t > zipM ? wFly : [-0.6, -0.1] });
+  const MA = drawFighter(ctx, 'mikasa', MK.p, { ...MK.o, scale: sc, facing: -1, t, boil: bo, wind: wFly });
   const LA = drawFighter(ctx, 'levi', LV.p, { ...LV.o, scale: sc, facing: -1, t, boil: bo, wind: wFly });
   if (LA && LA.wireR) FX.odmWire(ctx, LA.wireR[0], LA.wireR[1], lHook[0], lHook[1], { t, t0: zipL, width: 2.6, seed: 4 });
-  if (MA && MA.wireR && t >= zipM) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], mHook[0], mHook[1], { t, t0: zipM, width: 2.6, seed: 6 });
+  if (MA && MA.wireR) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], mHook[0], mHook[1], { t, t0: zipM, width: 2.6, seed: 6 });
   if (MA && MA.nozzle) FX.gasPuff(ctx, MA.nozzle[0], MA.nozzle[1], { t, t0: gasT, dir: -0.35, seed: 8, size: 1.5 });
 
-  // the launch: dust, a shock ring and chips off the ledge
-  for (const [tt, x, sd] of [[zipL, lFeet[0], 1], [zipM, mFeet[0], 2]]) {
-    groundRing(ctx, t, tt, x, ly, 30, sd === 1 ? 520 : 300, { dur: sd === 1 ? 0.4 : 0.3, width: 18 });
-    dustBurst(ctx, t, tt, x + 30, ly - 4, sd === 1 ? 62 : 46, { seed: sd + 10, life: 0.9, alpha: 0.7 });
-    K.debris(ctx, { seed: 20 + sd, t, t0: tt, x, y: ly - 4, n: 9, speed: 650, spread: 1.6, angle: -Math.PI / 2 + 0.35, gravity: 2200, size: 9, colors: ROCK });
-    FX.gasPuff(ctx, x + 10, ly - 30, { t, t0: tt, dir: -0.2, seed: 30 + sd, size: 0.7 });
-  }
+  // Mikasa's kick-off: a shock ring, dust and chips off the ledge
+  groundRing(ctx, t, zipM, mFeet[0], ly, 30, 360, { dur: 0.32, width: 16 });
+  dustBurst(ctx, t, zipM, mFeet[0] + 30, ly - 4, 50, { seed: 12, life: 0.9, alpha: 0.7 });
+  K.debris(ctx, { seed: 22, t, t0: zipM, x: mFeet[0], y: ly - 4, n: 9, speed: 650, spread: 1.6, angle: -Math.PI / 2 + 0.35, gravity: 2200, size: 9, colors: ROCK });
+  FX.gasPuff(ctx, mFeet[0] + 10, ly - 30, { t, t0: zipM, dir: -0.2, seed: 32, size: 0.7 });
   ctx.restore();
   V.front(ctx);
 
-  // screen overlays: the punch of GO, speed streaks along the swing, Naoya's shutter flash, embers
-  const f0 = fIn(t, zipL);
-  const lS0 = V.toScreen(lFeet[0], ly - 80);
-  if (f0 >= 2 && f0 < 10) K.concentrationLines(ctx, { cx: lS0[0], cy: lS0[1], n: 120, inner: 300, outer: 2400, color: PAPER, alpha: 0.55 * (1 - (f0 - 2) / 8), seed: 3, boil: f0 });
-  K.speedStreaks(ctx, { angle: Math.PI + 0.2, n: 26, color: '#FFFFFF', alpha: 0.32 * bell(t, zipL + 0.3, 0.25, 0.45), seed: 4, t, speed: 2600, w: SW, h: SH, thick: 4 });
-  FX.impactFlash(ctx, { t, t0: zipL + 2 / FPS, color: '#FFF4DC', dur: 0.16, alpha: 0.62 });
+  K.speedStreaks(ctx, { angle: Math.PI + 0.2, n: 26, color: '#FFFFFF', alpha: 0.3 * bell(t, zipM + 0.25, 0.2, 0.5), seed: 4, t, speed: 2600, w: SW, h: SH, thick: 4 });
   if (fIn(t, aftT) === 0) wash(ctx, '#CFF6FF', 0.16);
   ash(ctx, t, 10, 0.8);
-
-  // frames 0-1 of the shot: the GO impact strobe (white, then negative)
-  impactBW(ctx, t, zipL, { at: lS0, seed: 11, frames: 2, neg: [false, true], inner: 220 }, (ink) => {
-    V.apply(ctx);
-    ctx.fillStyle = ink;
-    for (const L of V.ledges || []) ctx.fillRect(L.x0, L.y, L.x1 - L.x0, 2000);
-    ctx.fillRect(tank.x - tank.w / 2, tank.top - 10, tank.w, 150);
-    ctx.lineWidth = 10; ctx.strokeStyle = ink;
-    ctx.beginPath();
-    for (const lx of [-0.4, 0.4]) { ctx.moveTo(tank.x + tank.w * lx, tank.top + 130); ctx.lineTo(tank.x + tank.w * lx * 1.1, ly); }
-    ctx.stroke();
-    drawFighter(ctx, 'naoya', 'sit', { x: nSit[0], y: nSit[1], anchor: 'pelvis', scale: sc, facing: -1, t, silhouette: ink });
-    drawFighter(ctx, 'mikasa', MK.p, { ...MK.o, scale: sc, facing: -1, t, silhouette: ink });
-    const A = drawFighter(ctx, 'levi', LV.p, { ...LV.o, scale: sc, facing: -1, t, silhouette: ink });
-    if (A && A.wireR) {
-      const k = clamp((t - zipL) / 0.2);
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.moveTo(A.wireR[0], A.wireR[1]); ctx.lineTo(lerp(A.wireR[0], lHook[0], k * 0.4 + 0.1), lerp(A.wireR[1], lHook[1], k * 0.4 + 0.1)); ctx.stroke();
-    }
-  });
+  drawLines(g, t, P, S, { levi: LA ? V.toScreen(LA.head[0], LA.head[1]) : null, mikasa: MA ? V.toScreen(MA.head[0], MA.head[1]) : null });
 }
 
 // ============================================================================================ S11
@@ -470,7 +521,7 @@ function s11(g, t, F, P, S) {
   const db = t - beamT;
   const bo = boilOf(t);
 
-  const cA = [745, 750, 1.85, -0.06], cB = [752, 742, 1.97, -0.065], cC = [860, 640, 1.5, -0.08], cD = [872, 625, 1.56, -0.085];
+  const cA = [735, 790, 2.35, -0.06], cB = [742, 782, 2.48, -0.065], cC = [835, 655, 1.68, -0.08], cD = [845, 642, 1.74, -0.085];
   let cv;
   if (db < 0) cv = mixA(cA, cB, smooth(u / Math.max(0.05, beamT - T0)));
   else if (db < 0.34) cv = mixA(cB, cC, outCubic(db / 0.34));
@@ -505,8 +556,8 @@ function s11(g, t, F, P, S) {
   groundRing(ctx, t, beamT, bx, gy, 20, hB * 1.5, { dur: 0.32, width: 10 });
   dustBurst(ctx, t, beamT, bx - hB * 0.25, gy - 4, hB * 0.26, { seed: 7, grow: 0.3, life: 1.1, alpha: 0.8 });
   const A = drawFighter(ctx, 'bakugo', p, { ...o, t, boil: bo, wind, expression, dirt: 0.12 });
-  // the landing blast he rode in on: palm pops as his feet bite
-  if (A) for (const [hd, sd] of [[A.handR, 1], [A.handL, 2]]) FX.explosion(ctx, hd[0], hd[1], hB * 0.09, { t, t0: T0 + 0.02 * sd, size: 'pop', seed: 60 + sd, debris: false });
+  // the blasts he rode in on, popping on the asphalt behind him as his feet bite
+  for (const [ox, oy, sd] of [[-0.42, -0.06, 1], [-0.2, -0.02, 2]]) FX.explosion(ctx, 650 + ox * hB, gy + oy * hB, hB * 0.1, { t, t0: T0 + 0.025 * sd, size: 'pop', seed: 60 + sd, debris: false, flat: 0.5 });
   const palm = add(A.handR, aim, hB * 0.035);
   FX.apBeam(ctx, palm[0], palm[1], palm[0] + aim[0] * 3200, palm[1] + aim[1] * 3200, { t, t0: beamT, width: 36, charge: 0.36, hold: 1.4, fade: 0.3, seed: 11 });
   if (db >= 0 && db < 0.3) K.shockRing(ctx, palm[0], palm[1], lerp(10, hB * 0.9, outCubic(db / 0.3)), { width: 12 * (1 - db / 0.3), alpha: 1 - db / 0.3, halo: 0.3 });
@@ -663,6 +714,7 @@ function s12(g, t, F, P, S) {
     ctx.lineWidth = 10; ctx.stroke();
     drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: sc, facing: 1, t, silhouette: ink });
   });
+  drawLines(g, t, P, S, { mikasa: MA ? V.toScreen(MA.head[0], MA.head[1]) : null });
 }
 
 // ============================================================================================ S13
@@ -748,6 +800,7 @@ function s13(g, t, F, P, S) {
     drawFace(ctx, 'deku', hx, hy, hr, { ...fo, silhouette: ink });
     FX.dangerSense(ctx, senseC[0], senseC[1], hr * 0.92, { t, t0: senseT, n: 9, seed: 4, color: ink, ink: '#0B0B12' });
   });
+  drawLines(g, t, P, S, { levi: LA ? LA.head : null, deku: DF ? [hx + hr * 0.4, hy - hr * 0.6] : null });
 }
 
 // ============================================================================================ S14
@@ -810,6 +863,7 @@ function s14(g, t, F, P, S) {
   FX.embers(ctx, { t: ts, seed: 21, n: 30, wind: 20, rise: 15, alpha: 0.7, ash: 0.6, size: 1.3 });
   wash(ctx, '#1A2440', 0.08);
   letterbox(ctx, 1);
+  drawLines(g, t, P, S, { deku: [eyes[0], eyes[1] - 160] });
 }
 
 // ============================================================================================ S15
@@ -818,16 +872,19 @@ function s14(g, t, F, P, S) {
 // ground a step per hit; on the slash Levi's leaping cut slips the guard and tears Deku's sleeve; the last clang
 // knocks Deku back in a skid.
 
-// rel: the blade point that meets the gauntlet, relative to Levi's feet (scale 0.3, facing -1), measured from the
-// rig for exactly these poses; it fixes where each clang's sparks fly from after the hit frame.
+// Levi's reverse-grip blades trail along his forearms, so each strike turns the blade out in the hand (ga, the
+// rig's blade angle) to bring its edge onto Deku's guard. rel: the contact point on that blade (at fraction f
+// from the handle), relative to Levi's feet at scale 0.3 facing -1, measured from the rig for exactly these
+// poses; Levi stands so that it lands ~80 px in front of Deku, where the gauntlet meets it on the cue.
 const S15_STRIKES = [
-  { cue: ['clang', 0], lp: 'slashA', blade: 'R', hand: 'R', push: 30, dir: -2.4, rel: [-98, -185] },
-  { cue: ['clang', 1], lp: 'slashB', blade: 'L', hand: 'L', push: 30, dir: -1.9, rel: [-69, -257] },
-  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 }, rel: [-106, -217] },
-  { cue: ['clang', 3], lp: 'slashA', blade: 'R', hand: 'L', push: 32, dir: -2.1, rel: [-98, -185] },
-  { cue: ['slash', 0], lp: 'slashC', blade: 'R', hand: null, push: 26, rel: [-91, -209] },
-  { cue: ['clang', 4], lp: 'slashA', blade: 'R', hand: 'R', push: 105, dir: -2.3, big: true, rel: [-98, -185] },
+  { cue: ['clang', 0], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 30, dir: -2.4, rel: [-212, -174] },
+  { cue: ['clang', 1], lp: 'slashB', blade: 'L', ga: -0.8, f: 0.7, hand: 'L', push: 30, dir: -1.9, rel: [-131, -252] },
+  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', ga: -2.4, f: 0.62, hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 }, rel: [-211, -242] },
+  { cue: ['clang', 3], lp: 'slashA', blade: 'R', ga: 2.4, f: 0.6, hand: 'L', push: 32, dir: -2.1, rel: [-194, -225] },
+  { cue: ['slash', 0], lp: 'slashC', blade: 'R', ga: 0, f: 0.3, hand: null, push: 26, rel: [-120, -214] },
+  { cue: ['clang', 4], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 105, dir: -2.3, big: true, rel: [-212, -174] },
 ];
+const strikePose = (h) => { const p = pose(h.lp, h.o || {}); const k = 'ga' + h.blade; return { ...p, [k]: (p[k] || 0) + h.ga }; };
 
 function s15(g, t, F, P, S) {
   const { ctx } = g;
@@ -842,7 +899,8 @@ function s15(g, t, F, P, S) {
     for (const h of hits) x -= h.push * smooth((tt - h.time) / (h.big ? 0.3 : 0.12));
     return x;
   };
-  const xLAt = (tt) => xDAt(tt) + 205 + 10 * smooth((tt - slashT) / 0.2) - 10 * smooth((tt - lastT) / 0.3);
+  const gapKeys = hits.map((h) => [h.time, h.hand ? 80 - h.rel[0] : 205]);
+  const xLAt = (tt) => xDAt(tt) + keyed(gapKeys, tt)[0];
   const xD = xDAt(t), xL = xLAt(t);
   const gy = 930, sc = 0.3;
   for (const h of hits) h.at = [xLAt(h.time) + h.rel[0], gy + h.rel[1]];
@@ -860,7 +918,7 @@ function s15(g, t, F, P, S) {
   const ready = lerpPose(pose('bladeStance'), pose('stance'), 0.45);
   const lKeys = [];
   hits.forEach((h, i) => {
-    const sp = pose(h.lp, h.o || {});
+    const sp = strikePose(h);
     if (i > 0) lKeys.push([h.time - 0.15, ready]);
     lKeys.push([h.time, sp, i > 0 ? inCubic : smooth]);
     lKeys.push([h.time + 0.1, lerpPose(sp, ready, 0.3), outCubic]);
@@ -880,13 +938,13 @@ function s15(g, t, F, P, S) {
   let C = null;
   if (live && LA) {
     const bl = LA['blade' + live.blade];
-    if (bl) C = mixP(bl[0], bl[1], 0.28);
+    if (bl) C = mixP(bl[0], bl[1], live.f);
   }
   // Deku: guard, with the striking hand placed on the blade
   const o = { x: xD, y: gy, scale: sc, facing: 1 };
   const hD = sc * 1000 * (166 / 180);
   const rest = { R: [xD + hD * 0.24, gy - hD * 0.74], L: [xD + hD * 0.3, gy - hD * 0.68] };
-  let dp = poseAt([[T0, pose('stance')], [slashT - 0.02, pose('stance')], [slashT + 0.08, lerpPose(pose('stance'), pose('hit'), 0.6), outCubic],
+  let dp = poseAt([[T0, pose('stance')], [slashT - 0.02, pose('stance')], [slashT + 0.08, lerpPose(pose('stance'), pose('hit', { air: 0, lift: 0 }), 0.6), outCubic],
     [lastT - 0.05, pose('block')], [lastT + 0.12, lerpPose(pose('block'), pose('stagger'), 0.55), outCubic], [S.t1, lerpPose(pose('stance'), pose('block'), 0.4)]], t);
   if (t < slashT - 0.02) {
     for (const sd of ['R', 'L']) {
@@ -930,6 +988,7 @@ function s15(g, t, F, P, S) {
     drawFighter(ctx, 'levi', lPose, { x: xL, y: gy, scale: sc, facing: -1, t, silhouette: ink });
     drawFighter(ctx, 'deku', dp, { ...o, ...HERO, t, silhouette: ink, cape: 'torn' });
   });
+  drawLines(g, t, P, S, { deku: DA ? V.toScreen(DA.head[0], DA.head[1]) : null, levi: LA ? V.toScreen(LA.head[0], LA.head[1]) : null });
 }
 
 // ============================================================================================ S16
@@ -937,8 +996,17 @@ function s15(g, t, F, P, S) {
 // out and coil round the wire on the whip crack, and on the crackle he yanks: the wire kinks toward him and Levi is
 // jerked out of his arc.
 
-/** The shared geometry of S16-S17: Levi's hook on the facade and Deku's position. */
-const WIRE = { hook: [1660, 60], deku: [600, 930] };
+/** The shared geometry of S16-S17: Levi's hook on the facade, Deku's position, where the yank pulls the wire. */
+const WIRE = { hook: [1660, 60], deku: [600, 930], pull: [690, 760] };
+/** Levi's pelvis in S16, dt s into the shot and dy s after the yank (S17 starts from its last value). */
+function s16Levi(dt, dy) {
+  const at = (k) => [lerp(1060, 1290, smooth(k / 1.2)), lerp(580, 470, smooth(k / 1.2))];
+  if (dy <= 0) return at(dt);
+  const c = at(dt - dy), yk = smooth(dy / 0.16), wob = Math.sin(dy * 16) * Math.exp(-dy * 3.5);
+  return [c[0] - 150 * yk - 22 * wob, c[1] + 105 * yk + 14 * wob];
+}
+/** The point on Levi's wire where the tendrils bite, pulled toward Deku by yk (0..1). */
+const wireKnot = (lp, yk) => mixP(mixP(add(lp, [8, 4]), WIRE.hook, 0.38), WIRE.pull, 0.22 * yk);
 
 function s16(g, t, F, P, S) {
   const { ctx } = g;
@@ -948,18 +1016,15 @@ function s16(g, t, F, P, S) {
   const bo = boilOf(t);
   const yk = smooth((t - yankT) / 0.16);
 
-  const cv = keyed([[T0, 930, 640, 1.2, 0], [yankT, 905, 645, 1.24, -0.01], [S.t1, 880, 630, 1.36, -0.02]], t);
-  const d = jolt(t, yankT, 9, 0.12, 4);
+  const cv = keyed([[T0, 930, 640, 1.3, 0], [yankT, 905, 650, 1.36, -0.01], [S.t1, 890, 640, 1.52, -0.025]], t);
+  const d = jolt(t, yankT, 14, 0.13, 4);
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), d), t, seed: 1 });
   const gy = 930, sc = 0.3;
-  const hD = sc * 1000 * (166 / 180);
 
   // Levi's flight: swinging away up-right until the yank arrests and jerks him back down-left
-  const lFree = (tt) => [lerp(1060, 1290, smooth((tt - T0) / 1.2)), lerp(580, 470, smooth((tt - T0) / 1.2))];
-  const caught = lFree(yankT);
-  const lp = t < yankT ? lFree(t) : [caught[0] - 85 * yk + 6 * Math.sin((t - yankT) * 18) * Math.exp(-(t - yankT) * 4), caught[1] + 60 * yk];
-  const lPose = poseAt([[T0, pose('odmSwing')], [yankT, pose('odmSwing')], [yankT + 0.14, pose('odmSwing', { rot: 0.35, headTurn: 0.2, lookY: 0.6 }), outCubic],
-    [S.t1, pose('odmSwing', { rot: 0.3, headTurn: 0.1, lookY: 0.5 })]], t);
+  const lp = s16Levi(t - T0, t - yankT);
+  const lPose = poseAt([[T0, pose('odmSwing')], [yankT, pose('odmSwing')], [yankT + 0.12, pose('odmSwing', { rot: 0.6, headTurn: 0.2, lookY: 0.6 }), outCubic],
+    [S.t1, pose('odmSwing', { rot: 0.35, headTurn: 0.1, lookY: 0.5 })]], t);
 
   // Deku: wind-up, the cast on the whip, the yank
   const [dx] = WIRE.deku;
@@ -976,13 +1041,11 @@ function s16(g, t, F, P, S) {
   // the wire and the point where the tendrils bite
   const hip = LA && LA.wireR ? LA.wireR : lp;
   const H0 = WIRE.hook;
-  const W0 = mixP(hip, H0, 0.38);
-  const hand = DA ? DA.handR : [dx + 60, gy - 180];
-  const W = mixP(W0, hand, 0.22 * yk);
-  if (t < whipT) FX.odmWire(ctx, hip[0], hip[1], H0[0], H0[1], { t, t0: T0 - 1, width: 2.4, seed: 2 });
+  const W = wireKnot(lp, yk);
+  if (t < whipT) FX.odmWire(ctx, hip[0], hip[1], H0[0], H0[1], { t, t0: T0 - 1, width: 3.2, seed: 2 });
   else {
     ctx.save();
-    ctx.strokeStyle = '#18181E'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.strokeStyle = '#18181E'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
     ctx.beginPath(); ctx.moveTo(hip[0], hip[1]); ctx.lineTo(W[0], W[1]); ctx.lineTo(H0[0], H0[1]); ctx.stroke();
     ctx.restore();
   }
@@ -992,11 +1055,12 @@ function s16(g, t, F, P, S) {
     const mid = [lerp(f0[0], W[0], 0.5), lerp(f0[1], W[1], 0.5) - 90 * (1 - yk) + 20 * yk];
     FX.blackwhip(ctx, [f0, mid, W], { t, t0: castT, seed: 21, width: 20, strands: 4, crackle: t > yankT ? 1.6 : 1, wrap: { x: W[0] - 16, y: W[1] - 24, w: 32, h: 48, coils: 3 } });
   }
-  dustBurst(ctx, t, yankT, dx - 20, gy - 4, 46, { seed: 12, grow: 0.25, life: 0.8, alpha: 0.8 });
+  dustBurst(ctx, t, yankT, dx - 20, gy - 3, 28, { seed: 12, grow: 0.25, life: 0.7, alpha: 0.7, flat: 0.55 });
   ctx.restore();
   V.front(ctx);
 
   FX.impactFlash(ctx, { t, t0: whipT, color: '#C8FFD9', dur: 0.12, alpha: 0.25 });
+  K.speedStreaks(ctx, { angle: Math.PI - 0.6, n: 22, color: '#FFFFFF', alpha: 0.3 * bell(t, yankT + 0.05, 0.05, 0.35), seed: 18, t, speed: 2400, w: SW, h: SH, thick: 3 });
   ash(ctx, t, 20, 0.75);
   drawLines(g, t, P, S, {}, { attackAt: { deku: [640, 220] } });
 }
@@ -1016,7 +1080,7 @@ function s17(g, t, F, P, S) {
   const lampTop = [lamp.x, gy - lamp.h];
 
   // Levi's path: hanging where S16 left him, a small drop as the wire goes, the spin up and over onto the lamp
-  const hang = [1120, 545];
+  const hang = s16Levi(1.6, 1.2);                   // where S16 leaves him
   const perch = pose('perch');
   const pj = joints('levi', perch, { x: lampTop[0], y: lampTop[1], scale: sc, facing: -1 });
   const land = pj.pelvis;
@@ -1030,12 +1094,12 @@ function s17(g, t, F, P, S) {
   const spinK = clamp((t - spinT) / 0.42);
   const lPose = t >= landT ? perch
     : t >= spinT ? lerpPose(pose('spin', { rot: 1.45 - TAU * outCubic(spinK) }), pose('perch', { air: 1, lift: 140 }), smooth((t - spinT - 0.42) / 0.3))
-    : poseAt([[T0, pose('odmSwing', { rot: 0.3, headTurn: 0.1, lookY: 0.5 })], [cutT, pose('slashA', { air: 1, lift: 100 }), inCubic], [spinT, pose('slashC')]], t);
+    : poseAt([[T0, pose('odmSwing', { rot: 0.35, headTurn: 0.1, lookY: 0.5 })], [cutT, pose('slashA', { air: 1, lift: 100 }), inCubic], [spinT, pose('slashC')]], t);
   const after = t - landT;
   const settle = after > 0 ? Math.exp(-after * 9) * Math.cos(after * 30) : 0;
 
   // camera: on Levi, following the arc up, settling low on the lamp post
-  const cv = keyed([[T0, 1020, 600, 1.45, 0], [spinT, 1080, 560, 1.45, 0], [landT - 0.15, 1430, 410, 1.6, 0.02], [landT, 1470, 400, 1.72, 0.02], [S.t1, 1480, 395, 1.82, 0.02]], t);
+  const cv = keyed([[T0, 1020, 600, 1.45, 0], [spinT, 1080, 560, 1.45, 0], [landT - 0.15, 1420, 360, 1.58, 0.02], [landT, 1450, 340, 1.66, 0.02], [S.t1, 1465, 330, 1.75, 0.02]], t);
   const V = city.view(ctx, 'street_side', { cam: camAt(...cv), t, seed: 1 });
 
   ctx.save();
@@ -1061,7 +1125,7 @@ function s17(g, t, F, P, S) {
   const H0 = WIRE.hook;
   const hand = DA ? DA.handR : [WIRE.deku[0] + 60, gy - 180];
   const hip = LA && LA.wireR ? LA.wireR : lp;
-  const W = [lerp(hip[0], H0[0], 0.38) - 60, lerp(hip[1], H0[1], 0.38) + 30];
+  const W = wireKnot(hang, 1);                       // held by the tendrils: it stays put, then drops slack
   ctx.save();
   ctx.strokeStyle = '#18181E'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
   if (t < cutT) {
@@ -1086,7 +1150,7 @@ function s17(g, t, F, P, S) {
   FX.metalSparks(ctx, hip[0], hip[1] - 10, { t, t0: cutT, dir: -1.2, n: 10, seed: 3, speed: 300, size: 0.4 });
   // the landing on the lamp: sparks off the metal, a puff of grit
   FX.metalSparks(ctx, top ? lampTop[0] : lampTop[0], lampTop[1], { t, t0: landT, dir: -Math.PI / 2, n: 18, seed: 5, spread: 2.6, speed: 420, size: 0.5 });
-  dustBurst(ctx, t, landT, lampTop[0], lampTop[1] + 4, 40, { seed: 14, grow: 0.2, life: 0.7, alpha: 0.75, flat: 0.6 });
+  dustBurst(ctx, t, landT, lampTop[0] + 6, lampTop[1] + 8, 20, { seed: 14, grow: 0.15, life: 0.5, alpha: 0.6, flat: 0.7 });
   groundRing(ctx, t, landT, lampTop[0], lampTop[1] + 2, 10, 110, { dur: 0.25, squash: 0.35, width: 8 });
   ctx.restore();
   V.front(ctx);

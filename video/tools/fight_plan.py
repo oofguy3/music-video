@@ -134,7 +134,7 @@ SHOTS = [
     S("S17", 84, 4, "fsClashA",
       "Levi, yanked, calmly cuts his own wire, spins free and lands on top of a lamp post in a crouch.",
       [(0.5, "slash", {}), (1, "whoosh", {}), (3, "land", {})],
-      [(3.2, "levi", "Tch.", "say")]),
+      [(2.6, "levi", "Tch.", "say")]),
     S("S18", 88, 12, "fsClashB",
       "Aerial chase between the skyscrapers. Bakugo rockets on explosions while Mikasa swings on her wires, "
       "intercepting. Neither can land a hit: blast, dodge, swipe, block (blade on gauntlet at beat 7). Wide sky shot, "

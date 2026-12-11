@@ -73,6 +73,11 @@ The module names are already registered in `video/scenes/index.mjs`.
 - `node render.mjs bench --slug fight-vs --entry S10`: aim for p95 < 300 ms at 1080p.
 - `node --test test/*.test.mjs` must pass.
 
+Two hazards:
+- A NaN coordinate that reaches the canvas aborts the whole render with a fatal runtime error, not a catchable
+  exception. Guard divisions and normalisations.
+- `drawFace(...)` returns `top` as a y value, not a point.
+
 Be economical: the user has a usage limit. Read headers rather than whole libraries, look at each sheet once per
 iteration (they are ≤1600 px wide), and aim for strong first drafts. Only create your own module file. Don't edit the
 libraries (report anything missing instead), and don't commit.
