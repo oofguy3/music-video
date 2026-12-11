@@ -5,7 +5,8 @@
 //       positions lingering as afterimages; back on the street Naoya hops over the reeling Deku and blinks around
 //       Bakugo, who doesn't flinch.
 //   S58 "Touch me and you EXPLODE." Naoya's palm lands on Bakugo's chest and the cel frame snaps shut around him,
-//       but Bakugo's planted trap goes off point-blank: the cel cracks, shatters, and Naoya is blown away.
+//       but Bakugo's planted trap goes off point-blank: the cel cracks, shatters, and Naoya is blown away; it punches
+//       in on Bakugo's grin for the last 12 frames.
 //   S59 Levi's SPIN: he swings in on a wire and becomes a cyclone of blade arcs that drills down the boulevard,
 //       grinds the asphalt and catches Deku with its edge: the cape is shredded and he is thrown across the street
 //       into a facade.
@@ -594,8 +595,8 @@ function s57Turn(g, t, P, S, a1, a2) {
 // The trap. A tight two-shot side-on: Naoya steps in at 24 fps while Bakugo spreads his arms ("Touch me and you
 // EXPLODE."). On the freeze his palm lands on Bakugo's chest and the cel frame snaps shut around him (Bakugo goes
 // flat), but on explode_l the planted blast goes off point-blank: two frames of ink and paper, the cel cracks from the
-// palm outward and shatters on the shatter cue, Naoya is blown off to the right in a tumble, and Bakugo stands in the
-// smoke, unfrozen and grinning.
+// palm outward and shatters on the shatter cue, and Naoya is blown off to the right in a tumble. 0.22 s after the
+// blast it punches in on Bakugo's grin (s58Grin), lit by the fireball still rolling off to the right.
 
 function s58(g, t, F, P, S) {
   const { ctx } = g;
@@ -1422,8 +1423,8 @@ function stageTrio(ctx, t, bo, { zipL, zipM, aft, top, V }) {
 // All three attack at once. At speed for the first half second: Levi launches from the left at Deku, Mikasa from
 // the right at Bakugo, Naoya steps off the lamp, palm first, down at Bakugo. Then time slows to a crawl: the
 // letterbox slides in and the colour drains while the riser climbs. A slow wide; close on Levi's blade tips glinting
-// past Deku's shoulder; on Mikasa's blades; on Naoya's palm reaching for Bakugo's face; and in the silence a
-// near-frozen wide with every edge glinting.
+// past Deku's shoulder; on Mikasa's blades; looking up the boulevard from under Bakugo's chin as Naoya's palm reaches
+// for his hair (both faces clear); and in the silence a near-frozen wide with every edge glinting.
 
 function s65(g, t, F, P, S) {
   const { ctx } = g;

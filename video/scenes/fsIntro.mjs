@@ -118,7 +118,7 @@ function s02(g, t, F, P, S) {
   const cam = {
     x: CAM02.x - 30 * smooth(seg(t, tBoom - 0.1, tTouch + 0.7)),
     y: CAM02.y - 16 * (1 - smooth(seg(t, S.t0, tLand))) + 6 * dip,
-    zoom: CAM02.zoom + 0.05 * smooth(L.k) + 0.04 * smooth(seg(t, tTouch, S.t1)),
+    zoom: CAM02.zoom + 0.05 * smooth(L.k) + 0.16 * smooth(seg(t, tTouch + 0.2, S.t1)),   // pushing in as they rise
   };
   const V = city.view(ctx, 'wide_boulevard', { cam, t, seed: CITY });
   const sD = V.scaleAt(DK02[1]), sB = V.scaleAt(BK02[1]);
@@ -302,7 +302,8 @@ function s04(g, t, F, P, S) {
   const r = 880;
   const zoom = 1 + 0.045 * smooth(L.k) + (on ? 0.04 * outCubic(dt / 0.22) : 0);
   const [jx, jy] = on ? shake(t, 7 * Math.exp(-dt / 0.2), 9) : [0, 0];
-  const glowE = on ? clamp(0.4 + dt / 0.1) * (0.9 + 0.1 * Math.sin(t * 31)) : 0;
+  // the flare: full on the crackle, then settling to a steady glow (a full-strength streak held for 1.4 s reads as a glitch)
+  const glowE = on ? clamp(0.4 + dt / 0.1) * (0.52 + 0.45 * Math.exp(-dt / 0.35) + 0.05 * Math.sin(t * 31)) : 0;
   ctx.save();
   camera(ctx, { cx: 960, cy: 545, zoom, dx: jx, dy: jy });
   const f = drawFace(ctx, 'deku', 960, 545 - 0.28 * r, r, { expression: on ? 'determined' : 'neutral', hood: 'up', t, boil: bo,
@@ -432,8 +433,9 @@ function heroPanel(ctx, t, tI, rise, bo) {
   glow(ctx, 170, 170, 700, '#FF6A00', 0.22 + 0.12 * rise);
   for (const [i, ex, ey, er, per, off] of [[0, 1085, 80, 120, 1.1, 0], [1, 110, 120, 140, 1.3, 0.45], [2, 935, 320, 90, 0.9, 0.7]]) {   // in the gaps the busts leave
     const n = Math.floor((t - tI - off) / per);
-    const t0 = tI + off + n * per;
-    FX.explosion(ctx, ex, ey, er, { t, t0, seed: 30 + i * 7 + n * 3, size: 'blast', debris: false, ring: false, alpha: 0.9 });
+    for (const m of n > 0 ? [n - 1, n] : [n]) {      // the last one's smoke outlives the period: let it finish, no pop
+      FX.explosion(ctx, ex, ey, er, { t, t0: tI + off + m * per, seed: 30 + i * 7 + m * 3, size: 'blast', debris: false, ring: false, alpha: 0.9 });
+    }
   }
   FX.cowlLightning(ctx, { x: 30, y: 40, w: 980, h: 1000 }, { t, seed: 12, level: 0.5 + 0.5 * rise, alpha: 0.85, width: 1.4 });
 }
@@ -456,13 +458,13 @@ function trioPanel(ctx, t, tI, rise, bo) {
   }
 }
 
-function splitBand(ctx, t, rise, bo, bw = false) {
+function splitBand(ctx, t, rise, bo, bw = false, bwInk = INK) {
   const x0 = splitX(-80), x1 = splitX(SH + 80);
   ctx.save();
   ctx.lineCap = 'butt';
   ctx.beginPath(); ctx.moveTo(x0, -80); ctx.lineTo(x1, SH + 80);
-  ctx.strokeStyle = INK; ctx.lineWidth = 40 + 12 * rise; ctx.stroke();
-  ctx.strokeStyle = bw ? INK : '#FFFFFF'; ctx.lineWidth = 20 + 10 * rise; ctx.stroke();
+  ctx.strokeStyle = bw ? bwInk : INK; ctx.lineWidth = 40 + 12 * rise; ctx.stroke();
+  ctx.strokeStyle = bw ? bwInk : '#FFFFFF'; ctx.lineWidth = 20 + 10 * rise; ctx.stroke();
   ctx.restore();
   if (bw) return;
   const b = boilOf(t, 15);
@@ -525,10 +527,11 @@ function s08(g, t, F, P, S) {
   const fI = frameOf(t) - frameOf(tI);
   const drift = smooth(clamp((t - tI) / (S.t1 - tI)));
 
-  if (fI >= 0 && fI < 2) {                           // two black-and-white impact frames on the slam
-    K.impactFrame(ctx, SW, SH, { cx: 958, cy: 548, seed: 7, boil: fI, n: 50, inner: 300 });
-    for (const c of VS_CAST) vsFace(ctx, c, t, 0, 0, bo, { silhouette: INK });
-    splitBand(ctx, t, 0, bo, true);
+  if (fI >= 0 && fI < 2) {                           // two black-and-white impact frames on the slam: ink on paper, then negative
+    const paper = fI ? INK : '#FFFFFF', ink = fI ? '#FFFFFF' : INK;
+    K.impactFrame(ctx, SW, SH, { cx: 958, cy: 548, seed: 7, boil: fI, n: 50, inner: 300, paper, ink });
+    for (const c of VS_CAST) vsFace(ctx, c, t, 0, 0, bo, { silhouette: ink, bust: false });   // heads only: the busts would black out the frame
+    splitBand(ctx, t, 0, bo, true, ink);
     if (!planVS) vsMark(g, t, tI, 0, beatTimes, true);
     drawLines(g, t, P, S, {});
     return;
