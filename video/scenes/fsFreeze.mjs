@@ -1372,7 +1372,7 @@ const GLOVE_DARK = '#161C1A';
 function bakuEye(ctx, cx, cy, s, { open = 1, pupil = 0.45, look = [0, 0], brow = 1, glint = 0, t = 0, vein = 0 } = {}) {
   const N = 28;
   const lower = (x) => 0.3 * (1 - x * x) ** 0.85 + 0.05 * x;
-  const upperOpen = (x) => -0.6 * (1 - x * x) ** 0.75 * (1 + 0.18 * x) - 0.04 * x - 0.06 * brow * (1 - x) * (1 - x * x);
+  const upperOpen = (x) => -0.6 * (1 - x * x) ** 0.75 * (1 + 0.18 * x) - 0.04 * x + 0.24 * brow * ((1 - x) / 2) ** 1.2 * (1 - x * x) ** 0.5;
   const closed = (x) => lower(x) - 0.03 - 0.06 * (1 - x * x);
   const upper = (x) => lerp(closed(x), upperOpen(x), open);
   const P = (x, y) => [cx + x * s, cy + y * s];
@@ -1479,7 +1479,7 @@ function bakuEye(ctx, cx, cy, s, { open = 1, pupil = 0.45, look = [0, 0], brow =
   ctx.stroke();
   // the anger mark on the brow
   if (vein > 0.01) {
-    const vx = cx + 1.05 * s, vy = cy - 1.45 * s, r = 0.16 * s * outCubic(vein);
+    const vx = cx + 1.35 * s, vy = cy - 1.08 * s, r = 0.15 * s * outCubic(vein);
     ctx.strokeStyle = '#C81E24'; ctx.lineWidth = 0.035 * s;
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI / 2 + Math.PI / 4;
@@ -1497,8 +1497,8 @@ function s36(g, t, F, P, S) {
   const f = fIn(t, snapT);
   // the lid: a twitch on the first thump, the snap on the second, a slow narrowing
   let open = 0.07 * bell(t, hb0 + 0.06, 0.05, 0.14);
-  if (f >= 0) open = f === 0 ? 0.55 : f === 1 ? 1.16 : lerp(1.16, 1.0, outCubic((t - snapT) / 0.35)) - 0.14 * smooth((t - snapT - 2.5) / 2.6);
-  const pupil = f < 0 ? 0.45 : lerp(0.26, 0.4, smooth((t - snapT) / 1.6)) - 0.06 * pulseOf(t, beats.slice(2), 0.2);
+  if (f >= 0) open = f === 0 ? 0.55 : f === 1 ? 1.16 : lerp(1.16, 0.9, outCubic((t - snapT) / 0.45)) - 0.12 * smooth((t - snapT - 2.5) / 2.6);
+  const pupil = f < 0 ? 0.45 : lerp(0.24, 0.33, smooth((t - snapT) / 1.6)) - 0.05 * pulseOf(t, beats.slice(2), 0.2);
   const brow = f < 0 ? 0.35 + 0.3 * bell(t, hb0 + 0.05, 0.04, 0.3) : lerp(0.9, 1.15, smooth((t - snapT) / 3));
   const look = f < 0 ? [0, 0] : [0.22 * smooth((t - snapT - 0.5) / 0.4) - 0.1 * bell(t, snapT + 2.4, 0.1, 0.5), 0.05 * Math.sin(t * 1.3)];
   const glint = f < 0 ? 0 : Math.max(1 - (t - snapT) / 0.6, 0) + 0.5 * pulseOf(t, beats.slice(2), 0.25);
@@ -1508,9 +1508,9 @@ function s36(g, t, F, P, S) {
   const jit = f >= 0 && f < 18 ? shake(t, 3 * (1 - f / 18), 361) : [0, 0];
 
   ctx.save();
-  ctx.translate(980, 520); ctx.scale(z, z); ctx.rotate(-0.08); ctx.translate(-980, -520);
+  ctx.translate(980, 540); ctx.scale(z, z); ctx.rotate(-0.08); ctx.translate(-980, -540);
   ctx.translate(jit[0] + 6 * breath, jit[1] - 10 * breath);
-  bakuEye(ctx, 980, 520, 400, { open, pupil, look, brow, glint, t, vein: smooth((t - beats[5]) / 0.12) });
+  bakuEye(ctx, 980, 575, 400, { open, pupil, look, brow, glint, t, vein: smooth((t - beats[5]) / 0.12) });
   // dirt on the cheek, the grit he lies in, his blond spikes over the brow
   ctx.fillStyle = 'rgba(96,78,70,0.45)';
   for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.ellipse(600 + 160 * i, 1010 + 30 * SG(362, i, 1), 70 + 40 * H(362, i, 2), 22, 0.1, 0, TAU); ctx.fill(); }
@@ -1524,12 +1524,12 @@ function s36(g, t, F, P, S) {
     const x0 = 120 + 300 * i + 40 * SG(366, i, 1), sway = Math.sin(t * 1.1 + i) * 8;
     ctx.beginPath();
     ctx.moveTo(x0 - 120, -60); ctx.lineTo(x0 + 140, -60);
-    ctx.quadraticCurveTo(x0 + 70, 40, x0 + 30 + sway, 150 + 60 * H(366, i, 2));
-    ctx.quadraticCurveTo(x0 - 20, 40, x0 - 120, -60);
+    ctx.quadraticCurveTo(x0 + 70, 20, x0 + 30 + sway, 70 + 50 * H(366, i, 2));
+    ctx.quadraticCurveTo(x0 - 20, 20, x0 - 120, -60);
     ctx.fillStyle = i % 2 ? '#F2E2A0' : '#E8D488'; ctx.fill();
     ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
     ctx.fillStyle = '#C9B26A';
-    ctx.beginPath(); ctx.moveTo(x0 + 140, -60); ctx.quadraticCurveTo(x0 + 70, 40, x0 + 30 + sway, 150 + 60 * H(366, i, 2)); ctx.quadraticCurveTo(x0 + 60, 20, x0 + 60, -60); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x0 + 140, -60); ctx.quadraticCurveTo(x0 + 70, 20, x0 + 30 + sway, 70 + 50 * H(366, i, 2)); ctx.quadraticCurveTo(x0 + 60, 10, x0 + 60, -60); ctx.closePath(); ctx.fill();
   }
   ctx.restore();
   // the low light, dust drifting in it (blown away on the long exhale)

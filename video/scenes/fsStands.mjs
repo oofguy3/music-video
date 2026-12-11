@@ -796,11 +796,11 @@ function s59(g, t, F, P, S) {
     K.debris(ctx, { seed: 593 + Math.floor((t - touchT) / 0.25), t, t0: touchT + Math.floor((t - touchT) / 0.25) * 0.25, x: base[0], y: base[1] - 4, n: 6, speed: 520, spread: 1.2, angle: -Math.PI / 2 - 0.6, gravity: 2000, size: 7, colors: ROCK });
   }
   // the hit: blade arcs across him, sparks off the gauntlets, the cape torn away
-  if (DA && t >= hitT - 0.02) {
-    const c = DA.chest;
-    FX.slashArc(ctx, c[0] + 60, c[1] - 10, 140 * dSc / 0.2, -2.6, -0.4, { t, t0: hitT - 0.03, width: 26, life: 0.3 });
-    FX.slashArc(ctx, c[0] + 50, c[1] + 30, 120 * dSc / 0.2, 2.5, 0.6, { t, t0: hitT, width: 22, life: 0.3 });
-    FX.metalSparks(ctx, c[0] + 20, c[1], { t, t0: hitT, dir: Math.PI + 0.3, n: 22, seed: 594, speed: 900, size: 0.9 });
+  if (t >= hitT - 0.02) {
+    const c = w3(D1.X + 0.1, 1.15, D1.Z), hs = s3(D1.Z) / 0.2;      // where the edge caught him (it stays there)
+    FX.slashArc(ctx, c[0] + 60 * hs, c[1] - 10 * hs, 140 * hs, -2.6, -0.4, { t, t0: hitT - 0.03, width: 26, life: 0.3 });
+    FX.slashArc(ctx, c[0] + 50 * hs, c[1] + 30 * hs, 120 * hs, 2.5, 0.6, { t, t0: hitT, width: 22, life: 0.3 });
+    FX.metalSparks(ctx, c[0] + 20 * hs, c[1], { t, t0: hitT, dir: Math.PI + 0.3, n: 22, seed: 594, speed: 900, size: 0.9 });
   }
   if (t >= hitT) {
     const hp = w3(D1.X, 1.1, D1.Z);
@@ -988,6 +988,10 @@ function s61(g, t, F, P, S) {
   // Levi
   const lOpt = { x: lAt[0], y: lAt[1], anchor: 'pelvis', scale: sc, facing: -1, dirt: 0.3, t, boil: bo, wind: [0.6, -0.5] };
   const face = DA ? add(DA.head, [DA.headR * 0.4, DA.headR * 0.15]) : [dAt[0] + 20, dAt[1] - 200];
+  // where his face was when the kick landed (the impact stays there)
+  const dK = [D0[0] - 12, D0[1] + 6 * Math.sin(kickT * 4)];
+  const JK = joints('deku', cast, { x: dK[0], y: dK[1], anchor: 'pelvis', scale: sc, facing: 1 });
+  const faceK = add(JK.head, [JK.headR * 0.4, JK.headR * 0.15]);
   // after the kick he falls away: the pelvis drops, the leg folds back into a fall
   const lDrop = t >= kickT ? [40 * kb, 340 * kb * kb] : [0, 0];
   if (lDrop[1]) { lOpt.x += lDrop[0]; lOpt.y += lDrop[1]; }
@@ -996,9 +1000,6 @@ function s61(g, t, F, P, S) {
     const flip = pose('flyingKick', { rot: lerp(-0.6, 0.15, outCubic(k)) });
     if (t < kickT) lp = lerpPose(pose('spin', { rot: rotC }), reach(flip, 'footL', face, { who: 'levi', ...lOpt }), outCubic(k));
     else {
-      const dK = [D0[0] - 12, D0[1] + 6 * Math.sin(kickT * 4)];
-      const JK = joints('deku', cast, { x: dK[0], y: dK[1], anchor: 'pelvis', scale: sc, facing: 1 });
-      const faceK = add(JK.head, [JK.headR * 0.4, JK.headR * 0.15]);
       const kickP = reach(pose('flyingKick', { rot: 0.15 }), 'footL', faceK, { who: 'levi', ...lOpt, x: lAt[0], y: lAt[1] });
       lp = lerpPose(kickP, pose('fall', { rot: 0.4 }), smooth(span(t, kickT + 0.1, kickT + 0.45)));
     }
@@ -1045,11 +1046,11 @@ function s61(g, t, F, P, S) {
   FX.gasPuff(ctx, lAt[0] + 30, lAt[1] + 10, { t, t0: whipT, dir: 0.4, seed: 613, size: 0.8, n: 10 });
   FX.gasPuff(ctx, lAt[0] + 20, lAt[1] + 20, { t, t0: whipT + 0.03, dir: 0.9, seed: 614, size: 0.6, n: 8 });
   // the kick lands
-  if (t >= kickT) palmBurst(ctx, t, kickT, face[0], face[1], 90, 615);
+  if (t >= kickT) palmBurst(ctx, t, kickT, faceK[0], faceK[1], 90, 615);
   ctx.restore();
   V.front(ctx);
 
-  const fS = V.toScreen(face[0], face[1]);
+  const fS = V.toScreen(faceK[0], faceK[1]);
   if (t >= kickT + 2 / FPS) K.concentrationLines(ctx, { cx: fS[0], cy: fS[1], n: 110, inner: 260, outer: 2400, color: PAPER, alpha: 0.5 * (1 - span(t, kickT + 2 / FPS, kickT + 0.3)), seed: 61, boil: bo });
   FX.impactFlash(ctx, { t, t0: whipT, color: '#D9FFE6', dur: 0.1, alpha: 0.3 });
   ash(ctx, t, 62, 0.75);
