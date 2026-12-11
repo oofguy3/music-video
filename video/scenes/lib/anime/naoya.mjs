@@ -87,8 +87,8 @@ const NAOYA = {
   hand: (K) => ({ fill: K.C.skin, shade: K.C.skinShade, rim: K.C.skinRim }),
   leg: naoLeg,
   cloth: naoCloth,
-  headExtras: (KH) => earrings(KH),
-  faceOver: (KH, E) => { veinMark(KH, E.vein || 0); faceDirt(KH); sweatDrops(KH, Math.max(E.sweat || 0, KH.opts.sweat || 0)); },
+  headExtras: (KH) => { earrings(KH); veinMark(KH, KH.E.vein || 0); },
+  faceOver: (KH, E) => { faceDirt(KH); sweatDrops(KH, Math.max(E.sweat || 0, KH.opts.sweat || 0)); },
   bust: naoBust,
   poseTweaks: {
     stance: { handR: 'palm', handL: 'open', wR: 0.6, expr: 'smirk' },

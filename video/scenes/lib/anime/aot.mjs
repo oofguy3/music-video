@@ -26,7 +26,8 @@
 //   nozzle          the gas vent at the back (gas puffs come out here)
 //   bladeR / bladeL [base, tip] of each blade (slash trails, sparks, glints)
 //   spearR / spearL the lance tips (or the empty tube mouths)
-// Pose keys (besides the rig's): gaR / gaL = extra blade angle in the hand (rad, + = clockwise on screen).
+// Pose keys (besides the rig's): gaR / gaL = extra blade angle in the hand (rad, + = clockwise on screen when
+//   facing +x; mirrors with facing like every pose angle). A pose may also carry blades, spears, scarfUp, handles.
 // Expressions: levi: neutral (flat), annoyed ('tch'), focused, shout, hurt, eyesShut, smirk (+ determined,
 //   shocked, smile, tired aliases); mikasa: neutral, determined, angry, hurt, tired (+ shout, focused, shocked, smile).
 // Poses (both): odmSwing, odmLaunch, bladeStance, slashA, slashB, slashC, xSlash, spin (shots set rot),
@@ -138,15 +139,17 @@ export function squeezeMarks(KH, k = 1) {
     R.ink([S(sd * (es.x - es.w * 0.5), y0 - 0.17), S(sd * (es.x - es.w * 0.62), y0 - 0.1)], KH.hfw, 0.3, 0.4);
   }
 }
-/** A forehead vein mark (anger). */
+/** A forehead vein mark (anger), drawn over the hair like a manga symbol. Call from headExtras. */
 export function veinMark(KH, amount) {
   if (!(amount > 0.2) || KH.rc < 24) return;
-  const { R, C, S, r } = KH;
-  const c = S(KH.fs * 0.48, -0.52, 0.05), k = r * 0.07;
+  const { C, S, r } = KH;
+  const c = S(KH.fs * 0.5, -0.5, 0.14), k = r * 0.1;
+  const strokes = [];
   for (let i = 0; i < 4; i++) {
     const a = (i / 4) * TAU + 0.6, d = [Math.cos(a), Math.sin(a)], n = [-d[1], d[0]];
-    R.ink([ax2(c, d, k * 0.35, n, k * 0.5), ax2(c, d, k * 0.8, n, 0), ax2(c, d, k * 0.35, n, -k * 0.5)], KH.hiw * 1.1, 0.3, 0.3, C.vein);
+    strokes.push([ax2(c, d, k * 0.35, n, k * 0.5), ax2(c, d, k * 0.8, n, 0), ax2(c, d, k * 0.35, n, -k * 0.5)]);
   }
+  KH.group(KH.z + 0.07, 'vein').after = (R) => { for (const st of strokes) R.ink(st, KH.hiw * 1.3, 0.3, 0.3, C.vein); };
 }
 
 /**
@@ -306,7 +309,7 @@ function handleProp(K, side, Hd, HF) {
   const d = HF.d, n = HF.n, hs = Hd.hs;
   let ax = rev ? nrm(ax2([0, 0], d, -0.94, n, -0.34)) : nrm(ax2([0, 0], d, 0.3, n, 0.95));
   const ga = p['ga' + side] || 0;
-  if (ga) ax = rot2(ax, ga * K.fc);
+  if (ga) ax = rot2(ax, ga);
   const g0 = HF.o;
   const pom = ax2(g0, ax, -40 * hs, d, 0), guard = ax2(g0, ax, 34 * hs, d, 0);
   const wv = [-ax[1], ax[0]];
@@ -813,7 +816,7 @@ const WREN = {
   bust: (K, KB) => { teamBust(K, KB); wrenBustScarf(K, KB); },
   poseTweaks: {
     stance: { handR: 'grip', handL: 'grip', expr: 'determined' },
-    idle: { handR: 'grip', handL: 'grip' },
+    idle: { handR: 'grip', handL: 'grip', gaR: 0.75, gaL: 0.75 },
     bladeStance: { sR: 0.9, eR: 1.2, wR: 0.9, sL: 1.45, eL: 0.7, wL: 0.8, expr: 'determined' },
     bladeBlock: { wR: 0.2, wL: 0.2, gaR: -0.8, gaL: 0.75, expr: 'determined' },
     xSlash: { gaR: -0.7, gaL: 0.6 },
@@ -878,9 +881,8 @@ function scarfMuffle(KH) {
   const { C, T, S, ext, r } = KH;
   const pts = [];
   for (const X of [-1.0, -0.66, -0.33, 0, 0.33, 0.66, 1.0]) pts.push(S(X, 0.63 + 0.05 * X * X, 0.12));
-  for (const y of [0.78, 1.0, 1.2]) { const e = ext(Math.min(y, 1.05)); pts.push(T(e.xr + 0.14 - 0.08 * (y - 0.78), y)); }
-  pts.push(T(0.62, 1.48), T(0.3, 1.66), T(-0.3, 1.66), T(-0.62, 1.48));
-  for (const y of [1.2, 1.0, 0.78]) { const e = ext(Math.min(y, 1.05)); pts.push(T(e.xl - 0.14 + 0.08 * (y - 0.78), y)); }
+  const e = ext(0.78), xr = Math.max(e.xr + 0.16, 0.9), xl = Math.min(e.xl - 0.16, -0.9);
+  pts.push(T(e.xr + 0.14, 0.76), T(xr + 0.02, 1.08), T(xr + 0.1, 1.45), T(0.55, 1.92), T(-0.55, 1.92), T(xl - 0.1, 1.45), T(xl - 0.02, 1.08), T(e.xl - 0.14, 0.76));
   KH.part(KH.group(KH.z + 0.012, 'muffle'), pts, {
     fill: C.scarf, shade: C.scarfShade, sh: 0.1 * r, rimW: 0.035 * r,
     details: (R2) => {
