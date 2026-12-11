@@ -225,7 +225,7 @@ const WREN_C = {
   skin: '#F3D5C1', skinShade: '#CB9D91', skinRim: '#FFEBD9', skinDeep: '#A8776F', blush: '#EE9A8C',
   hair: '#2B2030', hairShade: '#160F19', hairHi: '#64506C', hairRim: '#83688B', hairLine: '#0B070D', brow: '#251A2B',
   eye: '#7B70A0', eyeDark: '#3A3259', eyeLight: '#C3B9E2', eyeLine: '#150E22', eyeGlow: '#E6E0FF',
-  scarf: '#2F60D2', scarfShade: '#1C3B8E', scarfFold: '#2550B4', scarfInner: '#13286A', scarfStripe: '#8FB0F4',
+  scarf: '#C8202E', scarfShade: '#8C1420', scarfFold: '#A91B28', scarfInner: '#5C0B14', scarfStripe: '#E05561',
 };
 
 // ================================================================================================ gear
