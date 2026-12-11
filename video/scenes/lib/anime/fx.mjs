@@ -219,7 +219,7 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
         const pr = r * (0.3 + 0.24 * H(sd, j, 24)) * (0.3 + 0.7 * g) * (1 + 0.55 * smooth(u)) * (1 - 0.6 * fade);
         if (pass === 0) circ(ctx, px + pr * 0.1, py + pr * 0.12, pr);
         else if (pass === 1) circ(ctx, px, py, pr * 0.9);
-        else circ(ctx, px - pr * 0.3, py - pr * 0.32, pr * 0.48);
+        else if (Math.sin(ang) < -0.25) circ(ctx, px - pr * 0.28, py - pr * 0.3, pr * 0.55);
       }
       ctx.fillStyle = SMOKE[pass];
       ctx.fill();
@@ -230,21 +230,21 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
   for (let i = 0; i < K.puffs; i++) {
     const a = H(sd, i, 1) * TAU, ca = Math.cos(a), sa = Math.sin(a);
     const d = 0.15 + 0.85 * Math.sqrt(H(sd, i, 2));
-    const s = 0.3 + 0.26 * H(sd, i, 3);
+    const s = 0.36 + 0.26 * H(sd, i, 3);
     const top = 0.5 - 0.5 * sa * d;
     const wob = r * 0.045 * (1 - smokeU);
     const px = x + ca * d * r * E + S(sd, i, 400 + bo) * wob;
     const py = y + sa * d * r * E * (sa > 0 ? 0.85 * (1 - 0.75 * flat) : 0.85) + S(sd, i, 900 + bo) * wob - lift * (0.7 + 0.6 * top);
     const pr = s * r * (0.5 + 0.5 * E) * (1 + 0.45 * smokeU) * (1 - 0.65 * fade);
-    P.push([px, py, pr, d]);
+    P.push([px, py, pr, d, top]);
   }
   ctx.globalAlpha = A0 * (1 - fade);
-  const SH = [[FIRE_OUT, 1, 0], [FIRE_MID, lerp(0.8, 0.84, smokeU), 0.22], [FIRE_IN, lerp(0.58, 0.5, smokeU), 0.42]];
+  const SH = [[FIRE_OUT, 1, 0], [FIRE_MID, lerp(0.82, 0.86, smokeU), 0.26], [FIRE_IN, lerp(0.68, 0.56, smokeU), 0.5]];
   for (let si = 0; si < 3; si++) {
     const [stops, k, off] = SH[si];
     ctx.beginPath();
-    for (const [px, py, pr, d] of P) {
-      const kk = lerp(si === 2 ? k * (1.3 - 0.6 * d) : k, k, smokeU);
+    for (const [px, py, pr, d, top] of P) {
+      const kk = lerp(si === 2 ? k * (1.25 - 0.5 * d) : k, si === 2 ? k * clamp((top - 0.3) * 2.2) : k, smokeU);
       const ox = lerp((cx - px) * off, -pr * 0.15 * si, smokeU), oy = lerp((cy - py) * off, -pr * 0.17 * si, smokeU);
       circ(ctx, px + ox, py + oy, pr * kk);
     }
@@ -258,7 +258,7 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
   if (u < 0.32) {
     const cu = 1 - u / 0.32;
     ctx.beginPath();
-    for (const [px, py, pr, d] of P) if (d < 0.7) circ(ctx, lerp(px, cx, 0.5), lerp(py, cy, 0.5), pr * 0.55 * cu);
+    for (const [px, py, pr, d] of P) if (d < 0.55) circ(ctx, lerp(px, cx, 0.45), lerp(py, cy, 0.45), pr * 0.72 * cu);
     ctx.fillStyle = u < 0.1 ? '#FFFFFF' : '#FFF8DC';
     ctx.fill();
   }
@@ -308,7 +308,7 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
   }
   ctx.globalCompositeOperation = 'source-over';
   const nd = debris === null ? K.debris : debris === true ? Math.max(6, K.debris) : debris === false ? 0 : debris | 0;
-  if (nd > 0) rockDebris(ctx, { seed: sd, t, t0, x, y, n: nd, speed: r * 6.5, spread: 2.6, angle: -Math.PI / 2, gravity: r * 9,
+  if (nd > 0) rockDebris(ctx, { seed: sd, t, t0: t0 + K.flash * 0.8, x, y, n: nd, speed: r * 6.5, spread: 2.6, angle: -Math.PI / 2, gravity: r * 9,
     size: r * 0.09, colors: ['#3B3236', '#5A4C4C'], spin: 9, ground, alpha: 1 - fade, lineW: Math.max(1.5, r * 0.012) });
   ctx.restore();
 }
@@ -400,15 +400,15 @@ export function apBeam(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, width = 70, charge 
   const sm = dt - hold;
   if (sm > 0) {
     const a = 1 - smooth(sm / (fade + 0.7));
-    const n = Math.max(4, Math.round(L / (width * 0.9)));
+    const n = Math.max(6, Math.round(L / (width * 0.38)));
     for (let pass = 0; pass < 2; pass++) {
       ctx.beginPath();
       for (let k = 0; k < n; k++) {
-        const xx = ((k + 0.5) / n) * L, pr = width * (0.18 + 0.22 * smooth(sm / 0.6)) * (0.7 + 0.6 * H(sd, k, 120));
-        const yy = Math.sin(k * 1.7 + sm * 2) * width * 0.12 - sm * 40;
-        if (pass === 0) circ(ctx, xx, yy, pr); else circ(ctx, xx - pr * 0.25, yy - pr * 0.25, pr * 0.5);
+        const xx = ((k + 0.5) / n) * L, pr = width * (0.3 + 0.3 * smooth(sm / 0.6)) * (0.7 + 0.6 * H(sd, k, 120));
+        const yy = Math.sin(k * 1.3 + sm * 2) * width * 0.15 - sm * (30 + 30 * H(sd, k, 121));
+        if (pass === 0) circ(ctx, xx, yy, pr); else if (k % 2 === 0) circ(ctx, xx - pr * 0.25, yy - pr * 0.28, pr * 0.5);
       }
-      ctx.fillStyle = pass === 0 ? '#4E4246' : '#7A6058';
+      ctx.fillStyle = pass === 0 ? '#5A4C50' : '#8A6E66';
       ctx.globalAlpha = A0 * a * 0.75;
       ctx.fill();
     }
@@ -419,73 +419,106 @@ export function apBeam(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, width = 70, charge 
 // ------------------------------------------------------------------------------------- howitzer
 
 /**
- * HOWITZER IMPACT around (cx, cy): a spinning tornado of fire and smoke (a helix of fireballs on a funnel
- * of radius ~r, height h, default 2.3 r) that builds and spins faster from t0 until t0 + detT (default
- * 2.0 s), then flings outward and detonates as a 'huge' explosion (radius 1.35 r). part 'back' | 'front' |
- * 'all' draws the half behind or in front of Bakugo (the detonation comes with 'front' and 'all').
+ * HOWITZER IMPACT around (cx, cy): a spinning tornado of flame. Ribbons of fire (#FF6A00 / #FFB13B / #FFF1B0 with
+ * flame tongues licking up their top edges) spiral up a funnel of radius ~r and height h (default 2.4 r), dark
+ * smoke bands wrap in between them and billow off the rim, small blasts pop along it. It builds and spins faster
+ * from t0 to t0 + detT (default 2.0 s), then flings outward and detonates as a 'huge' explosion (radius 1.35 r).
+ * part 'back' | 'front' | 'all': the half behind or in front of Bakugo (pops and the detonation come with
+ * 'front' and 'all').
  */
-export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, part = 'all', alpha = 1, h = null, turns = 2.6 } = {}) {
+export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, part = 'all', alpha = 1, h = null, turns = 1.3, ribbons = 3 } = {}) {
   const dt = t - t0;
   if (dt < 0 || alpha <= 0.002) return;
-  const sd = seedOf(seed, 307), bo = boil(t);
-  const det = dt - detT;
+  const sd = seedOf(seed, 307), bo = boil(t), det = dt - detT;
   ctx.save();
   ctx.globalAlpha *= alpha;
   const A0 = ctx.globalAlpha;
-  if (det < 0.4) {
-    const build = smooth(dt / detT);
-    const col = det > 0 ? easeOut(det / 0.4) : 0;
-    const vanish = det > 0 ? 1 - smooth(det / 0.4) : 1;
-    const hh = (h ?? r * 2.3) / 2;
-    const spinA = TAU * (1.2 * dt + 0.75 * dt * dt);
-    const items = [];
-    for (let i = 0; i < 54; i++) {
-      if (H(sd, i, 1) > 0.15 + build * 1.1) continue;
-      const s = i / 53;
-      const rr = r * (0.42 + 0.58 * (1 - s) ** 0.9) * (0.55 + 0.45 * build) * (1 + 1.4 * col);
-      const th = s * turns * TAU + spinA + H(sd, i, 2) * 0.6;
-      const yy = cy - hh + s * 2 * hh;
-      const pr = r * (0.13 + 0.09 * H(sd, i, 3)) * (0.55 + 0.6 * build) * (1 - 0.6 * col);
-      items.push({ i, th, rr, yy, pr, depth: Math.sin(th) });
+  if (det < 0.35) {
+    const build = 0.3 + 0.7 * smooth(dt / (detT * 0.8));
+    const col = det > 0 ? easeOut(det / 0.35) : 0, vanish = det > 0 ? 1 - smooth(det / 0.35) : 1;
+    const hh = ((h ?? r * 2.4) / 2) * (0.55 + 0.45 * build);
+    const spinAt = (tt) => TAU * (1.0 * tt + 0.55 * tt * tt);
+    const spin = spinAt(dt);
+    const Rf = (s) => r * (0.3 + 0.7 * (1 - s) ** 0.85) * (0.5 + 0.5 * build) * (1 + 1.5 * col);
+    const M = 56, sq = 0.3;
+    const band = (th0, wk, rk, spinK, sp = spin) => {
+      const P = [];
+      for (let i = 0; i <= M; i++) {
+        const s = i / M, th = th0 + sp * spinK + turns * TAU * s, R = Rf(s) * rk;
+        const w = r * wk * Math.sin(Math.PI * clamp(0.04 + s * 0.94)) ** 0.6 * (0.55 + 0.45 * build) * (1 - 0.5 * col);
+        P.push([cx + R * Math.cos(th), cy - hh + 2 * hh * s + R * sq * Math.sin(th), w, Math.sin(th)]);
+      }
+      return P;
+    };
+    const fireB = [], smokeB = [];
+    for (let k = 0; k < ribbons; k++) {
+      fireB.push(band((k / ribbons) * TAU + H(sd, k, 1) * 0.4, 0.13, 1, 1));
+      smokeB.push(band(((k + 0.5) / ribbons) * TAU + H(sd, k, 2) * 0.4, 0.17, 1.1, 0.93));
     }
-    const passes = part === 'all' ? ['back', 'front'] : [part];
-    for (const pass of passes) {
-      const front = pass === 'front';
+    const addRuns = (P, front, k, dy = 0) => {
+      const emit = (a, e) => {
+        if (e - a < 1) return;
+        ctx.moveTo(P[a][0], P[a][1] - P[a][2] * k + dy * P[a][2]);
+        for (let i = a + 1; i <= e; i++) ctx.lineTo(P[i][0], P[i][1] - P[i][2] * k + dy * P[i][2]);
+        for (let i = e; i >= a; i--) ctx.lineTo(P[i][0], P[i][1] + P[i][2] * k + dy * P[i][2]);
+        ctx.closePath();
+      };
+      let start = -1;
+      for (let i = 0; i < P.length; i++) {
+        const ok = (P[i][3] >= 0) === front;
+        if (ok && start < 0) start = Math.max(0, i - 1);
+        if (!ok && start >= 0) { emit(start, i); start = -1; }
+      }
+      if (start >= 0) emit(start, P.length - 1);
+    };
+    const addTongues = (P, front, kb, kLen) => {
+      for (let i = 3; i < P.length - 3; i += 3) {
+        if ((P[i][3] >= 0) !== front) continue;
+        const [x, y, w] = P[i], L = r * kLen * (0.35 + 0.8 * H(sd + kb, i, 600 + bo)) * (0.5 + 0.5 * build), lx = S(sd + kb, i, 700 + bo) * w * 0.8;
+        ctx.moveTo(x - w * 0.7, y - w * 0.5);
+        ctx.quadraticCurveTo(x - w * 0.3, y - w - L * 0.55, x + lx, y - w - L);
+        ctx.quadraticCurveTo(x + w * 0.25, y - w - L * 0.35, x + w * 0.7, y - w * 0.5);
+        ctx.closePath();
+      }
+    };
+    const passes = part === 'all' ? [false, true] : [part === 'front'];
+    for (const front of passes) {
       ctx.globalAlpha = A0 * vanish;
       if (!front) {
         ctx.globalCompositeOperation = 'lighter';
-        glowDisc(ctx, cx, cy, r * (1.2 + 0.8 * build), '#FF8A2A', 0.5 * build);
+        glowDisc(ctx, cx, cy, r * (1.3 + 0.9 * build), '#FF8A2A', 0.55 * build);
         ctx.globalCompositeOperation = 'source-over';
       }
+      // smoke billowing off the funnel's rim
+      const puffs = [];
+      for (let j = 0; j < 12; j++) {
+        const s = 0.02 + 0.3 * H(sd, j, 40), ph = H(sd, j, 41) * TAU + spin * 0.6, R = Rf(s) * 1.25;
+        if ((Math.sin(ph) >= 0) !== front) continue;
+        puffs.push([cx + R * Math.cos(ph), cy - hh + 2 * hh * s + R * sq * Math.sin(ph) - r * 0.12 * build, r * (0.16 + 0.14 * H(sd, j, 42)) * build * (1 + col)]);
+      }
+      for (const [colr, k, ox, oy] of [['#241E22', 1, 0.08, 0.1], ['#3E3539', 0.9, -0.03, -0.04], ['#6A544E', 0.45, -0.3, -0.32]]) {
+        ctx.beginPath(); for (const [x, y, pr] of puffs) circ(ctx, x + ox * pr, y + oy * pr, pr * k); ctx.fillStyle = colr; ctx.fill();
+      }
+      ctx.beginPath(); for (const P of smokeB) addRuns(P, front, 1); ctx.fillStyle = front ? '#3A3135' : '#2A2326'; ctx.fill();
+      ctx.beginPath(); for (const P of smokeB) addRuns(P, front, 0.42, -0.45); ctx.fillStyle = front ? '#5E4C4A' : '#3E3436'; ctx.fill();
+      ctx.beginPath(); fireB.forEach((P, k) => { addRuns(P, front, 1); addTongues(P, front, k, 0.34); }); ctx.fillStyle = front ? '#FF6A00' : '#C8481C'; ctx.fill();
+      ctx.beginPath(); fireB.forEach((P, k) => { addRuns(P, front, 0.6, -0.2); addTongues(P, front, k + 7, 0.16); }); ctx.fillStyle = front ? '#FFB13B' : '#E8782A'; ctx.fill();
+      if (front) { ctx.beginPath(); for (const P of fireB) addRuns(P, true, 0.24, -0.3); ctx.fillStyle = '#FFF1B0'; ctx.fill(); }
       ctx.beginPath();
-      for (let j = 0; j < 7; j++) {
-        const s = (j + 0.5) / 7, rr = r * (0.42 + 0.58 * (1 - s) ** 0.9) * (0.6 + 0.5 * build) * (1 + 1.4 * col);
-        const th = spinA * 1.12 + j * 0.9 + s * turns * TAU;
-        ellipseRibbon(ctx, cx, cy - hh + s * 2 * hh, rr * 1.12, rr * 0.34, 0, th - 1.9, th, (q) => r * 0.035 * Math.sin(Math.PI * q), front ? 1 : -1);
+      for (let j = 0; j < 6; j++) {
+        const s = (j + 0.5) / 6, th = spin * 1.15 + j * 1.1 + turns * TAU * s, R = Rf(s) * 1.2;
+        ellipseRibbon(ctx, cx, cy - hh + 2 * hh * s, R, R * sq, 0, th - 1.7, th, (q) => r * 0.022 * Math.sin(Math.PI * q), front ? 1 : -1);
       }
-      ctx.fillStyle = rgba('#FFE7A8', 0.8 * build);
-      ctx.fill();
-      const sel = items.filter((q) => (q.depth >= 0) === front);
-      ctx.beginPath();
-      for (const q of sel) {
-        const a = q.th - 0.5;
-        circ(ctx, cx + q.rr * 1.1 * Math.cos(a), q.yy + q.rr * 0.33 * Math.sin(a) + q.pr * 0.2, q.pr * 1.3);
-      }
-      ctx.fillStyle = front ? '#3E3539' : '#2C2428';
-      ctx.fill();
-      const shells = [['#FF6A00', 1, 0], ['#FFB13B', 0.7, 0.12], ['#FFF1B0', 0.38, 0.2]];
-      for (const [colr, k, o] of shells) {
-        ctx.beginPath();
-        for (const q of sel) {
-          const hot = H(sd, q.i, 500 + bo) > 0.25;
-          if (k < 1 && !hot) continue;
-          const px = cx + q.rr * Math.cos(q.th), py = q.yy + q.rr * 0.3 * Math.sin(q.th);
-          circ(ctx, px + (cx - px) * o * 0.3, py - q.pr * o, q.pr * k * (0.85 + 0.3 * H(sd, q.i, 700 + bo)));
-        }
-        ctx.fillStyle = colr;
-        ctx.fill();
-      }
+      ctx.fillStyle = rgba('#FFF3C8', 0.85 * build); ctx.fill();
       ctx.globalAlpha = A0;
+      if (front) {
+        for (let j = 0; j < 8; j++) {
+          const tp = 0.12 + j * 0.23;
+          if (tp >= detT || dt < tp || dt > tp + 0.5) continue;
+          const P = band((j % ribbons / ribbons) * TAU, 0.13, 1, 1, spinAt(tp))[Math.round(M * (0.15 + 0.7 * H(sd, j, 9)))];
+          explosion(ctx, P[0], P[1], r * 0.24, { t, t0: t0 + tp, size: 'pop', seed: sd + j, ring: false, debris: false, smoke: false });
+        }
+      }
     }
   }
   if (det >= 0 && part !== 'back') explosion(ctx, cx, cy, r * 1.35, { t, t0: t0 + detT, seed: sd + 11, size: 'huge' });
@@ -603,9 +636,9 @@ export function cowlLightning(ctx, region, { t = 0, seed = 1, level = 0.45, alph
       const j = Math.min(pts.length - 1, Math.floor(H(hk, 2, 3) * pts.length)), j2 = j + (H(hk, 9, 4) < 0.5 && j > 0 ? -1 : j < pts.length - 1 ? 1 : -1);
       dir = Math.atan2(pts[j2][1] - sy, pts[j2][0] - sx) + S(hk, 7, 3) * 0.5;
     } else dir = H(hk, 7, 3) * TAU;
-    const m = 4 + Math.floor(H(hk, 8, 3) * 4);
+    const m = 3 + Math.floor(H(hk, 8, 3) * 3);
     const ex = sx + Math.cos(dir) * len, ey = sy + Math.sin(dir) * len;
-    const v = zigzag(ctx, sx, sy, ex, ey, m, len * 0.22, hk);
+    const v = zigzag(ctx, sx, sy, ex, ey, m, len * 0.3, hk);
     if (H(hk, 9, 3) < 0.45) {
       const q = v[Math.floor(v.length / 2)], fd = dir + S(hk, 10, 3) * 1.2, fl = len * 0.45;
       zigzag(ctx, q[0], q[1], q[0] + Math.cos(fd) * fl, q[1] + Math.sin(fd) * fl, 3, fl * 0.3, hk + 5);
@@ -614,11 +647,11 @@ export function cowlLightning(ctx, region, { t = 0, seed = 1, level = 0.45, alph
   }
   if (glow) {
     ctx.globalCompositeOperation = 'lighter';
-    ctx.strokeStyle = rgba(color, 0.2 + 0.15 * level); ctx.lineWidth = 9 * sc; ctx.stroke();
+    ctx.strokeStyle = rgba(color, 0.26 + 0.2 * level); ctx.lineWidth = 13 * sc; ctx.stroke();
     ctx.globalCompositeOperation = 'source-over';
   }
-  ctx.strokeStyle = color; ctx.lineWidth = 3.4 * sc; ctx.stroke();
-  ctx.strokeStyle = core; ctx.lineWidth = 1.4 * sc; ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = 4.4 * sc; ctx.stroke();
+  ctx.strokeStyle = core; ctx.lineWidth = 1.9 * sc; ctx.stroke();
   ctx.fillStyle = core;
   ctx.beginPath();
   for (const [px, py] of tips) circ(ctx, px, py, 2.6 * sc);
@@ -654,7 +687,7 @@ function resample(pts, step) {
  * 0.2-0.55 s). part 'back' draws the far half of the coils, 'front' the tendril and the near half, 'all'
  * both. Returns {tip: [x, y], length}.
  */
-export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, width = 26, wrap = null, strands = 4,
+export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, width = 40, wrap = null, strands = 4,
   alpha = 0.92, part = 'all', crackle = 1, lash = 1, glow = true } = {}) {
   const dt = t - t0;
   const ext = clamp(extend ?? easeOut(dt / 0.22));
@@ -699,7 +732,7 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
     ctx.strokeStyle = G; ctx.lineWidth = 2.2 * sc; ctx.stroke();
     ctx.strokeStyle = '#E9FFF1'; ctx.lineWidth = 0.9 * sc; ctx.stroke();
   };
-  const sc = clamp(width / 26, 0.4, 3);
+  const sc = clamp(width / 34, 0.4, 3);
 
   const coils = (side) => {
     if (!wrap) return;
@@ -707,7 +740,7 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
     if (wu <= 0) return;
     const nC = wrap.coils ?? 3, tight = lerp(1.55, 1.04, easeOut(wu));
     const wcx = wrap.x + wrap.w / 2;
-    const hw = (s) => width * 0.36 * Math.min(1, s / 0.06 + 0.3, (1 - s) / 0.08 + 0.2);
+    const hw = (s) => width * 0.42 * Math.min(1, s / 0.06 + 0.3, (1 - s) / 0.08 + 0.2);
     const geo = [];
     for (let c = 0; c < nC; c++) {
       const yc = wrap.y + (wrap.h * (c + 0.5)) / nC + S(sd, c, 60) * wrap.h * 0.04;
@@ -748,7 +781,11 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
   if (part !== 'back') {
     if (glow) {
       ctx.globalCompositeOperation = 'lighter';
-      for (const [lw, a] of [[2.6, 0.1], [1.4, 0.16]]) {
+      ctx.globalCompositeOperation = 'source-over';
+      ctx.beginPath(); ctx.moveTo(cx[0], cy[0]); for (let i = 1; i < N; i++) ctx.lineTo(cx[i], cy[i]);
+      ctx.strokeStyle = 'rgba(4,8,6,0.3)'; ctx.lineWidth = width * 1.5; ctx.stroke();
+      ctx.globalCompositeOperation = 'lighter';
+      for (const [lw, a] of [[2.8, 0.12], [1.5, 0.2]]) {
         ctx.beginPath(); ctx.moveTo(cx[0], cy[0]);
         for (let i = 1; i < N; i++) ctx.lineTo(cx[i], cy[i]);
         ctx.strokeStyle = rgba(G, a); ctx.lineWidth = width * lw; ctx.stroke();
@@ -757,7 +794,7 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
     }
     const back = [], front = [], rims = [];
     for (let j = 0; j < strands; j++) {
-      const ph = (j / strands) * TAU + S(sd, j, 1) * 0.5, pitch = width * (3 + 0.8 * H(sd, j, 2));
+      const ph = (j / strands) * TAU + S(sd, j, 1) * 0.5, pitch = width * (4.2 + 1.2 * H(sd, j, 2));
       let run = [], runFront = null;
       const close = () => {
         if (run.length >= 2) {
@@ -768,9 +805,9 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
       for (let i = 0; i < N; i++) {
         const f = ss[i] / vis;
         const th = (ss[i] / pitch) * TAU + ph - dt * 5;
-        const off = Math.sin(th) * width * 0.32 * (1 + 1.1 * f * f);
+        const off = Math.sin(th) * width * 0.36 * (1 + 1.6 * f * f);
         const tip = clamp((1 - f) / 0.12);
-        const wj = width * 0.36 * (1 - 0.6 * f) * Math.sqrt(tip) + 0.4;
+        const wj = width * 0.42 * (1 - 0.5 * f) * Math.sqrt(tip) + 0.4;
         const isF = Math.cos(th) >= 0;
         const s0 = [cx[i] + nx[i] * (off + wj / 2), cy[i] + ny[i] * (off + wj / 2), cx[i] + nx[i] * (off - wj / 2), cy[i] + ny[i] * (off - wj / 2)];
         if (runFront !== null && isF !== runFront) { const last = run[run.length - 1]; run.push(s0); close(); run = [last, s0]; }
@@ -819,36 +856,43 @@ export function blackwhip(ctx, pts, { t = 0, t0 = 0, extend = null, seed = 1, wi
  * lit side) for as long as it is drawn. density 0..1 thins it; alpha fades it as one flat image.
  */
 export function smokescreen(ctx, { t = 0, t0 = 0, cx = 960, cy = 640, w = 1700, h = 760, seed = 1, density = 1, alpha = 1, src = null,
-  colors = ['#141217', '#27232A', '#36313A', '#4E4754'] } = {}) {
+  colors = ['#141217', '#29242D', '#3A3340', '#5A4E5C'] } = {}) {
   const dt = t - t0;
   if (dt < 0 || alpha <= 0.002 || density <= 0) return;
   const sd = seedOf(seed, 601);
   const [sx, sy] = src ? xy(src) : [cx, cy + h * 0.38];
-  const N = Math.round(28 + 64 * density), minD = Math.min(w, h);
+  const N = Math.round(22 + 46 * density), minD = Math.min(w, h);
   const items = [];
   for (let i = 0; i < N; i++) {
     const a = dt - 0.32 * H(sd, i, 1) ** 1.5;
     if (a <= 0) continue;
     const k = easeOut(a / 0.75);
-    const tx = cx + S(sd, i, 2) * w * 0.47, ty = cy + S(sd, i, 3) * h * 0.45;
-    const roll = t * 0.5;
+    const tx = cx + S(sd, i, 2) * w * 0.46, ty = cy + S(sd, i, 3) * h * 0.44, roll = t * 0.5;
     const px = lerp(sx, tx, k) + Math.sin(roll + i * 1.3) * minD * 0.02;
     const py = lerp(sy, ty, k) + Math.cos(roll * 0.8 + i * 2.1) * minD * 0.015;
-    const pr = minD * (0.1 + 0.09 * H(sd, i, 4)) * (0.25 + 0.75 * k) * (1 + 0.05 * Math.sin(t * 1.2 + i));
-    items.push([px, py, pr, i]);
+    const pr = minD * (0.13 + 0.11 * H(sd, i, 4)) * (0.25 + 0.75 * k) * (1 + 0.05 * Math.sin(t * 1.2 + i));
+    const la = -2.3 + 0.5 * Math.sin(t * 0.7 + i);
+    items.push([px, py, pr, i, Math.cos(la), Math.sin(la), clamp(1.25 - (py - (cy - h * 0.5)) / (h * 0.7))]);
   }
   items.sort((p, q) => p[1] - q[1]);
-  const topY = cy - h * 0.5;
   const draw = (c) => {
     const fu = smooth((dt - 0.15) / 0.8) * Math.min(1, density * 1.2);
     if (fu > 0) { c.fillStyle = colors[1]; c.beginPath(); c.ellipse(cx, cy, w * 0.46 * fu, h * 0.42 * fu, 0, 0, TAU); c.fill(); }
-    for (const [px, py, pr, i] of items) {
-      const la = -2.3 + 0.5 * Math.sin(t * 0.7 + i);
-      const litK = clamp(1.25 - (py - topY) / (h * 0.7));
-      c.fillStyle = colors[0]; c.beginPath(); c.arc(px + pr * 0.1, py + pr * 0.13, pr, 0, TAU); c.fill();
-      c.fillStyle = colors[1]; c.beginPath(); c.arc(px, py, pr * 0.92, 0, TAU); c.fill();
-      c.fillStyle = colors[2]; c.beginPath(); c.arc(px + Math.cos(la) * pr * 0.2, py + Math.sin(la) * pr * 0.2, pr * 0.68, 0, TAU); c.fill();
-      if (litK > 0.05) { c.fillStyle = colors[3]; c.beginPath(); c.arc(px + Math.cos(la) * pr * 0.42, py + Math.sin(la) * pr * 0.42, pr * 0.36 * litK, 0, TAU); c.fill(); }
+    const shell = (col, k, o, minLit) => {
+      c.beginPath();
+      for (const [px, py, pr, , lx, ly, lit] of items) if (lit >= minLit) circ(c, px + lx * pr * o, py + ly * pr * o, pr * k * (minLit > 0.4 ? lit : 1));
+      c.fillStyle = col; c.fill();
+    };
+    shell(colors[0], 1, -0.1, -1);
+    shell(colors[1], 0.9, 0.05, -1);
+    shell(colors[2], 0.62, 0.24, 0.2);
+    shell(colors[3], 0.34, 0.44, 0.45);
+    c.strokeStyle = colors[0]; c.lineCap = 'round';
+    for (const [px, py, pr, i, lx, ly] of items) {
+      if (H(sd, i, 9) < 0.55) continue;
+      const a = Math.atan2(-ly, -lx);
+      c.lineWidth = Math.max(2, pr * 0.035);
+      c.beginPath(); c.arc(px + lx * pr * 0.05, py + ly * pr * 0.05, pr * 0.84, a - 0.7, a + 0.6); c.stroke();
     }
     if (dt < 0.5) dustCloud(c, sx, sy, minD * 0.18 * (0.4 + 1.2 * easeOut(dt / 0.4)), { seed: sd, t, fill: colors[2], shade: colors[0], outline: null, alpha: 1 - smooth(dt / 0.5), grow: easeOut(dt / 0.3) });
   };
@@ -861,7 +905,7 @@ export function smokescreen(ctx, { t = 0, t0 = 0, cx = 960, cy = 640, w = 1700, 
  * Deku's Danger Sense around a head at (x, y), radius r: jagged white zigzag lines with an ink edge popping out
  * around the top and sides at t0 (in 0.08 s), re-drawn every 2 frames, fading out by dur (0.9 s).
  */
-export function dangerSense(ctx, x, y, r, { t = 0, t0 = 0, dur = 0.9, alpha = 1, color = '#FFFFFF', ink = INK, n = 9, seed = 1 } = {}) {
+export function dangerSense(ctx, x, y, r, { t = 0, t0 = 0, dur = 0.9, alpha = 1, color = '#FFFFFF', ink = INK, n = 8, seed = 1 } = {}) {
   const dt = t - t0;
   if (dt < 0 || dt > dur || alpha <= 0.002) return;
   const pop = easeOut(dt / 0.08), sd = seedOf(seed, 701), bo = boil(t);
@@ -872,15 +916,15 @@ export function dangerSense(ctx, x, y, r, { t = 0, t0 = 0, dur = 0.9, alpha = 1,
   for (let i = 0; i < n; i++) {
     const a = -Math.PI - 0.45 + ((i + 0.5 + 0.35 * S(sd, i, bo)) / n) * (Math.PI + 0.9);
     const r0 = r * (1.08 + 0.12 * H(sd, i, bo + 7)) * lerp(0.75, 1, pop);
-    const len = r * (0.45 + 0.35 * H(sd, i, bo + 13)) * pop;
-    const ca = Math.cos(a), sa = Math.sin(a), j = r * 0.1 * (H(sd, i, 3) < 0.5 ? 1 : -1);
+    const len = r * (0.6 + 0.45 * H(sd, i, bo + 13)) * pop;
+    const ca = Math.cos(a), sa = Math.sin(a), j = r * 0.15 * (H(sd, i, 3) < 0.5 ? 1 : -1);
     ctx.moveTo(x + ca * r0, y + sa * r0);
     ctx.lineTo(x + ca * (r0 + len * 0.42) - sa * j, y + sa * (r0 + len * 0.42) + ca * j);
     ctx.lineTo(x + ca * (r0 + len * 0.58) + sa * j, y + sa * (r0 + len * 0.58) - ca * j);
     ctx.lineTo(x + ca * (r0 + len), y + sa * (r0 + len));
   }
-  ctx.strokeStyle = ink; ctx.lineWidth = Math.max(5, r * 0.12); ctx.stroke();
-  ctx.strokeStyle = color; ctx.lineWidth = Math.max(2.5, r * 0.055); ctx.stroke();
+  ctx.strokeStyle = ink; ctx.lineWidth = Math.max(6, r * 0.15); ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = Math.max(3, r * 0.075); ctx.stroke();
   if (dt < 0.18) {
     const ru = dt / 0.18;
     ctx.strokeStyle = rgba('#FFFFFF', 0.8 * (1 - ru)); ctx.lineWidth = Math.max(2, r * 0.05);
@@ -892,7 +936,7 @@ export function dangerSense(ctx, x, y, r, { t = 0, t0 = 0, dur = 0.9, alpha = 1,
 // ------------------------------------------------------------------------------------------- Float
 
 /** Deku's FLOAT: soft air ripples spreading and sinking under a hovering figure's feet at (x, y), looping with t. */
-export function floatRipple(ctx, x, y, { t = 0, r = 110, alpha = 1, rate = 1.5, rings = 4, color = '#EAFBFF', glow = '#9FE8FF' } = {}) {
+export function floatRipple(ctx, x, y, { t = 0, r = 150, alpha = 1, rate = 1.5, rings = 4, color = '#EAFBFF', glow = '#9FE8FF' } = {}) {
   if (alpha <= 0.002) return;
   ctx.save();
   ctx.globalAlpha *= alpha;
@@ -903,8 +947,8 @@ export function floatRipple(ctx, x, y, { t = 0, r = 110, alpha = 1, rate = 1.5, 
   ctx.globalCompositeOperation = 'source-over';
   for (let k = 0; k < rings; k++) {
     const p = fract(t * rate + k / rings);
-    const rr = r * (0.3 + p), a = (1 - p) ** 1.3 * 0.8 * smooth(p / 0.12);
-    ctx.strokeStyle = rgba(color, a); ctx.lineWidth = Math.max(1.5, r * 0.05 * (1 - p) + 1);
+    const rr = r * (0.3 + p), a = (1 - p) ** 1.3 * 0.95 * smooth(p / 0.12);
+    ctx.strokeStyle = rgba(color, a); ctx.lineWidth = Math.max(2, r * 0.07 * (1 - p) + 1.5);
     ctx.beginPath(); ctx.ellipse(x, y + r * 0.55 * p, rr, rr * 0.26, 0, 0, TAU); ctx.stroke();
   }
   ctx.lineCap = 'round';
@@ -960,10 +1004,10 @@ export function odmWire(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, slack = 0, speed =
     if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
   }
   ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
-  ctx.strokeStyle = 'rgba(214,224,238,0.5)'; ctx.lineWidth = Math.max(0.7, width * 0.32); ctx.stroke();
+  ctx.strokeStyle = 'rgba(220,230,244,0.85)'; ctx.lineWidth = Math.max(1, width * 0.4); ctx.stroke();
   if (after >= 0 && dust && after < 0.6) {
     const du = after / 0.6;
-    dustCloud(ctx, x1, y1, 22 + 26 * easeOut(after / 0.3), { seed: sd, t: after, fill: '#BDB3BC', shade: '#7E7382', alpha: 1 - smooth(du), grow: easeOut(after / 0.22), puffs: 7, lineW: 2 });
+    dustCloud(ctx, x1, y1, 30 + 38 * easeOut(after / 0.3), { seed: sd, t: after, fill: '#BDB3BC', shade: '#7E7382', alpha: 1 - smooth(du), grow: easeOut(after / 0.22), puffs: 7, lineW: 2 });
     ctx.strokeStyle = '#2A2630'; ctx.lineWidth = 2.5;
     ctx.beginPath();
     for (let c = 0; c < 6; c++) {
@@ -977,14 +1021,14 @@ export function odmWire(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, slack = 0, speed =
   ctx.restore();
   if (hook && alpha > 0.002) {
     ctx.save(); ctx.globalAlpha *= alpha;
-    hookShape(ctx, hx, hy, Math.atan2(dy, dx), after >= 0, 1.1);
+    hookShape(ctx, hx, hy, Math.atan2(dy, dx), after >= 0, 1.5);
     ctx.restore();
   }
   return { hook: [hx, hy], bit: after >= 0 };
 }
 
 /** A white ODM gas burst from the nozzle (x, y) along dir (radians), fired at t0: a jet of puffs that slows, swells and fades by dur (0.8 s). */
-export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1, alpha = 1, dur = 0.8, n = 9 } = {}) {
+export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1.3, alpha = 1, dur = 0.8, n = 12 } = {}) {
   const dt = t - t0;
   if (dt < 0 || dt > dur || alpha <= 0.002) return;
   const sd = seedOf(seed, 901);
@@ -1003,7 +1047,7 @@ export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1,
   for (let i = 0; i < n; i++) {
     const a = dt - 0.09 * H(sd, i, 1);
     if (a <= 0) continue;
-    const ang = dir + S(sd, i, 2) * 0.45, v = 1300 * size * (0.5 + 0.5 * H(sd, i, 3)), kd = 6;
+    const ang = dir + S(sd, i, 2) * 0.55, v = 1300 * size * (0.5 + 0.5 * H(sd, i, 3)), kd = 6;
     const d = (v * (1 - Math.exp(-kd * a))) / kd;
     P.push([x + Math.cos(ang) * d, y + Math.sin(ang) * d - 40 * a * a, size * (10 + 44 * easeOut(a / 0.35)) * (0.7 + 0.5 * H(sd, i, 4)), 1 - smooth((a - 0.12) / (dur - 0.2))]);
   }
@@ -1060,7 +1104,7 @@ export function slashArc(ctx, cx, cy, r, a0, a1, { t = 0, t0 = 0, width = 40, co
 }
 
 /** Bright metal sparks from a blade strike at (x, y) at t0: a star flash, then n streaks thrown along dir ± spread/2 that slow, fall and cool from white to orange in `life` s (0.45). */
-export function metalSparks(ctx, x, y, { t = 0, t0 = 0, dir = -Math.PI / 2, n = 18, seed = 1, spread = 1.5, speed = 1200, life = 0.45, alpha = 1, size = 1 } = {}) {
+export function metalSparks(ctx, x, y, { t = 0, t0 = 0, dir = -Math.PI / 2, n = 22, seed = 1, spread = 1.5, speed = 1200, life = 0.45, alpha = 1, size = 1 } = {}) {
   const dt = t - t0;
   if (dt < 0 || dt > life * 1.05 + 0.05 || alpha <= 0.002) return;
   const sd = seedOf(seed, 1001);
@@ -1069,18 +1113,18 @@ export function metalSparks(ctx, x, y, { t = 0, t0 = 0, dir = -Math.PI / 2, n = 
   ctx.globalCompositeOperation = 'lighter';
   if (dt < 0.1) {
     const f = 1 - dt / 0.1;
-    glowDisc(ctx, x, y, 90 * size, '#FFF3C0', 0.8 * f);
-    twinkle(ctx, x, y, 46 * size * (0.6 + 0.4 * f), { rot: H(sd, 1, 1) * 2, color: '#FFFFFF', glow: '#FFF3B0', alpha: f });
+    glowDisc(ctx, x, y, 120 * size, '#FFF3C0', 0.8 * f);
+    twinkle(ctx, x, y, 62 * size * (0.6 + 0.4 * f), { rot: H(sd, 1, 1) * 2, color: '#FFFFFF', glow: '#FFF3B0', alpha: f });
   }
   ctx.lineCap = 'round';
   for (let k = 0; k < n; k++) {
     const lk = life * (0.5 + 0.5 * H(sd, k, 2)), tau = dt - 0.02 * H(sd, k, 3);
     if (tau <= 0 || tau > lk) continue;
     const a = dir + S(sd, k, 4) * spread * 0.5, v = speed * size * (0.4 + 0.6 * H(sd, k, 5)), kd = 4, g = 1600 * size;
-    const t1 = Math.max(0, tau - 0.03), e0 = (1 - Math.exp(-kd * t1)) / kd, e1 = (1 - Math.exp(-kd * tau)) / kd;
+    const t1 = Math.max(0, tau - 0.045), e0 = (1 - Math.exp(-kd * t1)) / kd, e1 = (1 - Math.exp(-kd * tau)) / kd;
     const lu = tau / lk;
     ctx.strokeStyle = ramp(SPARK, lu, 1 - lu * 0.5);
-    ctx.lineWidth = Math.max(1, 3 * size * (1 - lu) + 0.8);
+    ctx.lineWidth = Math.max(1.2, 4.2 * size * (1 - lu) + 1);
     ctx.beginPath();
     ctx.moveTo(x + Math.cos(a) * v * e0, y + Math.sin(a) * v * e0 + 0.5 * g * t1 * t1);
     ctx.lineTo(x + Math.cos(a) * v * e1, y + Math.sin(a) * v * e1 + 0.5 * g * tau * tau);
@@ -1119,8 +1163,8 @@ export function spinCyclone(ctx, cx, cy, r, h, { t = 0, t0 = null, seed = 1, par
         const p = fract(t * 0.9 + H(sd, k, 9)), L = lv[k % levels];
         const a = L.th - 0.8 - p * 2.2, rr = L.r * (1.05 + 0.9 * p);
         if ((Math.sin(a) >= 0) !== side > 0) continue;
-        const pr = r * (0.07 + 0.2 * p), px = cx + Math.cos(a) * rr, py = L.y + Math.sin(a) * rr * 0.3 - p * r * 0.2;
-        ctx.globalAlpha = A0 * 0.75 * (1 - p);
+        const pr = r * (0.05 + 0.12 * p), px = cx + Math.cos(a) * rr, py = L.y + Math.sin(a) * rr * 0.3 - p * r * 0.2;
+        ctx.globalAlpha = A0 * 0.55 * (1 - p);
         ctx.fillStyle = '#C8D2DE'; ctx.beginPath(); ctx.arc(px + pr * 0.12, py + pr * 0.12, pr, 0, TAU); ctx.fill();
         ctx.fillStyle = '#FFFFFF'; ctx.beginPath(); ctx.arc(px, py, pr * 0.85, 0, TAU); ctx.fill();
       }
@@ -1151,14 +1195,14 @@ export function thunderSpear(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, blastT = null
   ctx.save();
   ctx.globalAlpha *= alpha;
   const A0 = ctx.globalAlpha;
-  const M = Math.max(6, Math.round(L / 34));
+  const M = Math.max(10, Math.round(L / 13));
   for (let pass = 0; pass < 2; pass++) {
     for (let j = 0; j < M; j++) {
       const f = j / M;
       if (f > k) break;
       const te = t0 + flight * ((-0.65 + Math.sqrt(0.4225 + 1.4 * f)) / 0.7), age = t - te;
       if (age > 1.6 || age < 0) continue;
-      const pr = scale * (5 + 24 * easeOut(age / 0.6)) * (0.8 + 0.4 * H(sd, j, 1));
+      const pr = scale * (9 + 22 * easeOut(age / 0.5)) * (0.8 + 0.4 * H(sd, j, 1));
       const px = x0 + dx * f + S(sd, j, 2) * 6 * age * 10, py = y0 + dy * f - 18 * age + S(sd, j, 3) * 4;
       ctx.globalAlpha = A0 * (1 - age / 1.6) ** 1.2;
       ctx.fillStyle = pass === 0 ? '#9A9498' : '#E4DFDB';
@@ -1236,7 +1280,7 @@ export function celFrame(ctx, { x, y, w, h }, { t = 0, t0 = 0, shatterT = null, 
   const dt = t - t0;
   if (dt < 0 || alpha <= 0.002) return { state: 'none' };
   const sd = seedOf(seed, 1301);
-  const b = border ?? clamp(Math.min(w, h) * 0.07, 18, 46);
+  const b = border ?? clamp(Math.min(w, h) * 0.1, 22, 60);
   ctx.save();
   ctx.globalAlpha *= alpha;
   const A0 = ctx.globalAlpha;
@@ -1269,9 +1313,9 @@ export function celFrame(ctx, { x, y, w, h }, { t = 0, t0 = 0, shatterT = null, 
     const gx = (tr[0][0] + tr[1][0] + tr[2][0]) / 3, gy = (tr[0][1] + tr[1][1] + tr[2][1]) / 3;
     let vx = gx - hx, vy = gy - hy;
     const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
-    const sp = 500 + 900 * H(sd, k, 51);
+    const sp = 380 + 600 * H(sd, k, 51);
     const px = gx + (vx * sp + S(sd, k, 52) * 150) * tau, py = gy + (vy * sp - 250) * tau + 0.5 * 1900 * tau * tau;
-    const rot = S(sd, k, 53) * 7 * tau;
+    const rot = S(sd, k, 53) * 3.5 * tau;
     ctx.save();
     ctx.globalAlpha = A0 * fa;
     ctx.translate(px, py); ctx.rotate(rot); ctx.translate(-gx, -gy);
@@ -1291,7 +1335,7 @@ export function celFrame(ctx, { x, y, w, h }, { t = 0, t0 = 0, shatterT = null, 
     ctx.fill();
   }
   ctx.globalAlpha = A0 * fa;
-  for (let k = 0; k < 14; k++) {
+  for (let k = 0; k < 8; k++) {
     const p = tau / 0.95, a = H(sd, k, 61) * TAU, d = (0.3 + 0.9 * H(sd, k, 62)) * Math.max(w, h) * 0.6 * easeOut(p * 2);
     const tw = 0.5 + 0.5 * Math.sin(t * 40 + k * 2);
     twinkle(ctx, hx + Math.cos(a) * d, hy + Math.sin(a) * d + 300 * p * p, 10 + 10 * H(sd, k, 63), { color: '#FFFFFF', glow: '#BFF4FF', alpha: tw * (1 - p) });
