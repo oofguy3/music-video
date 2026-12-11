@@ -1307,9 +1307,9 @@ function s74(g, t, F, P, S) {
   let bPose = bBase;
   if (flick > 0.001) {
     const hpx = sB * 1000 * 172 / 180;
-    const target = [BJ.shoulderL[0] + 0.06 * hpx, BJ.shoulderL[1] - 0.03 * hpx];
-    const rest = fistOf(BJ, 'L', 0.2);
-    bPose = reach({ ...bBase, handL: 'point' }, 'handL', mixP(rest, target, flick), { who: 'bakugo', ...bOpt, bend: -1 });
+    const target = [BJ.shoulderR[0] + 0.06 * hpx, BJ.shoulderR[1] - 0.03 * hpx];
+    const rest = fistOf(BJ, 'R', 0.2);
+    bPose = reach({ ...bBase, handR: 'point' }, 'handR', mixP(rest, target, flick), { who: 'bakugo', ...bOpt, bend: -1 });
   }
   // Naoya: battered stand, the stuttering lunge, the pop, the stare, the topple
   const nOpt = { scale: sN, facing: -1, t, boil: bo, wind: [-0.6, -0.1], ...NAOYA, dirt: 0.8, colors: tint };
@@ -1340,7 +1340,7 @@ function s74(g, t, F, P, S) {
   const BA = drawFighter(ctx, 'bakugo', bPose, { ...bOpt, expression: t >= pop - 0.05 ? 'smirk' : 'hurt' });
   // the pop: one tiny explosion between his fingertips and Naoya's face
   if (NA && BA) {
-    const fp = BA.tipL || BA.handL;
+    const fp = BA.tipR || BA.handR;
     const pp = fp ? mixP(fp, NA.head, 0.6) : NA.head;
     FX.explosion(ctx, pp[0], pp[1], 22 * sB / 0.38, { t, t0: pop, seed: 11, size: 'pop', debris: false });
     if (fIn(t, pop) >= 0 && fIn(t, pop) < 4) K.twinkle(ctx, pp[0], pp[1], (34 - 6 * fIn(t, pop)) * sB / 0.38, { rot: 0.4, color: '#FFFFFF', glow: '#FFB13B' });

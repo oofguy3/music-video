@@ -826,7 +826,7 @@ function s30(g, t, F, P, S) {
 // thrown up (and raining back on the debris cue), scraps of his cape flying. The dust thins to show him out cold at
 // the bottom of the crater, his cape torn.
 
-const CR = { deku: [1000, 792], baku: [1130, 842] };      // the heroes' resting places in the crater view (feet anchor)
+const CR = { deku: [1000, 792], baku: [1235, 844] };      // the heroes' resting places in the crater view (feet anchor)
 const FALL_I = [1008, 990];                                // where he hits the boulevard (wide_boulevard ground3(0.3, 6.2))
 const fallCam = (k) => camAt(lerp(975, 1000, k), lerp(600, 760, smooth(k)), lerp(1.0, 1.42, k * k));
 
