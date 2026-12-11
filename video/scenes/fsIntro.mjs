@@ -435,7 +435,7 @@ function heroPanel(ctx, t, tI, rise, bo) {
   glow(ctx, 170, 170, 700, '#FF6A00', 0.22 + 0.12 * rise);
   for (const [i, ex, ey, er, per, off] of [[0, 1085, 80, 120, 1.1, 0], [1, 110, 120, 140, 1.3, 0.45], [2, 935, 320, 90, 0.9, 0.7]]) {   // in the gaps the busts leave
     const n = Math.floor((t - tI - off) / per);
-    for (const m of n > 0 ? [n - 1, n] : [n]) {      // the last one's smoke outlives the period: let it finish, no pop
+    for (const m of [n - 1, n]) {                    // the last one's smoke outlives the period: let it finish, no pop
       FX.explosion(ctx, ex, ey, er, { t, t0: tI + off + m * per, seed: 30 + i * 7 + m * 3, size: 'blast', debris: false, ring: false, alpha: 0.9 });
     }
   }
