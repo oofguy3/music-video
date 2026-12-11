@@ -301,7 +301,7 @@ function smokeWall(ctx, t, { seed = 1, rise = 1 } = {}) {
   if (rise <= 0.001) return;
   const oy = (1 - clamp(rise)) * 1750;
   ctx.save();
-  ctx.fillStyle = '#29232E';
+  ctx.fillStyle = '#221D25';
   ctx.fillRect(-20, oy + 180, SW + 40, SH + 140);
   ctx.lineCap = 'round';
   for (let row = 0; row < 4; row++) {
@@ -317,10 +317,10 @@ function smokeWall(ctx, t, { seed = 1, rise = 1 } = {}) {
       for (const [x, y, r] of P) { const cx = x + ox * r, cy = y + oy * r; ctx.moveTo(cx + r * k, cy); ctx.arc(cx, cy, r * k, 0, TAU); }
       ctx.fill();
     };
-    shell('#141117', 1, 0.07, 0.1);
-    shell(row === 0 ? '#5E4652' : '#3A3241', 0.97, -0.08, -0.12);
-    shell(row % 2 ? '#29232E' : '#2C2632', 0.93, 0, 0);
-    ctx.strokeStyle = '#141117';
+    shell('#110E14', 1, 0.07, 0.1);
+    shell(row === 0 ? '#4A3A42' : '#342B34', 0.97, -0.08, -0.12);
+    shell(row % 2 ? '#221D25' : '#252028', 0.93, 0, 0);
+    ctx.strokeStyle = '#110E14';
     for (const [x, y, r, i] of P) {
       if (H(seed, i, row + 40) < 0.35) continue;
       ctx.lineWidth = 4 + row;
@@ -328,6 +328,7 @@ function smokeWall(ctx, t, { seed = 1, rise = 1 } = {}) {
     }
   }
   ctx.restore();
+  glow(ctx, 960, oy + 1250, 900, '#FF7A3A', 0.1);                // the fires below, glowing up through the murk
 }
 
 /** Bakugo's crackling palm: an orange glow and sparkles of size k (0..1+), boiling. */
@@ -703,6 +704,7 @@ const D40_WIND = pose('groundPunch', { lean: 0.45, bend: 0.1, neck: -0.2, head: 
 const D40_HIT = pose('groundPunch', { expr: 'shout' });
 const B40_P = pose('stance', { lean: 0.1, handR: 'claw', handL: 'claw', lookX: 0.4, expr: 'grin' });
 const DX40 = 930;                                             // Deku's pelvis x on the near plane
+const ATTACK40 = { attackAt: { deku: [1395, 178] }, scale: 0.8 };   // SMOKESCREEN! at the upper right, clear of the fist
 
 function s40(g, t, F, P, S) {
   const smokeT = cue(P, 'smoke', 0) ?? S.t0 + 2.4;
@@ -719,11 +721,11 @@ function s40Punch(g, t, P, S, smokeT) {
   const fh = fIn(t, hitT);
   const hit = fh >= 0;
   const gather = smooth(span(t, rT - 0.3, hitT));
-  const [ccx, ccy, cz] = keyed([[T0, 1000, 480, 0.93], [rT - 0.3, 965, 492, 0.98], [hitT, 930, 505, 1.04], [smokeT, 930, 505, 1.02]], t);
+  const [ccx, ccy, cz] = keyed([[T0, 1000, 480, 0.93], [rT - 0.3, 905, 556, 1.1], [hitT, 840, 596, 1.21], [smokeT, 840, 596, 1.17]], t);
   const trem = t > rT && !hit ? shake(t, 4 * gather, 409) : [0, 0];
   const d = sumJ(trem, jolt(t, hitT, 10, 0.18, 410));
   const N = nearCam([ccx, ccy], cz, 0.01, d);
-  const tilt = clamp((ccy - 480) / 25);
+  const tilt = clamp((ccy - 480) / 116);
   backdrop(ctx, t, shaken({ x: -120, y: lerp(-400, -340, tilt), zoom: lerp(1.5, 1.56, tilt), rot: 0.01 }, mixP([0, 0], d, 0.5)));
 
   // Deku: drop and cock the fist, then the punch (one smear frame before the hit)
@@ -809,7 +811,7 @@ function s40Punch(g, t, P, S, smokeT) {
     drawFighter(ctx, 'deku', D40_HIT, { ...DO, ...restOnXY('deku', D40_HIT, DX40, gy, D40, -1), silhouette: ink });
   });
   if (hit && fh >= 2) FX.impactFlash(ctx, { t, t0: hitT + 2 / FPS, color: '#B8FFD0', dur: 0.15, alpha: 0.3 });
-  drawLines(g, t, P, S, {}, { attackAt: { deku: [900, 170] } });
+  drawLines(g, t, P, S, {}, ATTACK40);
 }
 
 /** {x, y} of the pelvis that rests a pose on the ground (for joints / silhouettes of a pose other than the drawn one). */
@@ -820,7 +822,7 @@ function s40Wide(g, t, P, S, smokeT) {
   const T1 = S.t1;
   const bo = boilOf(t);
   const u = clamp((t - smokeT) / Math.max(0.1, T1 - smokeT));
-  const cam = camAt(lerp(1120, 1060, smooth(u)), lerp(590, 640, smooth(u)), lerp(1.0, 1.3, inCubic(u) * 0.6 + u * 0.4));
+  const cam = camAt(lerp(1120, 1060, smooth(u)), lerp(565, 625, smooth(u)), lerp(1.0, 1.3, inCubic(u) * 0.6 + u * 0.4));
   const d = jolt(t, smokeT, 14, 0.2, 425);
   const V = city.view(ctx, 'crater', { cam: shaken(cam, d), t, seed: CITY });
   const piles = V.piles || [];
@@ -862,5 +864,5 @@ function s40Wide(g, t, P, S, smokeT) {
   const cover = smooth(span(t, smokeT + 0.36, T1 - 0.1));
   smokeWall(ctx, t, { seed: 429, rise: cover });
   ash(ctx, t, 430, 0.7 * (1 - cover * 0.6), 36, 40);
-  drawLines(g, t, P, S, {}, { attackAt: { deku: [900, 170] } });
+  drawLines(g, t, P, S, {}, ATTACK40);
 }
