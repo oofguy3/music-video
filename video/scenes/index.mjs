@@ -7,7 +7,8 @@
 
 const NAMES = ['debug', 'title', 'transitions', 'dusk', 'milksea', 'deep', 'goldlake', 'storm', 'lastkite',
   'kzRise', 'kzField', 'kzImpact', 'kzThrone', 'kzCity', 'kzPanels', 'kzRival', 'kzCrown', 'kzReign',
-  'captions', 'amHook', 'amHero', 'amVillain', 'amCave', 'amChase', 'amSlow', 'amKick', 'amOrbit', 'amVerdict'];
+  'captions', 'amHook', 'amHero', 'amVillain', 'amCave', 'amChase', 'amSlow', 'amKick', 'amOrbit', 'amVerdict',
+  'fsIntro', 'fsClashA', 'fsClashB', 'fsFreeze', 'fsRise', 'fsCounterA', 'fsCounterB', 'fsStands', 'fsFinale', 'fsOutro'];
 
 let cached = null;
 
