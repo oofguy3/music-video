@@ -446,7 +446,7 @@ export const SK = Object.freeze({
 
 /** The torso loft: h above the hip line along the spine, half width w, depth in front df / behind db. */
 export const T_ROWS = [
-  [-38, 34, 30, 36], [-14, 84, 50, 60], [12, 90, 54, 62], [46, 78, 50, 50], [84, 80, 52, 48],
+  [-30, 24, 24, 30], [-12, 78, 48, 58], [12, 90, 54, 62], [46, 78, 50, 50], [84, 80, 52, 48],
   [122, 92, 58, 52], [160, 108, 64, 56], [200, 118, 68, 60], [238, 122, 62, 62],
   [268, 116, 52, 60], [290, 96, 44, 54], [306, 62, 38, 44], [316, 40, 34, 38],
 ];
@@ -1015,10 +1015,10 @@ function buildArm(K, side) {
   const o = D.arm ? D.arm(K, side, A) : {};
   const up = o.upper || { fill: C.skin, shade: C.skinShade }, fo = o.fore || up;
   if (gU === gF && up.fill === fo.fill) {
-    part(R, gU, [upper, fore], { sh: 15, rimW: 4.5, ...up, details: (R2) => { o.details?.(R2, A); } });
+    part(R, gU, [upper, fore], { sh: 15, rimW: 4.5, ...up, details: (R2, Pt) => { o.details?.(R2, A, Pt); } });
   } else {
-    part(R, gU, upper, { sh: 15, rimW: 4.5, ...up, details: (R2) => { o.detailsU?.(R2, A); } });
-    part(R, gF, fore, { sh: 13, rimW: 4.5, ...fo, details: (R2) => { o.details?.(R2, A); } });
+    part(R, gU, upper, { sh: 15, rimW: 4.5, ...up, details: (R2, Pt) => { (o.detailsU || o.details)?.(R2, A, Pt); } });
+    part(R, gF, fore, { sh: 13, rimW: 4.5, ...fo, details: (R2, Pt) => { if (o.detailsU) o.details?.(R2, A, Pt); } });
   }
   // the forearm prop frame (gauntlets, blade boxes on the arm, sleeves)
   const PF = frame(a.E, a.Af, fs * kF, f);
@@ -1062,11 +1062,11 @@ function buildLeg(K, side) {
   const o = D.leg ? D.leg(K, side, LL) : {};
   part(R, g, [thigh, shin], {
     fill: o.fill || C.skin, shade: o.shade || C.skinShade, sh: 20, rimW: 5, rim: o.rim,
-    details: (R2) => {
+    details: (R2, Pt) => {
       const iw = R2.iw;
       if (LL.kb > 0.5) R2.ink([FT(204, -30), FT(226, -22), FS(16, -26)], iw * 0.8, 0.3, 0.3);
       if (lv < 0.55) R2.ink([FS(6, -12), FS(14, 0), FS(6, 12)], iw * 0.6, 0.3, 0.3);
-      o.details?.(R2, LL);
+      o.details?.(R2, LL, Pt);
     },
   });
   // the boot: shaft + foot in one silhouette, with its own edge line over the leg
@@ -1189,7 +1189,7 @@ function drawEyes(KH, E, out) {
     const slant = E.slant || 0, low = E.low || 0;
     const Lp = (x, y) => [sd * (es.x + x * es.w / 2), es.y + y * es.h / 2];
     const ymid = 0.2;
-    const upL = es.up.map(([x, y]) => [x, ymid + (y - ymid) * open + slant * 0.5 * ((1 - x) / 2) ** 1.5 - (E.lift ? E.lift * 0.2 : 0)]);
+    const upL = es.up.map(([x, y]) => [x, ymid + (y - ymid) * open + slant * 0.5 * Math.pow(clamp((1 - x) / 2, 0, 1), 1.5) - (E.lift ? E.lift * 0.2 : 0)]);
     const loL = es.lo.map(([x, y]) => [x, y - low * 0.55 * Math.sqrt(Math.max(0, 1 - x * x)) * (1 - 0.3 * x)]);
     // keep the lids apart unless closed
     for (let i = 1; i < loL.length - 1; i++) {
@@ -1232,12 +1232,10 @@ function drawEyes(KH, E, out) {
     const irisCol = glow > 0 ? mixHex(C.eye, C.eyeGlow, glow) : C.eye;
     R.blob(ell(ix, iy, rx, ry), irisCol);
     if (!small) {
-      R.blob([...ell(ix, iy, rx, ry, 18).slice(9), S(...Lp(ix + rx, iy - ry * 0.05), 0.015)].length ? (() => {
-        const pts = [];
-        for (let i = 0; i <= 12; i++) { const a = Math.PI + (i / 12) * Math.PI; pts.push(S(...Lp(ix + Math.cos(a) * rx, iy + Math.sin(a) * ry), 0.015)); }
-        for (let i = 12; i >= 0; i--) { const a = Math.PI + (i / 12) * Math.PI; pts.push(S(...Lp(ix + Math.cos(a) * rx * 0.96, iy - ry * 0.1 + Math.sin(a) * ry * 0.35), 0.015)); }
-        return pts;
-      })() : [], glow > 0 ? mixHex(C.eyeDark, C.eyeGlow, glow * 0.6) : C.eyeDark);
+      const top = [];
+      for (let i = 0; i <= 12; i++) { const a = Math.PI + (i / 12) * Math.PI; top.push(S(...Lp(ix + Math.cos(a) * rx, iy + Math.sin(a) * ry), 0.015)); }
+      for (let i = 12; i >= 0; i--) { const a = Math.PI + (i / 12) * Math.PI; top.push(S(...Lp(ix + Math.cos(a) * rx * 0.96, iy - ry * 0.1 + Math.sin(a) * ry * 0.35), 0.015)); }
+      R.blob(top, glow > 0 ? mixHex(C.eyeDark, C.eyeGlow, glow * 0.6) : C.eyeDark);
       const lpts = [];
       for (let i = 0; i <= 10; i++) { const a = 0.15 * Math.PI + (i / 10) * 0.7 * Math.PI; lpts.push(S(...Lp(ix + Math.cos(a) * rx * 0.86, iy + Math.sin(a) * ry * 0.86), 0.015)); }
       for (let i = 10; i >= 0; i--) { const a = 0.15 * Math.PI + (i / 10) * 0.7 * Math.PI; lpts.push(S(...Lp(ix + Math.cos(a) * rx * 0.6, iy + ry * 0.12 + Math.sin(a) * ry * 0.5), 0.015)); }
@@ -1316,12 +1314,13 @@ function drawMouth(KH, E, out) {
   if (rc < 16 || type === 'line' || type === 'smile' || type === 'frown') {
     const cv = (m.curve ?? 0) * 0.06, sk = m.skew || 0;
     const pts = [];
-    for (let i = 0; i <= 6; i++) { const u = i / 6, X = lerp(-w, w, u); pts.push(M(X, my - cv * (1 - ((2 * u - 1) ** 2)) + sk * X * 0.3)); }
+    const cy = (u) => my - cv * 0.5 + cv * (1 - ((2 * u - 1) ** 2));   // + curve = a smile (corners up)
+    for (let i = 0; i <= 6; i++) { const u = i / 6, X = lerp(-w, w, u); pts.push(M(X, cy(u) + sk * X * 0.3)); }
     if (type === 'smile' && (m.open || 0) > 0 && rc >= 16) {
       const lo = [];
-      for (let i = 0; i <= 6; i++) { const u = i / 6, X = lerp(w * 0.85, -w * 0.85, u); lo.push(M(X, my - cv * (1 - ((2 * u - 1) ** 2)) + m.open * 0.09 * Math.sin(u * Math.PI))); }
+      for (let i = 0; i <= 6; i++) { const u = i / 6, X = lerp(w * 0.85, -w * 0.85, u); lo.push(M(X, cy(1 - (0.075 + 0.85 * u) ) + m.open * 0.1 * Math.sin(u * Math.PI))); }
       R.blob([...pts.map((q, i) => (i === 0 || i === 6 ? [...q, 1] : q)), ...lo], C.mouth, 0.9);
-      R.blob([M(-w * 0.45, my + m.open * 0.07), M(0, my + m.open * 0.03), M(w * 0.45, my + m.open * 0.07), M(0, my + m.open * 0.085)], C.tongue);
+      R.blob([M(-w * 0.45, my + cv * 0.4 + m.open * 0.07), M(0, my + cv * 0.4 + m.open * 0.035), M(w * 0.45, my + cv * 0.4 + m.open * 0.07), M(0, my + cv * 0.4 + m.open * 0.09)], C.tongue);
     }
     R.ink(pts, lw, 0.25, 0.25);
     if (rc >= 30) R.ink([M(-w * 0.35, my + 0.07), M(0, my + 0.08), M(w * 0.35, my + 0.07)], KH.hfw, 0.4, 0.4);
@@ -1448,11 +1447,11 @@ function buildHairGeom(KH, spec) {
       const P1 = [root[0] + dir[0] * len * 0.38 + pr[0] * bend * len * 0.3, root[1] + dir[1] * len * 0.38 + pr[1] * bend * len * 0.3];
       const ch = Math.cos(hook), sh = Math.sin(hook);
       const td = [dir[0] * ch - dir[1] * sh, dir[0] * sh + dir[1] * ch];
-      const P2 = [tip[0] - td[0] * len * 0.34 + pr[0] * bend * len * 0.18, tip[1] - td[1] * len * 0.34 + pr[1] * bend * len * 0.18];
+      const P2 = [tip[0] - td[0] * len * 0.46 + pr[0] * bend * len * 0.18, tip[1] - td[1] * len * 0.46 + pr[1] * bend * len * 0.18];
       const poly = lockPoly(root, P1, P2, tip, c.w, 7, c.pow ?? 0.8).map(([x, y, s]) => T(x, y, s));
       const lowSide = root[1] > -0.05 && Math.sign(root[0] - cxm) === fs && Math.abs(sp) > 0.15;
       (c.back || lowSide ? back : front).push(poly);
-      if (!c.back) strands.push([T(...bz(root, P1, P2, tip, 0.25)), T(...bz(root, P1, P2, tip, 0.5)), T(...bz(root, P1, P2, tip, 0.72))]);
+      if (!c.back) strands.push([T(...bz(root, P1, P2, tip, 0.42)), T(...bz(root, P1, P2, tip, 0.62)), T(...bz(root, P1, P2, tip, 0.8))]);
     });
   }
   // --- bangs on the forehead (decal space: X across, Y down, then onto the face surface)
@@ -1508,6 +1507,8 @@ function buildHead(K, H) {
   KH.E = E;
   const z = H.z;
   const out = { center: [H.cx, H.cy] };
+  const es0 = D.eye || { x: 0.4, y: 0.25, h: 0.4 };
+  out.eyeC = { [-1]: KH.S(-es0.x, es0.y + es0.h * 0.075, 0.015), 1: KH.S(es0.x, es0.y + es0.h * 0.075, 0.015) };
   if (D.headwear) D.headwear(KH, 'pre');
   const hair = D.hair ? buildHairGeom(KH, D.hair) : { front: [], back: [], strands: [], hl: [], bangPolys: [] };
   KH.hair = hair;
@@ -1543,12 +1544,17 @@ function buildHead(K, H) {
         const off = [0.05 * H.r * -KH.lx, 0.09 * H.r];
         for (const bp of hair.bangPolys) R2.blob(bp.map(([x, y]) => [x + off[0], y + off[1]]), C.skinShade);
       }
-      if (KH.hood) R2.blob(KH.hood.shadow, C.hoodShadow || C.skinShade);
       if (D.faceUnder) D.faceUnder(KH, E, out);
       drawEyes(KH, E, out);
-      drawBrows(KH, E);
+      if (!D.browsOverHair) drawBrows(KH, E);
       drawNose(KH);
       if (!KH.mouthHidden) drawMouth(KH, E, out);
+      if (KH.hood && !R2.flat) {
+        R2.flush();
+        ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.globalAlpha *= 0.62;
+        R2.blob(KH.hood.shadow, C.hoodShadow || C.skinShade);
+        R2.flush(); ctx.restore();
+      }
       if (D.faceOver) D.faceOver(KH, E, out);
       R2.flush();
       ctx.restore();
@@ -1562,10 +1568,12 @@ function buildHead(K, H) {
         for (const s of hair.strands) R2.ink(s, KH.hfw * 1.1, 0.3, 0.5, C.hairLine || C.ink);
         if (!R2.flat) for (const s of hair.hl) R2.ink(s, KH.hiw * 1.2, 0.4, 0.4, C.hairHi);
         if (D.hairDetails) D.hairDetails(KH, R2);
+        if (D.browsOverHair) drawBrows(KH, E);
       },
     });
   }
   if (D.headwear) D.headwear(KH, 'post');
+  if (D.headExtras) D.headExtras(KH, out);
   // anchors (in the frame the head was built in)
   const cR = out.eyeC?.[-1] || KH.S(-0.4, 0.25), cL = out.eyeC?.[1] || KH.S(0.4, 0.25);
   out.eyeR = cR; out.eyeL = cL; out.eyes = mid(cR, cL);
@@ -1598,7 +1606,8 @@ export function clothSheet(K, o) {
     const seg = L / m;
     const A0 = o.startA == null ? 0 : (Array.isArray(o.startA) ? o.startA[i] : o.startA);
     const pts = [roots[i]];
-    let q = roots[i];
+    let q = roots[i], gdir = 0;
+    const ground = o.ground ?? K.ground ?? Infinity;
     for (let j = 1; j <= m; j++) {
       const u = j / m;
       let A = lerp(A0, At, sstep(0, 0.5 + 0.5 * stiff, u)) + (0.5 - s) * spread * u;
@@ -1606,7 +1615,11 @@ export function clothSheet(K, o) {
       A += amp * Math.sin(t * (2.6 + 1.7 * ws) - 2.4 * u + s * 2.3 + seed * 1.7) + amp * 0.4 * Math.sin(t * (4.9 + ws) - 4.1 * u + s * 4.3 + seed * 0.7);
       const d = dirA(A);
       const sl = j === m ? seg * (1 - ragged * 0.9 * hash01(seed, i, 11)) : seg;
-      q = [q[0] + d[0] * sl, q[1] + d[1] * sl];
+      if (gdir) q = [q[0] + gdir * sl, ground];
+      else {
+        q = [q[0] + d[0] * sl, q[1] + d[1] * sl];
+        if (q[1] > ground) { gdir = d[0] < -0.05 ? -1 : d[0] > 0.05 ? 1 : (W[0] < 0 ? -1 : 1); q = [q[0] + gdir * (q[1] - ground) * 0.6, ground]; }
+      }
       pts.push(q);
     }
     strands.push(pts);
@@ -1658,6 +1671,8 @@ export function drawFigure(ctx, D, pose, opts = {}) {
   const J = solve(p, D, t);
   const windF = [fc * (wind[0] || 0) + (p.windX || 0), (wind[1] || 0) + (p.windY || 0)];
   const K = makeKit(R, J, p, D, opts, { windF, fc, s, t, dirt, seed: D.seed ?? 7 });
+  const gr = groundOf(J, p);
+  K.ground = anchor !== 'pelvis' && clamp(p.air, 0, 1) < 0.5 ? gr.low - 3 : Infinity;
   if (D.cloth) D.cloth(K);
   const legL = buildLeg(K, 'L'), legR = buildLeg(K, 'R');
   buildTorso(K);
@@ -1671,7 +1686,6 @@ export function drawFigure(ctx, D, pose, opts = {}) {
   if (D.extras) D.extras(K);
   let px, py;
   if (anchor === 'pelvis') { px = x; py = y; } else {
-    const gr = groundOf(J, p);
     const air = clamp(p.air, 0, 1);
     px = x - fc * s * lerp(gr.midX, 0, air);
     py = y - s * (lerp(gr.low, SK.STAND, air) + (p.lift || 0));
