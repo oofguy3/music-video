@@ -104,7 +104,10 @@ async function child() {
   let r = null;
   let queue = Promise.resolve();
   process.on('disconnect', () => process.exit(0));
-  process.on('message', (m) => { queue = queue.then(() => handle(m)); });
+  process.on('message', (m) => {
+    // one message at a time; anything unexpected ends this process, and the parent starts a fresh one
+    queue = queue.then(() => handle(m)).catch((e) => { fs.writeSync(2, `${e && e.stack ? e.stack : e}\n`); process.exit(1); });
+  });
 
   async function handle(m) {
     if (m.type === 'init') {

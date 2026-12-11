@@ -657,7 +657,11 @@ function s12(g, t, F, P, S) {
     glow(ctx, fp[0], fp[1], 60, '#FFF1B0', 0.9);
   }
   // Mikasa and her wire
-  const wind = t < gasT ? [-0.8, -0.3] : [0.9 * bd[0] + 0.4, 0.9 * bd[1]];
+  // the scarf streams back on the swing and swings down toward the beam on the jet; after the blast (the switch is
+  // under the impact frames) the shock from the corner blows it back to the left, where it reads behind her
+  const blastW = reached(t, boomT) ? Math.exp(-(t - boomT) / 0.45) : 0;
+  const wind = !reached(t, boomT) ? mixA([-0.8, -0.3], [0.9 * bd[0] + 0.4, 0.9 * bd[1]], smooth((t - gasT) / 0.12))
+    : [-0.95 - 0.55 * blastW, -0.25 - 0.15 * blastW];
   const MA = drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: sc, facing: 1, t, boil: bo, wind, expression: t < gasT ? 'determined' : 'angry' });
   if (MA && MA.wireR) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], hook[0], hook[1], { t, t0: T0 - 1, width: 2.6, seed: 3 });
   if (MA && MA.nozzle) {
