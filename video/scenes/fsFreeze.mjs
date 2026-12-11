@@ -541,6 +541,10 @@ function s28Close(g, t, P, S, senseT) {
 
 const S29 = { deku: [700, 930], naoya: [905, 930], scale: 0.3 };
 
+/** Naoya hanging in the air at Deku's side, reaching: leaning in, legs folded and trailing, the free arm swept back. */
+const NAO_AIR = () => pose('palmTouch', { air: 1, lift: 0, rot: 0.12, lean: 0.32, head: 0.12, hR: 1.0, kR: 1.45, aR: 0.5, hL: -0.3, kL: 1.2, aL: 0.6,
+  sL: -0.9, eL: 0.65, handL: 'open', windX: -0.7, windY: 0.4 });
+
 /** Deku's leap in S29: {p: pelvis, pose} at time tt. */
 function s29Deku(T0, fzT, tt) {
   const sc = S29.scale;
@@ -611,7 +615,7 @@ function s29(g, t, F, P, S) {
       const k = clamp((tt - tA) / (T0 + 0.42 - tA));
       const p = k < 1 ? mixP(nStand, beside(T0 + 0.42), outCubic(k)) : beside(tt);
       const reachK = smooth((tt - T0 - 0.45) / (fzT - T0 - 0.45));
-      const base = lerpPose(pose('dash', { air: 1, lift: 0 }), pose('palmTouch', { air: 1, lift: 0, hR: 0.6, kR: 0.9, hL: -0.2, kL: 0.8 }), smooth(k));
+      const base = lerpPose(pose('dash', { air: 1, lift: 0 }), NAO_AIR(), smooth(k));
       const ps = reachK > 0 ? reach(base, 'handR', mixP(add(touchPt, [140, 40]), touchPt, reachK), { who: 'naoya', x: p[0], y: p[1], scale: sc, facing: -1, anchor: 'pelvis', palm: true }) : base;
       return { p, pose: ps, expr: 'smirk' };
     }
@@ -619,7 +623,7 @@ function s29(g, t, F, P, S) {
     const p1 = beside(fzT);
     const k = clamp((tt - tOff) / (tGone - tOff));
     const p = [lerp(p1[0], p1[0] + 420, k), lerp(p1[1], S29.naoya[1] + 60, k * k)];
-    const held = reach(pose('palmTouch', { air: 1, lift: 0, hR: 0.6, kR: 0.9, hL: -0.2, kL: 0.8 }), 'handR', touchPt, { who: 'naoya', x: p1[0], y: p1[1], scale: sc, facing: -1, anchor: 'pelvis', palm: true });
+    const held = reach(NAO_AIR(), 'handR', touchPt, { who: 'naoya', x: p1[0], y: p1[1], scale: sc, facing: -1, anchor: 'pelvis', palm: true });
     return { p, pose: lerpPose(held, pose('dash', { air: 1, lift: 0 }), smooth(k * 2)), expr: 'smirk' };
   };
   let NA = null;
@@ -749,12 +753,14 @@ function s30(g, t, F, P, S) {
   const guard = clanged && !broken && DA && finite(DA.handR) && finite(DA.handL) ? mixP(DA.handR, DA.handL, 0.5) : G0;
   if (!broken) {
     glassGlare(ctx, cel, 0.6);
-    if (clanged) celCracks(ctx, cel, guard[0], guard[1], outCubic((t - clangT) / (shT - clangT)), 303);
+    const ck = clamp((t - clangT - 2 / FPS) / (shT - clangT - 2 / FPS));          // the cracks own the run-up to the shatter
+    if (ck > 0) celCracks(ctx, cel, guard[0], guard[1], outCubic(ck), 303);
   } else {
     FX.celFrame(ctx, cel, { t: tw, t0: T0 - 2, shatterT: shT, seed: 29, hit: guard });
   }
-  if (clanged && !broken && DA) FX.dangerSense(ctx, DA.head[0], DA.head[1] - DA.headR * 0.3, DA.headR * 2.1, { t, t0: clangT, n: 9, seed: 30, dur: 0.6 });
-  if (clanged) cowl(ctx, DA, tw, { level: broken ? 0.35 : 0.7, seed: 31, alpha: broken ? 1 - smooth(tau / 0.5) : 1 });
+  // Danger Sense flickers two frames before the clang (why the gauntlets come up), small beside the slash
+  if (reached(t, clangT - 2 / FPS) && !broken && DA) FX.dangerSense(ctx, DA.head[0], DA.head[1] - DA.headR * 0.3, DA.headR * 1.7, { t, t0: clangT - 2 / FPS, n: 8, seed: 30, dur: 0.4 });
+  if (reached(t, clangT + 0.1)) cowl(ctx, DA, tw, { level: broken ? 0.35 : 0.5, seed: 31, alpha: broken ? 1 - smooth(tau / 0.5) : 1 });
 
   // Levi (from the left) and Mikasa (from the right)
   const flip = (k) => pose('odmSwing', { rot: -0.6 - 2.2 * k });
@@ -782,14 +788,14 @@ function s30(g, t, F, P, S) {
   // the X: two white arcs crossing through the cel at his guard
   const aL = arcThrough([G0[0] - 330, G0[1] - 300], [G0[0] + 280, G0[1] + 270], -0.14);
   const aM = arcThrough([G0[0] + 330, G0[1] - 300], [G0[0] - 280, G0[1] + 270], 0.14);
-  FX.slashArc(ctx, aL.cx, aL.cy, aL.r, aL.a0, aL.a1, { t: tw, t0: sl1, width: 50, life: 0.42 });
-  FX.slashArc(ctx, aM.cx, aM.cy, aM.r, aM.a0, aM.a1, { t: tw, t0: sl2, width: 50, life: 0.42, edge: '#FFB3BA' });
+  // in turn: Levi's arc, then Mikasa's, each gone before the next beat
+  FX.slashArc(ctx, aL.cx, aL.cy, aL.r, aL.a0, aL.a1, { t: tw, t0: sl1, width: 50, life: 0.2 });
+  FX.slashArc(ctx, aM.cx, aM.cy, aM.r, aM.a0, aM.a1, { t: tw, t0: sl2, width: 50, life: 0.16, edge: '#FFB3BA' });
   // sparks off the gauntlets
-  FX.metalSparks(ctx, guard[0], guard[1], { t: tw, t0: clangT, n: 30, seed: 306, dir: -Math.PI / 2, spread: 3.4, speed: 1300, size: 1.3 });
-  FX.metalSparks(ctx, guard[0], guard[1], { t: tw, t0: clangT + 0.1, n: 14, seed: 307, dir: Math.PI / 2, spread: 2.4, speed: 900 });
+  FX.metalSparks(ctx, guard[0], guard[1], { t: tw, t0: clangT, n: 28, seed: 306, dir: -Math.PI / 2, spread: 3.4, speed: 1300, size: 1.2, life: 0.3 });
   // the X burned on the air where the blades met, fading in the slow motion
   if (clanged) {
-    const xa = broken ? 1 - smooth(tau / 0.32) : 1;
+    const xa = broken ? 0.3 * (1 - smooth(tau / 0.32)) : lerp(1, 0.3, smooth((t - clangT) / 0.12));   // the hit, then a faint scar
     if (xa > 0.01) {
       ctx.save();
       ctx.globalAlpha *= xa;
@@ -806,7 +812,7 @@ function s30(g, t, F, P, S) {
   V.front(ctx);
 
   const gS = V.toScreen(guard[0], guard[1]);
-  if (clanged && !broken) glow(ctx, gS[0], gS[1], 260, '#FFFFFF', 0.5 * (1 - (t - clangT) / (shT - clangT)));
+  if (clanged && !broken) glow(ctx, gS[0], gS[1], 240, '#FFFFFF', 0.6 * Math.exp(-(t - clangT) / 0.07));
   if (broken && tau > 0.02) K.speedStreaks(ctx, { angle: -Math.PI / 2, n: 26, color: '#FFFFFF', alpha: 0.3 * smooth((t - shT - 1.0) / 0.2), seed: 308, t, speed: 3200, w: SW, h: SH, thick: 4 });
   if (!broken) K.speedStreaks(ctx, { angle: 0, n: 20, color: '#FFFFFF', alpha: 0.18 * bell(t, sl1 - 0.4, 0.4, 0.2), seed: 309, t, speed: 2400, w: SW, h: SH, thick: 3 });
   ash(ctx, tw, 31, 0.7, 34);
@@ -831,7 +837,7 @@ function s30(g, t, F, P, S) {
 // thrown up (and raining back on the debris cue), scraps of his cape flying. The dust thins to show him out cold at
 // the bottom of the crater, his cape torn.
 
-const CR = { deku: [1000, 782], baku: [1040, 852] };      // the heroes' resting places in the crater view (feet anchor), heads left
+const CR = { deku: [880, 772], baku: [1235, 840] };       // the heroes' resting places in the crater view (feet anchor), heads left
 const FALL_I = [1008, 990];                                // where he hits the boulevard (wide_boulevard ground3(0.3, 6.2))
 const fallCam = (k) => camAt(lerp(975, 1000, k), lerp(600, 760, smooth(k)), lerp(1.0, 1.42, k * k));
 
@@ -1145,7 +1151,7 @@ function s34(g, t, F, P, S) {
   const bo = boilOf(t);
   const k = smooth(u / Math.max(0.5, S.t1 - T0));
   // the camera on the unmirrored city; the picture is mirrored so the low sun sits behind the trio, screen-right
-  const camW = camAt(SW - 1120 - 25 * k, 598 - 8 * k, 1.42 + 0.1 * k);
+  const camW = camAt(SW - 1095 - 25 * k, 598 - 8 * k, 1.42 + 0.1 * k);
   ctx.save();
   ctx.translate(SW, 0); ctx.scale(-1, 1);
   const V = city.view(ctx, 'crater', { cam: camW, t, seed: SEED });
