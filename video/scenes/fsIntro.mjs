@@ -399,12 +399,14 @@ function s07(g, t, F, P, S) {
 const SPL = [1175, 745];                            // the split: x at the top and at the bottom of the frame
 const SLANT = (SPL[1] - SPL[0]) / SH;
 const splitX = (y) => SPL[0] + SLANT * y;
+// Drawn in this order, back to front: each bust's shoulders run down the frame, so the upper faces go first and the
+// lower ones cover their shoulders. The VS burst owns the middle (about x 745-1175, y 380-715).
 const VS_CAST = [
-  { who: 'bakugo', side: -1, x: 285, y: 330, r: 170, turn: 0.32, expression: 'grin', name: 'BAKUGO', plate: [255, 596], dt: 0.2 },
-  { who: 'deku', side: -1, x: 610, y: 690, r: 190, turn: 0.28, expression: 'determined', name: 'DEKU', plate: [470, 960], dt: 0.1, hood: 'down' },
-  { who: 'naoya', side: 1, x: 1712, y: 292, r: 158, turn: -0.32, expression: 'smirk', name: 'NAOYA', plate: [1745, 500], dt: 0.5 },
-  { who: 'mikasa', side: 1, x: 1325, y: 395, r: 164, turn: -0.3, expression: 'determined', name: 'MIKASA', plate: [1330, 632], dt: 0.4 },
-  { who: 'levi', side: 1, x: 1575, y: 790, r: 178, turn: -0.3, expression: 'neutral', name: 'LEVI', plate: [1600, 1022], dt: 0.3 },
+  { who: 'bakugo', side: -1, x: 625, y: 245, r: 240, turn: 0.32, expression: 'grin', name: 'BAKUGO', plate: [600, 570], dt: 0.2 },
+  { who: 'deku', side: -1, x: 375, y: 690, r: 262, turn: 0.28, expression: 'determined', name: 'DEKU', plate: [420, 1030], dt: 0.1, hood: 'down' },
+  { who: 'mikasa', side: 1, x: 1455, y: 215, r: 235, turn: -0.3, expression: 'determined', name: 'MIKASA', plate: [1400, 530], dt: 0.4 },
+  { who: 'naoya', side: 1, x: 1765, y: 640, r: 235, turn: -0.32, expression: 'smirk', name: 'NAOYA', plate: [1725, 955], dt: 0.5 },
+  { who: 'levi', side: 1, x: 1235, y: 728, r: 262, turn: -0.3, expression: 'neutral', name: 'LEVI', plate: [1215, 1040], dt: 0.3 },
 ];
 
 function panelPath(ctx, side) {
@@ -543,7 +545,7 @@ function s08(g, t, F, P, S) {
     if (side < 0) heroPanel(ctx, t, tI, rise, bo); else trioPanel(ctx, t, tI, rise, bo);
     for (const c of VS_CAST) if (c.side === side) vsFace(ctx, c, t, rise, drift, bo);
     if (side < 0) {                                  // Full Cowl crackling over Deku's bust
-      const d = VS_CAST[1];
+      const d = VS_CAST.find((c) => c.who === 'deku');
       FX.cowlLightning(ctx, [[d.x - d.r * 1.25, d.y + d.r * 1.25], [d.x - d.r * 1.3, d.y - d.r * 0.2], [d.x + d.r * 1.2, d.y + d.r * 1.3], [d.x + d.r * 1.25, d.y - d.r * 0.3]],
         { t, seed: 14, level: 0.45 + 0.5 * rise });
     }

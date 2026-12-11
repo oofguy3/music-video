@@ -778,18 +778,18 @@ function s40Wide(g, t, P, S, smokeT) {
   const T1 = S.t1;
   const bo = boilOf(t);
   const u = clamp((t - smokeT) / Math.max(0.1, T1 - smokeT));
-  const cam = camAt(lerp(1060, 1030, smooth(u)), lerp(600, 650, smooth(u)), lerp(1.08, 1.34, inCubic(u) * 0.6 + u * 0.4));
+  const cam = camAt(lerp(1120, 1060, smooth(u)), lerp(590, 640, smooth(u)), lerp(1.0, 1.3, inCubic(u) * 0.6 + u * 0.4));
   const d = jolt(t, smokeT, 14, 0.2, 425);
   const V = city.view(ctx, 'crater', { cam: shaken(cam, d), t, seed: CITY });
   const piles = V.piles || [];
   const heap = piles[1] ? [piles[1].x, piles[1].top + 6] : [1560, 700];
   const deku = [1000, 818], baku = [1150, 832];
   const sD = V.scaleAt(deku[1]), sB = V.scaleAt(baku[1]);
-  const tt = smokeT + (t - smokeT) * 1.45;                    // the eruption, sped up to swallow the street in time
+  const tt = smokeT + (t - smokeT) * 1.25;                    // the eruption, sped up to swallow the street in time
 
   ctx.save();
   V.apply(ctx);
-  const nRim = [1505, 770], mRim = [1385, 742];
+  const nRim = [1745, 740], mRim = [1590, 705];
   const react = smooth(span(t, smokeT + 0.08, smokeT + 0.3));
   drawFighter(ctx, 'levi', lerpPose(pose('bladeStance'), pose('bladeBlock'), react), { x: heap[0], y: heap[1], scale: piles[1] ? piles[1].scale : V.scaleAt(700), facing: -1, t, boil: bo, wind: [-0.9, -0.3], expression: 'focused' });
   drawFighter(ctx, 'mikasa', lerpPose(pose('bladeStance'), pose('block'), react), { x: mRim[0], y: mRim[1], scale: V.scaleAt(mRim[1]), facing: -1, t, boil: bo, wind: [-0.9, -0.3], expression: 'determined' });
@@ -817,14 +817,14 @@ function s40Wide(g, t, P, S, smokeT) {
   ctx.restore();
   V.front(ctx);
   // the smoke rolling over the camera: a solid bank rising from below, then the frame is all smoke
-  const cover = smooth(span(t, smokeT + 0.32, T1 - 0.1));
+  const cover = smooth(span(t, smokeT + 0.4, T1 - 0.1));
   if (cover > 0) {
-    const tS2 = smokeT + 0.28, tt2 = tS2 + (t - tS2) * 1.6;
+    const tS2 = smokeT + 0.36, tt2 = tS2 + (t - tS2) * 1.7;
     ctx.save();
     ctx.globalAlpha = clamp(cover * 1.2);
     FX.smokescreen(ctx, { t: tt2, t0: tS2, cx: 960, cy: lerp(900, 540, cover), w: 2500, h: lerp(900, 1700, cover), seed: 428, density: 1, src: [960, 1250] });
     ctx.restore();
-    wash(ctx, '#29242D', smooth(span(t, smokeT + 0.5, T1 - 0.1)) * 0.92);
+    wash(ctx, '#29242D', smooth(span(t, smokeT + 0.55, T1 - 0.1)) * 0.92);
     if (cover > 0.6) {                                          // the rolling puffs of the full smoke, lit faintly from above
       ctx.save();
       ctx.globalAlpha = smooth((cover - 0.6) / 0.4);

@@ -395,9 +395,9 @@ const LEVI_RISE = pose('odmLaunch', { rot: -0.05, lean: 0.05, bend: 0, neck: -0.
 
 const CAM66 = { x: 0, y: -360, zoom: 1.16, rot: -0.01 };
 const SKY66 = {                                               // the three in the sky (fighter plane at CAM66)
-  levi: [city.toWorld(CAM66, 250, 250), city.toWorld(CAM66, 312, 284)],
-  mikasa: [city.toWorld(CAM66, 1705, 236), city.toWorld(CAM66, 1645, 270)],
-  naoya: [city.toWorld(CAM66, 985, 150), city.toWorld(CAM66, 975, 186)],
+  levi: [city.toWorld(CAM66, 235, 305), city.toWorld(CAM66, 300, 336)],      // all clear of the letterbox
+  mikasa: [city.toWorld(CAM66, 1725, 292), city.toWorld(CAM66, 1660, 324)],
+  naoya: [city.toWorld(CAM66, 978, 212), city.toWorld(CAM66, 966, 244)],
 };
 // the pincer on the boulevard (S66's wide and S67): feet of the heroes, pelvises of the three
 const CAM67 = { x: 0, y: 120, zoom: 1.6, rot: -0.02 };
@@ -430,22 +430,22 @@ function s66Faces(ctx, t, T0, tK, tI, cut) {
   ctx.save();
   V.apply(ctx);
   const lv = mixP(SKY66.levi[0], SKY66.levi[1], e), mk = mixP(SKY66.mikasa[0], SKY66.mikasa[1], e), ny = mixP(SKY66.naoya[0], SKY66.naoya[1], e);
-  const sc = 0.2;
+  const sc = 0.28;
   for (let j = 3; j >= 1; j--) {
-    drawFighter(ctx, 'naoya', NAOYA_DROP, { x: ny[0] + 34 * j, y: ny[1] - 30 * j, anchor: 'pelvis', scale: sc, facing: -1, t: ts, boil: bo, wind: [0.5, -0.4], ...NAOYA, colors: GHOST, alpha: 0.46 - 0.11 * j });
+    drawFighter(ctx, 'naoya', NAOYA_DROP, { x: ny[0] + 40 * j, y: ny[1] - 34 * j, anchor: 'pelvis', scale: sc * 0.86, facing: -1, t: ts, boil: bo, wind: [0.5, -0.4], ...NAOYA, colors: GHOST, alpha: 0.46 - 0.11 * j });
   }
-  drawFighter(ctx, 'naoya', NAOYA_DROP, { x: ny[0], y: ny[1], anchor: 'pelvis', scale: sc, facing: -1, t: ts, boil: bo, wind: [0.5, -0.4], ...NAOYA, expression: 'smirk' });
+  drawFighter(ctx, 'naoya', NAOYA_DROP, { x: ny[0], y: ny[1], anchor: 'pelvis', scale: sc * 0.86, facing: -1, t: ts, boil: bo, wind: [0.5, -0.4], ...NAOYA, expression: 'smirk' });
   const LA = drawFighter(ctx, 'levi', LEVI_DIVE, { x: lv[0], y: lv[1], anchor: 'pelvis', scale: sc, facing: 1, t: ts, boil: bo, wind: [-0.6, -0.4], ...LEVI, expression: 'focused' });
   const MA = drawFighter(ctx, 'mikasa', MIKA_DIVE, { x: mk[0], y: mk[1], anchor: 'pelvis', scale: sc * 0.96, facing: -1, t: ts, boil: bo, wind: [0.6, -0.4], ...MIKASA });
-  glints(ctx, LA, ts, 26);
-  glints(ctx, MA, ts, 24);
+  glints(ctx, LA, ts, 34);
+  glints(ctx, MA, ts, 32);
   ctx.restore();
   V.front(ctx);
   // the faces in the foreground, the background pushed back by haze
   wash(ctx, '#24123A', 0.3);
   glow(ctx, 960, 610, 560, '#FF9E5A', 0.22);
-  const r = lerp(206, 224, e);
-  const dX = lerp(636, 618, e), bX = lerp(1284, 1302, e), fy = 650;
+  const r = lerp(196, 212, e);
+  const dX = lerp(636, 618, e), bX = lerp(1284, 1302, e), fy = 668;
   const dShout = t >= tK && t < tK + 0.75, bShout = t >= tI && t < tI + 0.8;
   drawFace(ctx, 'deku', dX, fy, r, { ...DEKU, turn: -0.5, look: [0.88, -0.06], expression: dShout ? 'shout' : 'determined', t: ts, boil: bo, wind: [-0.3, -0.2], glowEyes: lerp(0.35, 0.85, e) });
   FX.cowlLightning(ctx, { x: dX - r * 1.05, y: fy - r * 1.4, w: r * 2.1, h: r * 2.5 }, { t: ts, seed: 11, level: 0.5, alpha: 0.75, width: 0.6 });
