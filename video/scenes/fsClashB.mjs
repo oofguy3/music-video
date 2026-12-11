@@ -533,8 +533,10 @@ function s18Track(g, t, P, S, c) {
   const V = city.view(ctx, 'sky_between', { cam: shaken(camAt(cc[0], cc[1], zoom, rot), d), t, seed: SEED });
 
   // positions relative to the travelling camera (world px)
-  const mRel = (tt) => keyed([[T0, 470, -330], [T0 + 0.4, 330, -190], [c.slash - 0.1, 175, -80], [c.slash, 120, -50], [c.clang, 55, -25],
-    [c.e4, 40, -15], [c.e4 + 0.15, 190, -160], [c.z3, 310, -260], [c.z3 + 0.4, 470, -400], [c.z3 + 0.8, 660, -560]], tt);
+  // at the clang her blade's 70% point sits on his front gauntlet (block pose: gauntlet ~(78, -80) from his pelvis at
+  // scale 0.3; the diving cut: that blade point ~(-212, 67) from hers), so her pelvis is 290 px right of his, 147 up
+  const mRel = (tt) => keyed([[T0, 470, -330], [T0 + 0.4, 330, -190], [c.slash - 0.1, 200, -120], [c.slash, 140, -82], [c.clang, 95, -62],
+    [c.e4, 85, -55], [c.e4 + 0.15, 190, -160], [c.z3, 310, -260], [c.z3 + 0.4, 470, -400], [c.z3 + 0.8, 660, -560]], tt);
   const bRel = (tt) => keyed([[T0, -700, 280], [T0 + 0.4, -520, 210], [c.slash - 0.1, -300, 120], [c.slash, -240, 100], [c.clang, -195, 85],
     [c.e4, -205, 92], [c.e4 + 0.2, -380, 230], [c.z3, -420, 250], [c.z3 + 0.4, -300, 160], [c.z3 + 0.8, -120, 40]], tt);
   const mW = (tt) => add(C(tt), mRel(tt));
@@ -558,8 +560,8 @@ function s18Track(g, t, P, S, c) {
   // Mikasa: swinging back at him (facing left), the cut, blown off, then turned round and swinging away
   const mFacing = tm < c.e4 + 0.12 ? -1 : 1;
   const mPose = mFacing < 0
-    ? poseAt([[T0, pose('odmSwing', { lookX: 0.5 })], [c.slash - 0.14, pose('slashA', { air: 1, lift: 60 })],
-      [c.slash + 0.04, pose('slashB', { air: 1, lift: 60 }), outCubic], [c.e4, pose('slashB', { air: 1, lift: 60, lean: 0.1 })],
+    ? poseAt([[T0, pose('odmSwing', { lookX: 0.5 })], [c.slash - 0.14, pose('slashB', { air: 1, lift: 60 })],
+      [c.slash + 0.04, pose('slashA', { air: 1, lift: 60, rot: 0.9 }), outCubic], [c.e4, pose('slashA', { air: 1, lift: 60, rot: 0.85, lean: 0.4 })],
       [c.e4 + 0.12, pose('hit', { air: 1, lift: 60, rot: -0.5 }), outCubic]], tm)
     : poseAt([[c.e4 + 0.12, pose('hit', { air: 1, lift: 60, rot: 0.6 })], [c.z3, pose('odmSwing', { rot: -0.5, headTurn: -0.2, lookX: -0.6 })],
       [T1, pose('odmSwing', { rot: -0.8, headTurn: -0.3, lookX: -0.7, lookY: 0.3 })]], tm);
