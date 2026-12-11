@@ -81,6 +81,22 @@ export async function resolve(specifier, context, nextResolve) {
   return { url: 'data:text/javascript,' + encodeURIComponent(src), format: 'module', shortCircuit: true };
 }`;
 
+/** Where a SyntaxError is: an ESM SyntaxError carries no location, so `node --check` the module and its relative
+ *  imports until one fails. Returns "scenes/x.mjs:123" or null. */
+function syntaxLocation(file, seen = new Set()) {
+  if (seen.has(file) || !fs.existsSync(file)) return null;
+  seen.add(file);
+  const r = spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
+  const at = r.status !== 0 && /^(\/[^\n]*?):(\d+)$/m.exec(r.stderr || '');
+  if (at) return `${path.relative(VIDEO, at[1])}:${at[2]}`;
+  const src = fs.readFileSync(file, 'utf8');
+  for (const [, , spec] of src.matchAll(/\b(import|export)\s*(?:[^'"]*?\sfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]/g)) {
+    const found = syntaxLocation(path.resolve(path.dirname(file), spec), seen);
+    if (found) return found;
+  }
+  return null;
+}
+
 /** Import every registered scene module the way loadScenes() will; returns {name: {url, msg}} for the broken ones. */
 async function probeScenes(force) {
   const broken = {};
@@ -93,7 +109,8 @@ async function probeScenes(force) {
     try {
       await import(url);
     } catch (e) {
-      broken[name] = { url, msg: `${name}.mjs failed to import: ${describeError(e)}` };
+      const where = e && e.name === 'SyntaxError' && !/video\/scenes\//.test(String(e.stack)) ? syntaxLocation(file) : null;
+      broken[name] = { url, msg: `${name}.mjs failed to import: ${describeError(e)}${where ? ` (${where})` : ''}` };
     }
   }
   return broken;
@@ -172,7 +189,7 @@ function renderJobs(jobs, { workers, init, onResult }) {
     };
     const spawn = () => {
       const child = fork(SELF, [CHILD_FLAG], { cwd: VIDEO, serialization: 'advanced', stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
-      const p = { child, job: null, ready: false, retired: false, timer: null, timedOut: 0, err: '' };
+      const p = { child, job: null, ready: false, retired: false, timer: null, timedOut: 0, err: '', skipped: new Set(Object.keys(forceBroken)) };
       procs.add(p);
       child.stdout.resume();
       child.stderr.setEncoding('utf8');
@@ -190,21 +207,25 @@ function renderJobs(jobs, { workers, init, onResult }) {
         const why = crashMessage(code, signal, p.err, p.timedOut > 0, p.timedOut);
         if (!p.ready) {
           // It died importing scene modules: blame the one it was importing and start again with that one stubbed.
+          // (Several processes can die on the same module; each is replaced.)
           const marks = [...p.err.matchAll(new RegExp(`^${IMPORTING}(\\w+)$`, 'gm'))];
           const name = marks.length ? marks[marks.length - 1][1] : null;
-          if (name && !forceBroken[name]) {
-            forceBroken[name] = `${name}.mjs failed to import: ${why}`;
-            log(`${name}.mjs took its renderer down while importing (${why}); carrying on without it`);
-            spawn();
+          if (!name || p.skipped.has(name)) {
+            fail(new Error(`a renderer process died while starting: ${why}\n${p.err.trim().split('\n').slice(-12).join('\n')}`));
             return;
           }
-          fail(new Error(`a renderer process died while starting: ${why}\n${p.err.trim().split('\n').slice(-12).join('\n')}`));
+          if (!forceBroken[name]) {
+            forceBroken[name] = `${name}.mjs failed to import: ${why}`;
+            log(`${name}.mjs took its renderer down while importing (${why}); carrying on without it`);
+          }
+          if (queue.length) spawn();
           return;
         }
         if (p.job) {
           const job = p.job;
           p.job = null;
-          log(`f${job.frame}: ${why}\n${p.err.trim().split('\n').filter((l) => !l.startsWith(IMPORTING)).slice(-8).join('\n')}`);
+          const tail = p.err.trim().split('\n').filter((l) => l && !l.startsWith(IMPORTING)).slice(-8).join('\n');
+          log(`f${job.frame}: ${why}${tail ? `\n${tail}` : ''}`);
           settle(job, { error: why });
         }
         if (queue.length && !failed) spawn();

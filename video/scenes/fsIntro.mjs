@@ -284,7 +284,7 @@ function s03(g, t, F, P, S) {
   FX.explosion(ctx, a.handL[0] + 10, a.handL[1] - 95, 96, { t, t0: t1, seed: 11, size: 'pop' });
   FX.explosion(ctx, a.handR[0] - 20, a.handR[1] - 90, 90, { t, t0: t2, seed: 12, size: 'pop', smoke: false, alpha: 1 - smooth(seg(t, t2 + 0.12, t2 + 0.3)) });
   FX.embers(ctx, { t, seed: 23, n: 40, wind: 60, rise: 60, ash: 0.4, alpha: 0.8 });
-  const mouth = [a.head[0] + 0.28 * a.headR, a.head[1] + 0.55 * a.headR + 30];
+  const mouth = [a.mouth[0] + 0.75 * a.headR, a.mouth[1] + 30];   // the tail stops just off his cheek at mouth level
   drawLines(g, t, P, S, { bakugo: mouth }, { sayAt: { bakugo: [1390, 230] } });
 }
 
@@ -333,6 +333,7 @@ function s04(g, t, F, P, S) {
 // =============================================================================================== S05
 // Reverse wide: the trio on the rooftops against the sunset, a slow pan from Levi to Naoya; Levi shifts on `gas`.
 const P_LEVI_SHIFT = { lean: 0.6, head: -0.12, lookX: 0.55, sR: 1.15, eR: 0.75, gaR: 0.45, gaL: -0.35 };
+const P_MIKASA_READY = pose('idle', { handR: 'grip', handL: 'grip', gaR: 1.3, gaL: 1.3 });
 
 function s05(g, t, F, P, S) {
   const { ctx } = g;
@@ -350,11 +351,12 @@ function s05(g, t, F, P, S) {
   ctx.save();
   V.apply(ctx);
   drawFighter(ctx, 'naoya', 'sit', { x: tank.x - 8, y: tank.top, anchor: 'pelvis', scale: s, facing: -1, t: tq, boil: Math.floor(tq * 12), wind: windAt(tq, 0.5, 1, 6), expression: 'smirk' });
-  drawFighter(ctx, 'mikasa', 'idle', { x: 1335, y: main.y, scale: s, facing: -1, t, boil: bo, wind: [w[0] * 1.25, w[1]], expression: 'determined' });
+  // Mikasa's blades lowered along her legs (her idle angle points them at Levi's across the gap)
+  drawFighter(ctx, 'mikasa', P_MIKASA_READY, { x: 1345, y: main.y, scale: s, facing: -1, t, boil: bo, wind: [w[0] * 1.25, w[1]], expression: 'determined' });
   const sh = smooth(seg(t, tg - 0.06, tg + 0.3));
   const hop = Math.sin(clamp((t - tg) / 0.3) * Math.PI) * 10;
   const pl = sh > 0 ? lerpPose(pose('perch'), pose('perch', P_LEVI_SHIFT), sh) : pose('perch');
-  const a = drawFighter(ctx, 'levi', pl, { x: 1135 - 16 * sh, y: main.y - hop, scale: s, facing: -1, t, boil: bo, wind: w, expression: 'neutral' });
+  const a = drawFighter(ctx, 'levi', pl, { x: 1120 - 16 * sh, y: main.y - hop, scale: s, facing: -1, t, boil: bo, wind: w, expression: 'neutral' });
   if (a && a.nozzle) FX.gasPuff(ctx, a.nozzle[0], a.nozzle[1], { t, t0: tg, dir: 0.35, seed: 3, size: 0.75 });
   ctx.restore();
   V.front(ctx);
