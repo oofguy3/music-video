@@ -1324,8 +1324,8 @@ function brokenWall(ctx, { x0, x1, top }, gy, seed, scorch) {
 // Mikasa to the right, Naoya on a bent lamp post behind and above them.
 
 const PZ = {
-  deku: [-0.3, 8.4], baku: [0.32, 8.4], levi: [-4.3, 9.4], mika: [4.4, 9.2],
-  lamp: [1.8, 12.5, 4.9],                                    // X, Z, height (m)
+  deku: [-0.3, 7.0], baku: [0.32, 7.0], levi: [-3.6, 8.0], mika: [3.7, 7.8],
+  lamp: [1.8, 11, 4.2],                                      // X, Z, height (m)
 };
 
 /** Heroes back to back, breathing hard; returns their anchors. `ts` is the (possibly slowed) action time. */
@@ -1355,7 +1355,7 @@ function s64(g, t, F, P, S) {
   const T0 = S.t0, T1 = S.t1;
   const zipL = cue(P, 'zip', 0) ?? T0, zipM = cue(P, 'zip', 1) ?? T0 + 0.8, aft = cue(P, 'afterimage', 0) ?? T0 + 1.6;
   const bo = boilOf(t);
-  const cv = mixA([968, 600, 1.22], [970, 552, 1.55], smooth(span(t, T0, T1)));
+  const cv = mixA([970, 640, 1.3], [972, 606, 1.53], smooth(span(t, T0, T1)));
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), sumJ(jolt(t, zipL + 0.42, 8, 0.1, 1), jolt(t, zipM + 0.42, 8, 0.1, 2))), t, seed: 1 });
   ctx.save();
   V.apply(ctx);
@@ -1439,19 +1439,19 @@ function s65(g, t, F, P, S) {
 
   // the attacks (street metres -> fighter plane), parameterised by the slowed time
   const sL = span(ts, zipL, zipL + 1.6), sM = span(ts, zipM, zipM + 1.6), sN = span(ts, aft, aft + 1.0);
-  const lFrom = w3(PZ.levi[0], 0, PZ.levi[1]), lTo = w3(-1.15, 1.25, 8.45);
-  const mFrom = w3(PZ.mika[0], 0, PZ.mika[1]), mTo = w3(1.3, 1.25, 8.45);
-  const lamp = w3(PZ.lamp[0], PZ.lamp[2], PZ.lamp[1]), nTo = w3(0.6, 2.45, 8.6);
-  const lAt = bez([lFrom[0], lFrom[1] - 110], w3(-3.2, 2.6, 9.0), lTo, outCubic(sL));
-  const mAt = bez([mFrom[0], mFrom[1] - 110], w3(3.4, 2.6, 8.9), mTo, outCubic(sM));
-  const lSc = lerp(s3(PZ.levi[1]), s3(8.45), sL), mSc = lerp(s3(PZ.mika[1]), s3(8.45), sM), nScAt = (u) => lerp(s3(PZ.lamp[1]), s3(8.6), u);
+  const lFrom = w3(PZ.levi[0], 0, PZ.levi[1]), lTo = w3(-1.05, 1.25, 7.05);
+  const mFrom = w3(PZ.mika[0], 0, PZ.mika[1]), mTo = w3(1.2, 1.25, 7.05);
+  const lamp = w3(PZ.lamp[0], PZ.lamp[2], PZ.lamp[1]), nTo = w3(0.55, 2.4, 7.15);
+  const lAt = bez([lFrom[0], lFrom[1] - 130], w3(-2.9, 2.4, 7.7), lTo, outCubic(sL));
+  const mAt = bez([mFrom[0], mFrom[1] - 130], w3(3.0, 2.4, 7.6), mTo, outCubic(sM));
+  const lSc = lerp(s3(PZ.levi[1]), s3(7.05), sL), mSc = lerp(s3(PZ.mika[1]), s3(7.05), sM), nScAt = (u) => lerp(s3(PZ.lamp[1]), s3(7.15), u);
   const nEase = (v) => 1 - (1 - v) ** 2;
   const lp = lerpPose(pose('bladeStance'), pose('xSlash', { rot: 0.2 }), smooth(span(ts, zipL, zipL + 0.25)));
   const mp = lerpPose(pose('bladeStance'), pose('slashA', { air: 1, lift: 60, rot: -0.2 }), smooth(span(ts, zipM, zipM + 0.25)));
   const dZ = PZ.deku, bZ = PZ.baku;
   const bHead = joints('bakugo', pose('stance'), { x: w3(bZ[0], 0, bZ[1])[0], y: w3(bZ[0], 0, bZ[1])[1], scale: s3(bZ[1]), facing: 1 }).head;
   const dHead = joints('deku', pose('stance'), { x: w3(dZ[0], 0, dZ[1])[0], y: w3(dZ[0], 0, dZ[1])[1], scale: s3(dZ[1]), facing: -1 }).head;
-  const nAtFn = (u) => bez([lamp[0] + 4, lamp[1] - 6], w3(1.4, 4.4, 10.2), [nTo[0], nTo[1]], u);
+  const nAtFn = (u) => bez([lamp[0] + 4, lamp[1] - 6], w3(1.4, 3.9, 9.0), [nTo[0], nTo[1]], u);
 
   // cameras: the wide at speed and in slow motion, three close-ups, the frozen wide
   const b = (k) => T0 + k * 0.4;
@@ -1460,11 +1460,11 @@ function s65(g, t, F, P, S) {
   const nPose = (at, u) => reach(pose('palmTouch', { air: 1, rot: 0.35 }), 'handR', add(bHead, [10, -20]), { who: 'naoya', x: at[0], y: at[1], anchor: 'pelvis', scale: nScAt(u), facing: -1, palm: true });
   const nU = nEase(sN), nPalm = joints('naoya', nPose(nAtFn(nU), nU), { x: nAtFn(nU)[0], y: nAtFn(nU)[1], anchor: 'pelvis', scale: nScAt(nU), facing: -1 }).wristR;
   let cv, shot = 'wide';
-  if (t < b(5)) cv = mixA([970, 552, 1.55], [966, 566, 1.66], smooth(span(t, tS, b(5))));
-  else if (t < b(8)) { shot = 'levi'; const c = mixP(lTip, dHead, 0.45); cv = mixA([c[0] - 10, c[1] + 5, 3.6], [c[0] + 4, c[1] - 2, 3.9], span(t, b(5), b(8))); }
-  else if (t < b(11)) { shot = 'mikasa'; const c = mixP(mTip, bHead, 0.4); cv = mixA([c[0] + 12, c[1] + 6, 3.5], [c[0] - 2, c[1] - 4, 3.8], span(t, b(8), b(11))); }
+  if (t < b(5)) cv = mixA([972, 606, 1.53], [970, 618, 1.62], smooth(span(t, tS, b(5))));
+  else if (t < b(8)) { shot = 'levi'; const c = mixP(lTip, dHead, 0.45); cv = mixA([c[0] - 10, c[1] + 5, 3.0], [c[0] + 4, c[1] - 2, 3.25], span(t, b(5), b(8))); }
+  else if (t < b(11)) { shot = 'mikasa'; const c = mixP(mTip, bHead, 0.4); cv = mixA([c[0] + 12, c[1] + 6, 2.95], [c[0] - 2, c[1] - 4, 3.2], span(t, b(8), b(11))); }
   else if (t < sil) { shot = 'naoya'; const c = mixP(nPalm, bHead, 0.5); cv = mixA([c[0] + 6, c[1] - 8, 3.1], [c[0], c[1] + 4, 3.45], span(t, b(11), sil)); }
-  else cv = mixA([964, 584, 1.5], [964, 584, 1.53], span(t, sil, T1));
+  else cv = mixA([970, 612, 1.56], [970, 612, 1.59], span(t, sil, T1));
   let LA = null, MA = null, NA = null, toS = (x, y) => [x, y], focus = [SW / 2, SH / 2];
   if (shot === 'naoya') {
     // the third close-up is its own set-up: from under Bakugo's chin, Naoya diving head first out of the sky
@@ -1549,6 +1549,6 @@ function s65NaoyaCU(ctx, ts, bo, k) {
   ghost(ctx, 'naoya', p, { ...o, x: at[0] + 130, y: at[1] - 92 }, 0.2);
   ghost(ctx, 'naoya', p, { ...o, x: at[0] + 65, y: at[1] - 46 }, 0.34);
   const NA = drawFighter(ctx, 'naoya', p, { ...o, expression: 'smirk' });
-  drawFace(ctx, 'bakugo', 600, 830, 240, { expression: 'angry', look: [0.65, -0.85], turn: 0.3, tilt: -0.12, t: ts, boil: bo, glowEyes: 0.85, sweat: 0.7, dirt: 0.45, wind: [-0.3, -0.4] });
+  drawFace(ctx, 'bakugo', 600, 792, 240, { expression: 'angry', look: [0.65, -0.85], turn: 0.3, tilt: -0.12, t: ts, boil: bo, glowEyes: 0.85, sweat: 0.7, dirt: 0.45, wind: [-0.3, -0.4] });
   return NA;
 }
