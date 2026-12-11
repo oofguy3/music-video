@@ -1076,7 +1076,7 @@ function s46Street(g, t, P, S, aftT, smashT, cutB) {
 /** Naoya's flight in S46 B: up out of the smoke at the lower left, back-first into the billboard on `crash`. */
 function s46Fly(t, cutB, crashT) {
   const s = clamp((t - cutB) / Math.max(0.05, crashT - cutB));
-  const q = 1 - (1 - s) ** 1.35;
+  const q = s * (1.2 - 0.2 * s);                       // still fast when he hits
   return { p: bez([300, 1080], [640, 160], S54B.in, q), sc: lerp(0.52, S54B.sc, q), q };
 }
 
@@ -1085,7 +1085,7 @@ function s46Roof(g, t, P, S, smashT, cutB, crashT) {
   const T1 = S.t1;
   const bo = boilOf(t);
   const e = t - crashT;
-  const cv = keyed([[cutB, 1060, 560, 0.92, -0.02], [crashT, 1200, 480, 1.04, 0], [T1, 1250, 460, 1.14, 0.01]], t);
+  const cv = keyed([[cutB, 1060, 430, 0.92, -0.02], [crashT, 1200, 390, 1.04, 0], [T1, 1250, 380, 1.12, 0.01]], t);
   const d = jolt(t, crashT, 26, 0.16, 11);
   const V = city.view(ctx, 'rooftops', { cam: shaken(camAt(...cv), d), t, seed: CITY });
   const fl = s46Fly(t, cutB, crashT);
