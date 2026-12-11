@@ -14,6 +14,11 @@
 //   S35 Close-up: Deku's gloved hand in the rubble slowly clenches into a fist; one green spark.
 //   S36 Extreme close-up: Bakugo's eye snaps open on the second heartbeat, red and furious; a long slow breath.
 // Pure: every frame is a function of (t, P, S); randomness from seeded hashes; all words come from drawLines.
+// Continuity: city seed 1 everywhere. Deku as fsClashB leaves him (hood and guard down, cape torn, right sleeve
+// torn, dirt 0.45, then 0.55 from the crater); Naoya's sleeves torn. S28 opens on S27's last layout (wide_boulevard,
+// Deku at X 0 / Z 12, Levi perched on the car at (-4.26, 11.02), Mikasa at (3.69, 14.05), letterbox 0.5). The heroes
+// end side by side in the 'crater' view, heads to screen-left: Deku 'lying' with feet at CR.deku = (1000, 782), Bakugo
+// 'faceDown' (facing -1) with feet at CR.baku = (1040, 852), drawn at V.scaleAt(y) (dirt 0.55 / 0.6).
 
 import { drawFighter, drawFace, pose, lerpPose, reach, joints, duotone } from './lib/anime/fighters.mjs';
 import * as FX from './lib/anime/fx.mjs';
@@ -1115,7 +1120,7 @@ function s33(g, t, F, P, S) {
     const cS = V.toScreen(cel.x + cel.w / 2, cel.y + cel.h / 2);
     if (t < fzT + 0.5) FX.filmStrip(ctx, { t, y: cS[1], angle: 0.1, h: 190, alpha: 0.8 * bell(t, fzT + 0.12, 0.1, 0.35), speed: 3400, seed: 343, dir: 1 });
   }
-  FX.impactFlash(ctx, { t, t0: fzT, color: '#E8FBFF', dur: 0.2, alpha: 0.8 });
+  FX.impactFlash(ctx, { t, t0: fzT, color: '#E8FBFF', dur: 0.12, alpha: 0.55 });
   ash(ctx, t, 35, 0.8);
   // the kick lands: two impact frames
   const kS = V.toScreen(kickAt[0] - 100, kickAt[1]);
