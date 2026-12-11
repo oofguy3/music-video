@@ -314,6 +314,36 @@ function glow(ctx, x, y, r, color, alpha) {
   ctx.restore();
 }
 
+/** Shredded sleeve: ragged strips of the haori hanging off a forearm ([elbow, wrist]), swaying with t. */
+function tatters(ctx, fa, t, { seed = 1, n = 6, color = '#1C1C22', rim = '#3C3A4A', wind = 0.3 } = {}) {
+  if (!fa) return;
+  const [e, w] = fa;
+  const L = dist(e, w);
+  if (L < 6) return;
+  ctx.save();
+  ctx.lineJoin = 'round';
+  for (let i = 0; i < n; i++) {
+    const u = 0.12 + 0.8 * (i / Math.max(1, n - 1));
+    const r = mixP(e, w, u);
+    const len = L * (0.28 + 0.4 * H(seed, i, 1)), wd = L * (0.07 + 0.05 * H(seed, i, 2));
+    const sway = Math.sin(t * 7 + i * 1.9) * 0.18 - wind;
+    const dx = Math.sin(sway) * len, dy = Math.cos(sway) * len;
+    const tip = [r[0] + dx, r[1] + dy];
+    ctx.beginPath();
+    ctx.moveTo(r[0] - wd, r[1]);
+    ctx.quadraticCurveTo(r[0] - wd * 0.6 + dx * 0.5, r[1] + dy * 0.5, tip[0] - wd * 0.3, tip[1]);
+    ctx.lineTo(tip[0] + wd * 0.1, tip[1] - len * 0.12);
+    ctx.lineTo(tip[0] + wd * 0.4, tip[1] + len * 0.04);
+    ctx.quadraticCurveTo(r[0] + wd * 0.6 + dx * 0.5, r[1] + dy * 0.5, r[0] + wd, r[1]);
+    ctx.closePath();
+    ctx.fillStyle = color; ctx.fill();
+    ctx.lineWidth = Math.max(1, L * 0.02); ctx.strokeStyle = INK; ctx.stroke();
+    ctx.strokeStyle = rim; ctx.lineWidth = Math.max(0.8, L * 0.008);
+    ctx.beginPath(); ctx.moveTo(r[0] + wd * 0.5, r[1] + len * 0.1); ctx.lineTo(tip[0] + wd * 0.2, tip[1] - len * 0.15); ctx.stroke();
+  }
+  ctx.restore();
+}
+
 /** Naoya's afterimages: ghosts [{t0, x, y, p, o}] fading over `fade` s; the newest `rich` in duotone, older ones as pale silhouettes. */
 function ghostTrail(ctx, t, steps, { fade = 0.55, a0 = 0.6, rich = 2, frames = true } = {}) {
   const live = steps.filter((s) => s.t0 <= t + 1e-6 && t - s.t0 < fade);
@@ -688,8 +718,8 @@ function s19(g, t, F, P, S) {
   const mPoseOf = (tt) => {
     if (tt < w1 - 0.05) return pose('odmSwing', { lookX: 0.4 });
     if (tt < th) {
-      const s = smooth((tt - (w1 - 0.05)) / (th - (w1 - 0.05)));
-      return { ...lerpPose(pose('dodge', { air: 1, lift: 40 }), kickP, smooth((tt - w1) / (th - w1))), rot: -TAU * (1 - s) * 0.92 };
+      const s = smooth((tt - (w1 - 0.05)) / Math.max(0.05, th - (w1 - 0.05)));
+      return { ...lerpPose(pose('dodge', { air: 1, lift: 40 }), kickP, smooth((tt - w1) / Math.max(0.05, th - w1))), rot: -TAU * (1 - s) * 0.92 };
     }
     if (tt < w2) return lerpPose(kickP, pose('odmSwing', { rot: 0.2 }), smooth((tt - th - 0.07) / 0.2));
     return pose('odmSwing', { rot: -0.4, lookY: 0.6, lookX: -0.4 });
@@ -766,7 +796,7 @@ function s20(g, t, F, P, S) {
   const close0 = [1215, 600, 2.15, 0.02], close1 = [1250, 580, 2.05, 0.015], wide0 = [1500, 548, 1.45, 0], wide1 = [1528, 530, 1.52, -0.01];
   const f2 = tl + 2 / FPS;
   let cv;
-  if (t < f2) cv = mixA(close0, close1, smooth((t - T0) / (tl - T0)));
+  if (t < f2) cv = mixA(close0, close1, smooth((t - T0) / Math.max(0.05, tl - T0)));
   else if (t < f2 + 0.3) cv = mixA(close1, wide0, outCubic((t - f2) / 0.3));
   else cv = mixA(wide0, wide1, smooth((t - f2 - 0.3) / Math.max(0.1, T1 - f2 - 0.3)));
   const d = sumJ(jolt(t, tm_, 10, 0.12, 61), jolt(t, tc, 6, 0.1, 62));
@@ -801,7 +831,7 @@ function s20(g, t, F, P, S) {
   const mIn = t >= tl - 0.36 && t < tg + 1 / FPS;
   const m3 = mPath(t);
   const mPose = t < tl ? poseAt([[tl - 0.36, pose('slashA', { air: 1, lift: 60, rot: -0.4 })], [tl - 0.05, pose('slashB', { air: 1, lift: 60, rot: -0.2 })]], t)
-    : lerpPose(pose('bladeBlock', { air: 1, lift: 60, rot: 0.3 }), pose('bladeBlock', { air: 1, lift: 60, rot: 0.9 }), smooth((t - tl) / (tg - tl)));
+    : lerpPose(pose('bladeBlock', { air: 1, lift: 60, rot: 0.3 }), pose('bladeBlock', { air: 1, lift: 60, rot: 0.9 }), smooth((t - tl) / Math.max(0.05, tg - tl)));
 
   // the point-blank blast blooms between his palms and her crossed blades
   const blast = [4.75, 2.6, 12.45];
@@ -980,7 +1010,7 @@ function s22(g, t, F, P, S) {
   const G = P3(bx, 0, bz), sb = S3(bx, bz);
   const landT = T0 + 0.18;
   const look = pose('stance', { lookY: -0.75, lookX: 0.7, headTurn: 0.75, expr: 'grin' });
-  const turnK = smooth((t - (say + 0.5)) / (T1 - say - 0.5)) * 0.45;
+  const turnK = smooth((t - (say + 0.5)) / Math.max(0.05, T1 - say - 0.5)) * 0.45;
   const bPose = !reached(t, landT) ? pose('land', { lookY: 0.2 })
     : t < say + 0.5 ? poseAt([[landT, pose('land', { lookY: -0.5 })], [landT + 0.45, look]], t)
       : lerpPose(look, pose('lookBack', { lookY: -0.2 }), turnK);
@@ -1137,7 +1167,7 @@ function s24(g, t, F, P, S) {
   // camera: tight on the spin, hold on the hit, then out and right after him
   const c0 = [1150, 600, 3.05, 0.02], c1 = [1166, 596, 2.95, 0.02], c2 = [1560, 560, 1.32, 0], c3 = [1590, 552, 1.38, -0.005];
   let cv;
-  if (t < f2) cv = mixA(c0, c1, smooth((t - T0) / (sh - T0)));
+  if (t < f2) cv = mixA(c0, c1, smooth((t - T0) / Math.max(0.05, sh - T0)));
   else if (t < f2 + 0.36) cv = mixA(c1, c2, outCubic((t - f2) / 0.36));
   else cv = mixA(c2, c3, smooth((t - f2 - 0.36) / Math.max(0.1, T1 - f2 - 0.36)));
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), jolt(t, cr, 8, 0.12, 141)), t, seed: SEED });
@@ -1166,11 +1196,11 @@ function s24(g, t, F, P, S) {
     nPose = lerpPose(pose('crouch', { lean: 0.2, lookX: 0.6 }), pose('crouch', { lean: 0.35, rot: -0.2 }), smooth((t - T0) / 0.07));
     nOpt = { x: N[0], y: N[1], facing: 1 };
   } else if (t < spinB) {
-    const u = (t - spinA) / (spinB - spinA);
+    const u = (t - spinA) / Math.max(0.05, spinB - spinA);
     nPose = pose('frameKick', { kR: 1.4, hR: 0.4, rot: 0.3, lookX: -0.3 });
     nOpt = { x: lerp(standPel[0], kickPel[0], u * 0.6), y: lerp(standPel[1], kickPel[1], u * 0.6), anchor: 'pelvis', facing: -1 };
   } else if (t < sh + 0.22) {
-    const u = outCubic((t - spinB) / (sh - spinB));
+    const u = outCubic((t - spinB) / Math.max(0.05, sh - spinB));
     nPose = kickP;
     nOpt = { x: lerp(standPel[0], kickPel[0], 0.6 + 0.4 * u), y: lerp(standPel[1], kickPel[1], 0.6 + 0.4 * u), anchor: 'pelvis', facing: 1 };
   } else {
@@ -1184,13 +1214,13 @@ function s24(g, t, F, P, S) {
   const store = [SX - 0.2, 1.0, (SZ0 + SZ1) / 2];
   const startPel = Jb.pelvis;
   const bFly = (tt) => {
-    const u = clamp((tt - sh) / (cr - sh));
+    const u = clamp((tt - sh) / Math.max(0.05, cr - sh));
     const e = 1 - (1 - u) ** 1.4;
     const end = P3(...store);
     return [lerp(startPel[0], end[0], e), lerp(startPel[1], end[1], e) - Math.sin(u * Math.PI) * 60];
   };
-  const bScale = (tt) => lerp(sb, S3(store[0], store[2]), clamp((tt - sh) / (cr - sh)));
-  const bHitP = (tt) => ({ ...pose('hit', { air: 1, lift: 20 }), rot: -0.4 - 3.2 * clamp((tt - sh) / (cr - sh)) });
+  const bScale = (tt) => lerp(sb, S3(store[0], store[2]), clamp((tt - sh) / Math.max(0.05, cr - sh)));
+  const bHitP = (tt) => ({ ...pose('hit', { air: 1, lift: 20 }), rot: -0.4 - 3.2 * clamp((tt - sh) / Math.max(0.05, cr - sh)) });
 
   ctx.save();
   V.apply(ctx);
@@ -1309,9 +1339,9 @@ function s25Full(g, t, P, S, { cb, wh, cutT, bo }) {
   const fw = fIn(t, wh);
   // a low, tilted camera close on him; after the launch it eases back over the crater
   const cv = keyed([[cutT, 2335, 800, 2.3, -0.055], [wh, 2350, 792, 2.42, -0.055], [wh + 0.3, 2440, 770, 1.95, -0.03], [T1, 2460, 765, 1.9, -0.03]], t);
-  const d = sumJ(jolt(t, wh, 24, 0.16, 173), gone ? [0, 0] : shake(t, 2.5 + 3 * smooth((t - cutT) / (wh - cutT)), 174));
+  const d = sumJ(jolt(t, wh, 24, 0.16, 173), gone ? [0, 0] : shake(t, 2.5 + 3 * smooth((t - cutT) / Math.max(0.05, wh - cutT)), 174));
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), d), t, seed: SEED });
-  const k = smooth((t - cutT) / (wh - cutT));
+  const k = smooth((t - cutT) / Math.max(0.05, wh - cutT));
 
   ctx.save();
   V.apply(ctx);
@@ -1420,7 +1450,7 @@ function s26(g, t, F, P, S) {
   const stepA = sm - 0.1;
   const torn = reached(t, sm);
   const nStand = pose('sleeves', { lookX: 0.3 });
-  const glance = pose('sleeves', { sR: 0.5, eR: 1.15, handR: 'open', lookY: 0.65, lookX: 0.3, head: 0.3 });
+  const glance = pose('sleeves', { sR: 0.95, eR: 1.35, handR: 'open', lookY: 0.6, lookX: 0.5, head: 0.35 });
   const glare = poseAt([[af, pose('sleeves', { lookX: -0.2 })], [af + 0.3, glance], [T1 - 0.3, glance], [T1 - 0.12, pose('furious', { lookX: 0.8 })]], t);
 
   ctx.save();
@@ -1470,6 +1500,7 @@ function s26(g, t, F, P, S) {
       const NA = drawFighter(ctx, 'naoya', glare, { x: N1[0], y: N1[1], scale: ns1, facing: 1, t, boil: bo, wind: [-0.2, -0.3], sleeves: 'torn', dirt: 0.15,
         expression: t < af + 0.3 ? 'shocked' : 'angry' });
       if (NA) {
+        tatters(ctx, NA.forearmR, t, { seed: 245, n: 5, wind: 0.3 });
         scraps(ctx, { t, t0: af, x: NA.forearmL ? NA.forearmL[0][0] : N1[0], y: NA.forearmL ? NA.forearmL[0][1] : N1[1] - 200, n: 8, seed: 201, speed: 320, angle: -0.5, spread: 1.8, size: 12, color: '#2B2A33', dark: '#1C1C22' });
         scraps(ctx, { t, t0: af, x: NA.forearmR ? NA.forearmR[0][0] : N1[0], y: NA.forearmR ? NA.forearmR[0][1] : N1[1] - 200, n: 6, seed: 203, speed: 280, angle: -0.3, spread: 1.6, size: 10, color: '#2B2A33', dark: '#1C1C22' });
       }
@@ -1512,16 +1543,17 @@ const S26_ATTACK = [1290, 175];                               // the attack name
 function s26Glance(g, t, P, S, { af, cut, N1, ns1, bo }) {
   const { ctx } = g;
   const T1 = S.t1;
-  const u = clamp((t - cut) / (T1 - cut));
+  const u = clamp((t - cut) / Math.max(0.05, T1 - cut));
   const tw = fIn(t, cut + 0.28) >= 0 && fIn(t, cut + 0.28) < 3 ? 0.012 : 0;   // a twitch of anger
   const V = city.view(ctx, 'street_side', { cam: camAt(N1[0] + 133 - 10 * u, N1[1] - 300 + 6 * u, 3.0 + 0.12 * u + tw, 0.02), t, seed: SEED });
   wash(ctx, '#140C20', 0.3);
   const look = t < T1 - 0.2 ? 0.15 : 0.85;
-  const p = pose('sleeves', { sR: 0.5, eR: 1.15, handR: 'open', lookY: t < T1 - 0.2 ? 0.7 : 0.1, lookX: look, head: 0.3 - 0.15 * smooth((t - (T1 - 0.2)) / 0.12) });
+  const p = pose('sleeves', { sR: 0.95, eR: 1.35, handR: 'open', lookY: t < T1 - 0.2 ? 0.6 : 0.1, lookX: look, head: 0.35 - 0.2 * smooth((t - (T1 - 0.2)) / 0.12) });
   ctx.save();
   V.apply(ctx);
   const NA = drawFighter(ctx, 'naoya', p, { x: N1[0], y: N1[1], scale: ns1, facing: 1, t, boil: bo, wind: [-0.35, -0.25], sleeves: 'torn', dirt: 0.15, expression: 'angry' });
   if (NA && NA.forearmR) {
+    tatters(ctx, NA.forearmR, t, { seed: 243, n: 7, wind: 0.25 });
     const e = NA.forearmR[0];
     scraps(ctx, { t, t0: cut - 0.2, x: e[0], y: e[1], n: 5, seed: 241, speed: 60, angle: -1.2, spread: 2.4, size: 5, color: '#2B2A33', dark: '#1C1C22' });
   }
@@ -1546,7 +1578,7 @@ function s27(g, t, F, P, S) {
   const zp = cue(P, 'zip', 0) ?? T0, l1 = cue(P, 'land', 0) ?? T0 + 0.4, l2 = cue(P, 'land', 1) ?? T0 + 0.8;
   const rs = cue(P, 'riser', 0) ?? T0 + 2.4;
   const say = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 1.6;
-  const u = clamp((t - T0) / (T1 - T0)), ur = smooth((t - rs) / (T1 - rs));
+  const u = clamp((t - T0) / (T1 - T0)), ur = smooth((t - rs) / Math.max(0.05, T1 - rs));
 
   // the orbit: the others turn round Deku, gathering pace with the riser, and arrive where S28 has them
   const th = 0.2 * (1 - (0.35 * u + 0.65 * u * u));
@@ -1564,7 +1596,7 @@ function s27(g, t, F, P, S) {
   const wind = [-0.7, -0.1];
 
   const lXZ = orb(S27.levi), mXZ = orb(S27.mikasa);
-  const walk = smooth(clamp((t - T0) / (rs + 0.4 - T0)));
+  const walk = smooth(clamp((t - T0) / Math.max(0.05, rs + 0.4 - T0)));
   const nXZ = orb([lerp(S27.nFrom[0], S27.naoya[0], walk), lerp(S27.nFrom[1], S27.naoya[1], walk)]);
   const lF = G3(lXZ), sL = scAt(lF), carS = sL * 5.2;
   const roof = [lF[0] + 20 * carS, lF[1] - 100 * carS];        // Levi's perch on the roof, as S28 places him

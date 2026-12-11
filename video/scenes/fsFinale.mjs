@@ -595,9 +595,9 @@ function s68(g, t, F, P, S) {
   const tw0 = p1 + 0.3;                                     // the tornado starts building
   const nyA = pm + 0.15, nyB = boom - 0.04;                 // Naoya's stepping descent
   const bo = boilOf(t);
-  const sc = 0.44;
+  const sc = 0.6;                                          // big inside the funnel: his palms drive the fire
   // camera: tilt up with the rocket, push on the tornado, jolt, tilt up after Naoya
-  const cv = keyed([[T0, 960, 780, 1.0], [T0 + 0.38, 960, 560, 1.0], [boom - 0.05, 966, 540, 1.13], [boom + 0.45, 990, 360, 1.0], [S.t1, 1000, 290, 0.95]], t);
+  const cv = keyed([[T0, 960, 780, 1.0], [T0 + 0.38, 960, 560, 1.08], [boom - 0.05, 966, 540, 1.28], [boom + 0.45, 990, 360, 1.0], [S.t1, 1000, 290, 0.95]], t);
   const cam = camAt(cv[0], cv[1] - (SPIN68[1] - 540) * 0 , cv[2], 0.02 + 0.03 * smooth((t - boom) / 1.0));
   cam.y += SPIN68[1] - 540;                                 // keys are in screen terms of CAM68's fighter plane
   const V = city.view(ctx, 'wide_boulevard', { cam, t, seed: CITY });
@@ -665,9 +665,11 @@ function s68(g, t, F, P, S) {
         expression: t > boom - 0.22 ? 'shocked' : 'smirk', ...(st.ghost ? { colors: GHOST, alpha: st.alpha } : {}) });
     }
   }
+  if (t < boom) glow(ctx, bc[0], bc[1] - 20, 300, '#FFF1B0', 0.3);   // the core of the funnel backlights him
   const BA = drawFighter(ctx, 'bakugo', bPose, bOpt);
-  if (BA && spinning && t < boom) for (const h of [BA.handR, BA.handL]) if (h) glow(ctx, h[0], h[1], 90, '#FFB13B', 0.6);
-  FX.howitzer(ctx, SPIN68[0], SPIN68[1], 250, { t, t0: tw0, detT: boom - tw0, part: 'front', seed: 5 });
+  if (BA && spinning && t < boom) for (const h of [BA.handR, BA.handL]) if (h) glow(ctx, h[0], h[1], 110, '#FFB13B', 0.6);
+  // the near half of the funnel, thinned while it builds so he reads through it (the detonation comes at full)
+  FX.howitzer(ctx, SPIN68[0], SPIN68[1], 250, { t, t0: tw0, detT: boom - tw0, part: 'front', seed: 5, alpha: t < boom ? 0.62 : 1 });
   if (t >= boom) {
     smokeTrail(ctx, t, boom + 0.04, blast, { seed: 9, r: 34 });
     const np = blast(t);
@@ -932,7 +934,7 @@ function s71(g, t, F, P, S) {
   else if (t < cutEye) s71Contact(ctx, t, clang, cutEye);
   else if (t < smash) s71Eye(ctx, t, cutEye, quiet, smash);
   else s71Smash(ctx, t, smash, S.t1);
-  drawLines(g, t, P, S, {}, { attackAt: { deku: t < smash - 0.1 ? [600, 215] : [1340, 240] } });
+  drawLines(g, t, P, S, {}, { attackAt: { deku: [1350, 205] } });
 }
 
 /** Deku and Levi meeting at the contact point c (fighter plane): Deku's fist dist dD above it, Levi's fists dL below. */
@@ -950,9 +952,10 @@ function duel(ctx, t, c, dD, dL, sc, { bo, silhouette = null, leviOpts = {}, dek
 function s71Dive(ctx, t, T0, clang) {
   const k = clamp((t - T0) / (clang - T0)), e = 0.3 * k + 0.7 * k * k;
   const bo = boilOf(t);
-  const cam = { ...CAM71, y: lerp(-130, -70, smooth(k)), zoom: lerp(0.92, 1.28, smooth(k)) };
+  // the camera rides in on the meeting point as they close: big, and bigger every frame
+  const D = lerp(400, 30, e);
+  const cam = camAt(C71[0], C71[1] + 60 + 0.05 * D, lerp(1.3, 2.3, smooth(k)), CAM71.rot);
   const V = city.view(ctx, 'high_sky', { cam, t, seed: CITY });
-  const D = lerp(580, 30, e);
   ctx.save();
   V.apply(ctx);
   // gas behind Levi, a green wake behind Deku
@@ -983,17 +986,17 @@ function s71Contact(ctx, t, clang, t1) {
   const Cs = [1010, 700];
   skyFill(ctx, SKY_DUSK);
   K.concentrationLines(ctx, { cx: Cs[0], cy: Cs[1], n: 140, inner: 300, outer: 2400, color: '#FFFFFF', alpha: 0.45, seed: 8, boil: Math.floor(ts * 12) });
-  glow(ctx, Cs[0], Cs[1], 600, '#5CFF8A', 0.4);
+  glow(ctx, Cs[0], Cs[1] + 40, 520, '#5CFF8A', 0.3);
   ctx.save();
   ctx.translate(Cs[0], Cs[1]); ctx.rotate(-0.42); ctx.translate(-Cs[0], -Cs[1]);
   const z = 1 + 0.04 * (t - clang);
   ctx.translate(Cs[0], Cs[1]); ctx.scale(z, z); ctx.translate(-Cs[0], -Cs[1]);
   const { LA, DA } = duel(ctx, ts, Cs, 6, 110, 0.74, { bo });
-  cowl(ctx, DA, ts, { level: 1, seed: 43, width: 1.3 });
-  blazingArm(ctx, DA, ts, { seed: 44, r: 250 });
+  cowl(ctx, DA, ts, { level: 0.8, seed: 43, width: 1.1 });
+  blazingArm(ctx, DA, ts, { seed: 44, r: 110 });
   glints(ctx, LA, ts, 50);
   ctx.restore();
-  glow(ctx, Cs[0], Cs[1], 150, '#FFFFFF', 0.45);
+  glow(ctx, Cs[0] + 20, Cs[1] + 50, 80, '#FFFFFF', 0.35);
   FX.metalSparks(ctx, Cs[0], Cs[1], { t: clang + (t - clang) * 0.18, t0: clang, dir: -Math.PI / 2 - 0.3, n: 30, seed: 6, spread: 3.2, speed: 1500, size: 1.7 });
   if (fIn(t, clang) === 0) wash(ctx, '#FFFFFF', 0.85);
   else if (fIn(t, clang) === 1) wash(ctx, '#FFFFFF', 0.4);
@@ -1044,46 +1047,65 @@ function s71Smash(ctx, t, smash, t1) {
     return;
   }
   const dt = t - smash;
-  const cam = { x: 0, y: -40, zoom: 1.0 + 0.05 * dt, rot: -0.3 };
+  // from far off: Deku at the top of the frame, arm thrown down, the pressure cone punching through the cloud deck
+  const cam = { x: 0, y: -10, zoom: 1.12 + 0.05 * dt, rot: -0.3 };
   const R = 760 * outCubic(dt / 0.55);
   const V = city.view(ctx, 'high_sky', { cam, t, seed: CITY, part: { x: 980, y: 620, r: Math.round(R / 8) * 8 } });
-  const Fw = [960, 250];
-  const len = 1150 * outCubic(dt / 0.45);
+  const Fw = [960, 380];
+  const len = 1100 * outCubic(dt / 0.45);
   ctx.save();
   V.apply(ctx);
-  // the ring of air that shoves the clouds apart, level with the fist
+  // the cloud deck below him, torn open by the cone and shoved back in billows
+  cloudDeck(ctx, t, Fw[0], 700, 110 + 760 * outCubic(dt / 0.55), { seed: 3, dark: true });
+  // the ring of air level with the fist
   const ring = 60 + 1300 * outCubic(dt / 0.6);
-  K.shockRing(ctx, Fw[0], Fw[1] + 60, ring, { squash: 0.24, width: 70 * (1 - smooth(dt / 0.7)) + 6, alpha: 0.9 * (1 - smooth(dt / 0.75)), halo: 0.45 });
-  // the pressure cone punching down from the fist: a white-hot core inside the vapour bell, rings racing along it
+  K.shockRing(ctx, Fw[0], Fw[1] + 60, ring, { squash: 0.24, width: 40 * (1 - smooth(dt / 0.7)) + 5, alpha: 0.55 * (1 - smooth(dt / 0.75)), halo: 0.3 });
+  // the pressure cone: a pale core inside the vapour bell, rings racing down it
   if (len > 2) {
     const core = ctx.createLinearGradient(Fw[0], Fw[1], Fw[0], Fw[1] + len);
-    core.addColorStop(0, 'rgba(255,255,255,0.95)'); core.addColorStop(0.7, 'rgba(225,245,255,0.55)'); core.addColorStop(1, 'rgba(225,245,255,0)');
+    core.addColorStop(0, 'rgba(255,255,255,0.6)'); core.addColorStop(0.6, 'rgba(225,245,255,0.35)'); core.addColorStop(1, 'rgba(225,245,255,0)');
     ctx.fillStyle = core;
     ctx.beginPath();
-    ctx.moveTo(Fw[0] - 30, Fw[1] + 20); ctx.lineTo(Fw[0] + 30, Fw[1] + 20); ctx.lineTo(Fw[0] + len * 0.2, Fw[1] + len); ctx.lineTo(Fw[0] - len * 0.2, Fw[1] + len);
+    ctx.moveTo(Fw[0] - 26, Fw[1] + 20); ctx.lineTo(Fw[0] + 26, Fw[1] + 20); ctx.lineTo(Fw[0] + len * 0.18, Fw[1] + len); ctx.lineTo(Fw[0] - len * 0.18, Fw[1] + len);
     ctx.closePath(); ctx.fill();
   }
-  K.vaporCone(ctx, Fw[0], Fw[1] + 30, len, { angle: -Math.PI / 2, t, seed: 4, width: len * 0.8, alpha: 0.95 });
+  K.vaporCone(ctx, Fw[0], Fw[1] + 30, len, { angle: -Math.PI / 2, t, seed: 4, width: len * 0.8, alpha: 0.75 });
   for (let i = 0; i < 4; i++) {
     const d = (len * (0.25 + 0.25 * i) + 300 * dt) % Math.max(1, len);
-    K.shockRing(ctx, Fw[0], Fw[1] + 40 + d, 30 + d * 0.42, { squash: 0.22, width: 16, alpha: 0.75 * (1 - d / Math.max(1, len)), halo: 0.3 });
+    K.shockRing(ctx, Fw[0], Fw[1] + 40 + d, 30 + d * 0.42, { squash: 0.22, width: 14, alpha: 0.6 * (1 - d / Math.max(1, len)), halo: 0.2 });
   }
   // Levi blasted down ahead of it, blades in pieces
   const lv = add(Fw, [60, 200 + 950 * outCubic(dt / 0.7)]);
-  drawFighter(ctx, 'levi', pose('knockdown', { rot: 0.4 + 9 * dt }), { x: lv[0], y: lv[1], anchor: 'pelvis', scale: 0.2, facing: -1, t, boil: bo, wind: [0, -1.2], ...LEVI_X, expression: 'hurt' });
-  shards(ctx, t, smash, Fw[0] + 10, Fw[1] + 60, { n: 20, seed: 15, speed: 700, gravity: 300, size: 10, life: 1.2 });
-  // Deku at the top of it all, fist still driving down
-  const dBase = { scale: 0.3, facing: 1, anchor: 'pelvis', ...DEKU, x: Fw[0], y: Fw[1] - 300 };
+  drawFighter(ctx, 'levi', pose('knockdown', { rot: 0.4 + 9 * dt }), { x: lv[0], y: lv[1], anchor: 'pelvis', scale: 0.26, facing: -1, t, boil: bo, wind: [0, -1.2], ...LEVI_X, expression: 'hurt' });
+  shards(ctx, t, smash, Fw[0] + 10, Fw[1] + 60, { n: 20, seed: 15, speed: 700, gravity: 300, size: 12, life: 1.2 });
+  // Deku at the top of it all, fist still driving down: a clear silhouette against the dusk sky
+  const dBase = { scale: 0.5, facing: 1, anchor: 'pelvis', ...DEKU, x: Fw[0], y: Fw[1] - 300 };
   const dp = placeBy('deku', DK_DIVE, dBase, (J) => fistOf(J, 'R', 0.35), Fw);
   const DA = drawFighter(ctx, 'deku', DK_DIVE, { ...dBase, x: dp.x, y: dp.y, t, boil: bo, wind: [0, -1.2], expression: 'shout', glowEyes: 1 });
   cowl(ctx, DA, t, { level: 1, seed: 45 });
-  blazingArm(ctx, DA, t, { seed: 46, r: 220 });
+  blazingArm(ctx, DA, t, { seed: 46, r: 160 });
   const fS = V.toScreen(Fw[0], Fw[1]);
   ctx.restore();
   V.front(ctx);
-  // burst lines exploding out of the fist
-  K.concentrationLines(ctx, { cx: fS[0], cy: fS[1], n: 90, inner: 120 + 900 * outCubic(dt / 0.5), outer: 2600, color: '#FFFFFF', alpha: 0.6 * (1 - smooth(dt / 0.6)), seed: 47, boil: Math.floor(t * 15) });
-  FX.impactFlash(ctx, { t, t0: smash + 2 / FPS, color: '#FFFFFF', dur: 0.3, alpha: 0.6 });
+  // burst lines out of the fist, and only a touch of flash: the picture has to read from the first frame
+  K.concentrationLines(ctx, { cx: fS[0], cy: fS[1], n: 80, inner: 160 + 900 * outCubic(dt / 0.5), outer: 2600, color: '#FFFFFF', alpha: 0.3 * (1 - smooth(dt / 0.6)), seed: 47, boil: Math.floor(t * 15) });
+  FX.impactFlash(ctx, { t, t0: smash + 2 / FPS, color: '#FFFFFF', dur: 0.2, alpha: 0.12 });
+}
+
+/** A deck of dusk clouds along y, split open round cx: puffs inside the hole (half-width gap) are shoved to its rim and billow up. */
+function cloudDeck(ctx, t, cx, y, gap, { seed = 1, dark = false } = {}) {
+  const rows = [[-60, 0.8, '#563A68', '#3C2652'], [30, 1, dark ? '#6E4C7C' : '#8A6A92', '#4A3260']];
+  for (const [dy, sk, fill, shade] of rows) {
+    for (let i = 0; i < 16; i++) {
+      const bx = cx + (i - 7.5) * 165 + 40 * (H(seed, i, 7) - 0.5);
+      const d = bx - cx, sg = d < 0 ? -1 : 1, ad = Math.abs(d);
+      const push = Math.max(0, gap - ad);
+      const px = bx + sg * (push + 0.12 * gap * Math.exp(-Math.max(0, ad - gap) / 260));
+      const py = y + dy - 50 * clamp(push / 220) + 8 * Math.sin(t * 2 + i);
+      const pr = (110 + 50 * H(seed, i, 1) + 45 * clamp(push / 220)) * sk;
+      K.dustCloud(ctx, px, py, pr, { seed: seed * 11 + i + (dy > 0 ? 50 : 0), t, fill, shade, outline: '#24142E', puffs: 7, flat: 0.45, lineW: 2.5 });
+    }
+  }
 }
 
 // ============================================================================================ S72
@@ -1278,7 +1300,9 @@ function dustRoll(ctx, t, speed, { seed = 1, alpha = 0.6, n = 6, y = 880, r = 16
 // topples face down past Bakugo on the thud.
 
 const CAM74 = camAt(960, 640, 1.7, 0);
-const BK74 = city.toWorld(CAM74, 740, 1000), NY74 = city.toWorld(CAM74, 1250, 925);
+const BK74 = city.toWorld(CAM74, 740, 1000);                  // = fsOutro's BKP: Bakugo's feet
+const NY74 = [1130, 835], NY74_DOWN = [980, 835];               // Naoya's feet line; where S77 finds him face down (fsOutro's NYP)
+const NY_DOWN = pose('faceDown', { rot: 1.57, sL: -0.15, eL: 0.2, sR: 3.0, eR: 0.08, expr: 'out' });   // fsOutro's NY_BASE
 const POP74 = city.toWorld(CAM74, 885, 405);                  // about where the pop goes off, between the two heads
 
 function s74(g, t, F, P, S) {
@@ -1311,23 +1335,30 @@ function s74(g, t, F, P, S) {
     const rest = fistOf(BJ, 'R', 0.2);
     bPose = reach({ ...bBase, handR: 'point' }, 'handR', mixP(rest, target, flick), { who: 'bakugo', ...bOpt, bend: -1 });
   }
-  // Naoya: battered stand, the stuttering lunge, the pop, the stare, the topple
-  const nOpt = { scale: sN, facing: -1, t, boil: bo, wind: [-0.6, -0.1], ...NAOYA, dirt: 0.8, colors: tint };
-  const N0 = NY74;
-  // where his palm stops: just short of Bakugo's back at the shoulder
-  const back = [Math.max(BJ.shoulderR[0], BJ.shoulderL[0]) + 0.16 * sB * 1000, lerp(BJ.neck[1], BJ.pelvis[1], 0.3)];
+  // Naoya: battered stand, the stuttering lunge, the pop, the stare, the topple. He lunges along his own feet line
+  // to x = 980 and falls there into fsOutro's face-down pose, so S77 finds him exactly where he landed.
+  const nOpt = { scale: sN, facing: -1, t, boil: bo, wind: [-0.6, -0.1], ...NAOYA, dirt: 0.65, colors: tint };
+  const N0 = NY74, N1 = NY74_DOWN;
+  const nAt = (u) => [lerp(N0[0], N1[0], u), N0[1]];
+  // where his palm stops: just short of Bakugo's back, below the shoulder (the arm is solved onto it)
+  const back = [Math.max(BJ.shoulderR[0], BJ.shoulderL[0]) + 0.12 * sB * 1000, lerp(BJ.neck[1], BJ.pelvis[1], 0.3)];
+  const onBack = (q, p) => reach(q, 'handR', back, { who: 'naoya', ...nOpt, x: p[0], y: p[1] });
   const nReach = pose('palmTouch', { lean: 0.3, sR: 1.45, eR: 0.08 });
-  const N1 = placeBy('naoya', nReach, { ...nOpt, x: N0[0], y: N0[1] }, (J) => fistOf(J, 'R', 0.45), back);
-  const nAt = (u) => [lerp(N0[0], Math.min(N0[0], N1.x), u), N0[1]];
   const N_STAND = pose('sway', { rot: -0.03, head: 0.35, lookY: 0.4, expr: 'hurt' });
   const N_STIFF = pose('palmTouch', { lean: 0.2, sR: 1.3, eR: 0.15, head: -0.15, expr: 'out' });
   const fallU = smooth((t - (thud - 0.38)) / 0.38);
   const dS = (u, ghost, alpha) => {
     const p = nAt(u);
     let q, expr;
-    if (t < pop) { q = lerpPose(N_STAND, nReach, smooth(u * 1.4)); expr = u > 0.05 ? 'shout' : 'hurt'; }
-    else if (fallU <= 0) { q = lerpPose(nReach, N_STIFF, smooth((t - pop) / 0.25)); q = { ...q, head: q.head - 0.25 * Math.exp(-(t - pop) / 0.15) }; expr = t < pop + 0.18 ? 'shocked' : 'out'; }
-    else { q = lerpPose(N_STIFF, pose('faceDown', { sR: 2.7 }), fallU * fallU); expr = 'out'; }
+    if (t < pop) {
+      q = lerpPose(N_STAND, nReach, smooth(u * 1.4));
+      if (u > 0.5) q = lerpPose(q, onBack(q, p), smooth((u - 0.5) / 0.5));
+      expr = u > 0.05 ? 'shout' : 'hurt';
+    } else if (fallU <= 0) {
+      q = onBack(lerpPose(nReach, N_STIFF, smooth((t - pop) / 0.25)), p);
+      q = { ...q, head: q.head - 0.25 * Math.exp(-(t - pop) / 0.15) };
+      expr = t < pop + 0.18 ? 'shocked' : 'out';
+    } else { q = lerpPose(onBack(N_STIFF, p), NY_DOWN, fallU * fallU); expr = 'out'; }
     return drawFighter(ctx, 'naoya', q, { ...nOpt, x: p[0], y: p[1], expression: expr, ...(ghost ? { colors: GHOST, alpha } : {}) });
   };
 
