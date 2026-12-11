@@ -504,14 +504,14 @@ function world(seed) {
       const m = 6 + Math.floor(H(seed, k, 20) * 5), hl = h * (0.7 + 0.3 * H(seed, k, 21)), hr = h * (0.4 + 0.35 * H(seed, k, 22));
       for (let i = 0; i <= m; i++) { const u = 1 - i / m; top.push([lerp(z0, z1, u), Math.max(4, lerp(hl, hr, u) - (i % 2) * h * 0.12 * H(seed, k, 30 + i))]); }
     } else top.push([z1, h], [z0, h]);
-    return { k, side, z0, z1, h, broken, top, depth: 16 + 14 * H(seed, k, 23), wall: (side < 0 ? PAL.wallL : PAL.wallR)[k & 3], lit: PAL.wallLit[k & 3],
+    return { k, side, z0, z1, h, broken, top, depth: side < 0 ? 10 + 4 * H(seed, k, 23) : 16 + 14 * H(seed, k, 23), wall: (side < 0 ? PAL.wallL : PAL.wallR)[k & 3], lit: PAL.wallLit[k & 3],
       awning: H(seed, k, 25) < 0.45, awnCol: ['#6A2A3A', '#2A5050', '#6A5A2A', '#3A3A6A'][k & 3], sign: ['#2E5A5E', '#6A3A2A', '#4A3A6A', '#5A5A3A'][(k + 1) & 3] };
   };
   L.push(mk(0, -1, 3.8, 19, 27, true));
   let k = 1;
   for (const [za, zb] of [[44, 118], [131, ZFAR]]) {
     let z = za;
-    while (z < zb - 5) { const len = Math.min(zb - z, 14 + 22 * H(seed, k, 11)); L.push(mk(k, -1, z, z + len, 15 + 45 * H(seed, k, 12) ** 1.2, H(seed, k, 13) < 0.35)); z += len; k++; }
+    while (z < zb - 5) { const len = Math.min(zb - z, 14 + 22 * H(seed, k, 11)); const low = z < 50; L.push(mk(k, -1, z, z + len, low ? 7 + 2 * H(seed, k, 12) : 15 + 45 * H(seed, k, 12) ** 1.2, !low && H(seed, k, 13) < 0.35)); z += len; k++; }
   }
   k = 100;
   for (const [za, zb] of [[3.2, 66], [80, ZFAR]]) {
@@ -615,7 +615,7 @@ function drawFacade(c, C, B, b) {
   const litY = (z) => { if (s < 0 || !B.spans) return 1e9; for (const [za, zb, sh] of B.spans) if (z >= za && z <= zb) return sh; return 1e9; };
   // floors
   const pw0 = (C.f * 1.6) / Math.max(1, zm - C.Z0);
-  if (pw0 > 1.2) {
+  if (pw0 > 2) {
     const dark = [], sun = [], lit = [], broken = [];
     for (let fl = 0; fl < 24; fl++) {
       const ya = 4.4 + fl * 3.4, yb = ya + 1.7;
@@ -626,7 +626,7 @@ function drawFacade(c, C, B, b) {
         if (za < z0 || yb > topAt(B, (za + zb) / 2) - 0.5) continue;
         const p1 = P3(C, X, ya, za), p3 = P3(C, X, yb, zb);
         if (!inB(b, Math.min(p1[0], p3[0]), Math.min(p1[1], p3[1]), Math.max(p1[0], p3[0]), Math.max(p1[1], p3[1]))) continue;
-        if (Math.abs(p3[0] - p1[0]) < 0.8) continue;
+        if (Math.abs(p3[0] - p1[0]) < 2.2) continue;
         const hv = H(B.k * 131 + fl, col, 7);
         const q = [p1, P3(C, X, ya, zb), p3, P3(C, X, yb, za)];
         if (hv < 0.07) broken.push(q);
@@ -697,10 +697,12 @@ function drawBox(c, C, faces, base, { glass = false } = {}) {
 }
 
 function drawStreet(c, C, W, b, { crater = null, piles = [] } = {}) {
-  const g = c.createLinearGradient(0, C.hy, 0, C.hy + 620);
-  g.addColorStop(0, '#7E5672'); g.addColorStop(0.05, '#4E3C5E'); g.addColorStop(0.3, '#372E4C'); g.addColorStop(1, '#2A2340');
-  c.fillStyle = g;
-  if (b.y1 > C.hy) c.fillRect(b.x0, C.hy, b.x1 - b.x0, b.y1 - C.hy);
+  if (b.y1 > C.hy) {
+    const g = c.createLinearGradient(0, C.hy, 0, C.hy + 200);
+    g.addColorStop(0, '#7E5672'); g.addColorStop(0.15, '#4E3C5E'); g.addColorStop(1, '#30294A');
+    c.fillStyle = g; c.fillRect(b.x0, C.hy, b.x1 - b.x0, Math.min(200, b.y1 - C.hy));
+    c.fillStyle = '#30294A'; if (b.y1 > C.hy + 200) c.fillRect(b.x0, C.hy + 199, b.x1 - b.x0, b.y1 - C.hy - 199);
+  }
   const zn = C.Z0 + ZN;
   for (const s of [-1, 1]) {
     c.fillStyle = PAL.sidewalk; c.beginPath(); quad3(c, C, [s * XC, 0.15, zn], [s * XF, 0.15, zn], [s * XF, 0.15, ZFAR], [s * XC, 0.15, ZFAR]); c.fill();
@@ -807,12 +809,21 @@ function drawCrater(c, C, K) {
   c.fillStyle = '#211A2C'; c.beginPath(); poly3(c, C, ring(1, 0, 0.08)); c.fill();
   c.fillStyle = '#3A2C40'; c.beginPath(); poly3(c, C, ring(0.78, -0.7, 0.06).map(([x, y, z]) => [x, y, z + K.r * 0.12])); c.fill();
   c.fillStyle = '#150F1E'; c.beginPath(); poly3(c, C, ring(0.42, -1.4, 0.05)); c.fill();
-  for (let i = 0; i < 16; i++) {
-    const a = ((i + 0.5 * S(K.seed, i, 20)) / 16) * TAU, a1 = a + 0.3, ri = K.r * 0.98, ro = K.r * (1.25 + 0.2 * H(K.seed, i, 21)), lift = 0.35 + 0.45 * H(K.seed, i, 22);
-    const q = [[K.X + Math.cos(a) * ri, lift, K.Z + Math.sin(a) * ri], [K.X + Math.cos(a1) * ri, lift * 0.8, K.Z + Math.sin(a1) * ri], [K.X + Math.cos(a1) * ro, 0, K.Z + Math.sin(a1) * ro], [K.X + Math.cos(a) * ro, 0, K.Z + Math.sin(a) * ro]];
-    c.fillStyle = Math.sin(a) < 0 ? '#4A3E5E' : '#3A3050'; c.beginPath(); poly3(c, C, q); c.fill();
-    c.fillStyle = '#1A1426'; c.beginPath(); poly3(c, C, [q[0], q[1], [q[1][0], 0, q[1][2]], [q[0][0], 0, q[0][2]]]); c.fill();
-    c.strokeStyle = 'rgba(255,170,120,0.55)'; c.lineWidth = 1.5; c.beginPath(); const p0 = P3(C, ...q[0]), p1 = P3(C, ...q[1]); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
+  const slabs = [];
+  for (let i = 0; i < 13; i++) {
+    if (H(K.seed, i, 19) < 0.18) continue;
+    const a = ((i + 0.6 * S(K.seed, i, 20)) / 13) * TAU, a1 = a + 0.22 + 0.22 * H(K.seed, i, 23), sk = S(K.seed, i, 25) * 0.14;
+    const ri = K.r * (0.9 + 0.1 * H(K.seed, i, 24)), ro = K.r * (1.1 + 0.25 * H(K.seed, i, 21)), lift = 0.2 + 0.65 * H(K.seed, i, 22);
+    const q = [[K.X + Math.cos(a) * ri, lift, K.Z + Math.sin(a) * ri], [K.X + Math.cos(a1) * ri, lift * (0.5 + 0.5 * H(K.seed, i, 26)), K.Z + Math.sin(a1) * ri],
+      [K.X + Math.cos(a1 + sk) * ro, 0, K.Z + Math.sin(a1 + sk) * ro], [K.X + Math.cos(a + sk) * ro, 0, K.Z + Math.sin(a + sk) * ro]];
+    slabs.push({ q, far: Math.sin(a + 0.15) > 0, Z: K.Z + Math.sin(a) * K.r, lit: Math.cos(a) < -0.2 });
+  }
+  slabs.sort((p, q) => q.Z - p.Z);
+  for (const L of slabs) {
+    const q = L.q;
+    if (L.far) { c.fillStyle = '#17111F'; c.beginPath(); poly3(c, C, [q[0], q[1], [q[1][0], -0.4, q[1][2]], [q[0][0], -0.4, q[0][2]]]); c.fill(); }
+    c.fillStyle = L.lit ? '#6A5068' : L.far ? '#4E4262' : '#3A3050'; c.beginPath(); poly3(c, C, q); c.fill();
+    c.strokeStyle = 'rgba(255,170,120,0.6)'; c.lineWidth = 2; c.beginPath(); const p0 = P3(C, ...q[0]), p1 = P3(C, ...q[1]); c.moveTo(p0[0], p0[1]); c.lineTo(p1[0], p1[1]); c.stroke();
   }
   for (let i = 0; i < 26; i++) {
     const a = H(K.seed, i, 30) * TAU, d = K.r * (0.3 + 1.5 * H(K.seed, i, 31)), X = K.X + Math.cos(a) * d, Z = K.Z + Math.sin(a) * d;
@@ -837,8 +848,8 @@ const camKey = (cam) => `${cam.x},${cam.y},${cam.zoom},${cam.rot}`;
 function farLayers(c, cam, seed, { horizon, sun, sunR = 48, clouds = [], far, mid = null, p = [0.02, 0.05, 0.12] }) {
   layer(c, cam, p[0], (b) => {
     skyFill(c, b, horizon);
-    sunDisc(c, sun[0], sun[1], sunR);
     for (const [x, y, w, h, kind, k] of clouds) (kind === 's' ? stratus : (cc, ...a) => cloudBank(cc, ...a, { sunX: sun[0] }))(c, x, y, w, h, seed * 7 + k);
+    sunDisc(c, sun[0], sun[1], sunR);
   });
   if (far) layer(c, cam, p[1], (b) => skyline(c, b, far));
   if (mid) layer(c, cam, p[2], (b) => skyline(c, b, mid));
@@ -905,27 +916,32 @@ function streetView(ctx, name, o, kind) {
 }
 function smokeStreetFill(ctx, cam, t, seed, C) {
   layer(ctx, cam, 1, (b) => {
-    ctx.fillStyle = 'rgba(22,16,30,0.42)';
+    ctx.fillStyle = 'rgba(20,14,28,0.45)';
     ctx.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
-    const top = C.hy - 170;
-    const g = ctx.createLinearGradient(0, top, 0, 1080);
-    g.addColorStop(0, '#2C2532'); g.addColorStop(1, '#17131C');
-    ctx.fillStyle = g;
-    ctx.fillRect(b.x0, top + 40, b.x1 - b.x0, b.y1 - top);
-    const n = 46, P = [];
-    for (let i = 0; i < n; i++) {
-      const ph = fract(H(seed, i, 1) + t * 0.012 * (0.6 + 0.8 * H(seed, i, 2)));
-      const x = b.x0 - 300 + ph * (b.x1 - b.x0 + 600), row = H(seed, i, 3);
-      const y = top + 40 + row * 520 + Math.sin(t * 0.4 + i) * 12;
-      P.push([x, y, 120 + 200 * H(seed, i, 4) + row * 60, i]);
+    const top = C.hy - 150, span = b.x1 - b.x0 + 900, P = [];
+    for (let row = 0; row < 4; row++) {
+      const n = 7 + row * 2;
+      for (let i = 0; i < n; i++) {
+        const dir = row % 2 ? 1 : -1, ph = fract(H(seed, i, row + 1) * 0.35 + i / n + dir * t * 0.008 * (0.8 + 0.4 * H(seed, i, row + 9)));
+        const r = (170 + 130 * H(seed, i, row + 20)) * (1 + row * 0.3);
+        P.push([b.x0 - 450 + ph * span, top + row * 170 + r * 0.55 + Math.sin(t * 0.4 + i + row) * 10, r, row, i]);
+      }
     }
-    P.sort((p, q) => p[1] - q[1]);
-    for (const [x, y, r, i] of P) {
-      const la = -2.3 + 0.4 * Math.sin(t * 0.5 + i), lit = clamp(1 - (y - top) / 300);
-      ctx.fillStyle = '#17131C'; ctx.beginPath(); ctx.arc(x + r * 0.08, y + r * 0.1, r, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#2C2532'; ctx.beginPath(); ctx.arc(x, y, r * 0.92, 0, TAU); ctx.fill();
-      ctx.fillStyle = '#3B3242'; ctx.beginPath(); ctx.arc(x + Math.cos(la) * r * 0.22, y + Math.sin(la) * r * 0.22, r * 0.62, 0, TAU); ctx.fill();
-      if (lit > 0.1) { ctx.fillStyle = '#5E4652'; ctx.beginPath(); ctx.arc(x + Math.cos(la) * r * 0.42, y + Math.sin(la) * r * 0.42, r * 0.34 * lit, 0, TAU); ctx.fill(); }
+    ctx.fillStyle = '#211C27'; ctx.fillRect(b.x0, top + 200, b.x1 - b.x0, Math.max(0, b.y1 - top - 200));
+    const shell = (col, k, ox, oy, rows) => {
+      ctx.fillStyle = col; ctx.beginPath();
+      for (const [x, y, r, row] of P) if (row <= rows) { const rr = r * k; ctx.moveTo(x + ox * r + rr, y + oy * r); ctx.arc(x + ox * r, y + oy * r, rr, 0, TAU); }
+      ctx.fill();
+    };
+    shell('#141117', 1, 0.06, 0.1, 9);
+    shell('#29232E', 0.92, -0.03, -0.05, 9);
+    shell('#3A3241', 0.6, -0.2, -0.24, 1);
+    shell('#5E4652', 0.3, -0.36, -0.42, 0);
+    ctx.strokeStyle = '#141117'; ctx.lineCap = 'round';
+    for (const [x, y, r, row, i] of P) {
+      if (row > 2 || H(seed, i, row + 40) < 0.4) continue;
+      ctx.lineWidth = 3 + row;
+      ctx.beginPath(); ctx.arc(x - r * 0.05, y - r * 0.08, r * 0.82, 0.15 + 0.3 * H(seed, i, row + 41), 1.4 + 0.5 * H(seed, i, row + 42)); ctx.stroke();
     }
   });
 }
@@ -1091,7 +1107,7 @@ function viewRooftops(ctx, name, o) {
   const { cam, t, seed } = o;
   const sun = [420, 560];
   cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
-    farLayers(c, cam, seed, { horizon: 700, sun, sunR: 52, clouds: [[420, 360, 900, 60, 's', 1], [1450, 250, 800, 120, 'c', 2], [900, 470, 700, 34, 's', 3], [250, 150, 600, 90, 'c', 4]],
+    farLayers(c, cam, seed, { horizon: 700, sun, sunR: 52, clouds: [[620, 300, 900, 50, 's', 1], [1450, 250, 800, 120, 'c', 2], [1200, 480, 600, 30, 's', 3], [250, 150, 600, 90, 'c', 4]],
       far: FAR(seed, 760, [90, 330], { sunClear: [sun[0], sun[1], 80] }), mid: MID(seed, 900, [150, 520], { sunClear: [sun[0], sun[1], 70], slot: 230 }), p: [0.02, 0.06, 0.18] });
   });
   smokes(ctx, cam, t, seed, 0.1, [[900, 760, 700, 70, 1], [1700, 780, 640, 60, 2], [-200, 760, 600, 60, 3]]);
@@ -1133,12 +1149,12 @@ function viewRooftops(ctx, name, o) {
 // --- sky_between: between skyscrapers, looking across
 function viewSkyBetween(ctx, name, o) {
   const { cam, t, seed } = o;
-  const sun = [560, 620];
+  const sun = [640, 640];
   cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
     farLayers(c, cam, seed, { horizon: 760, sun, sunR: 46, clouds: [[700, 400, 900, 50, 's', 1], [1500, 300, 1000, 130, 'c', 2], [200, 200, 700, 100, 'c', 3], [1100, 560, 600, 30, 's', 4]],
       far: FAR(seed, 900, [150, 380], { sunClear: [sun[0], sun[1], 80] }), p: [0.02, 0.06] });
   });
-  smokes(ctx, cam, t, seed, 0.09, [[1250, 900, 800, 66, 1], [300, 900, 700, 60, 2], [2100, 900, 760, 66, 3]]);
+  smokes(ctx, cam, t, seed, 0.09, [[1250, 900, 800, 66, 1], [-80, 900, 700, 60, 2], [2100, 900, 760, 66, 3]]);
   const period = 1800;
   cachedRun(ctx, `${name}|B|${seed}|${camKey(cam)}`, (c) => {
     layer(c, cam, 0.3, (b) => skyline(c, b, MID(seed, 1500, [760, 1300], { slot: 300, w: [0.6, 0.9], win: [10, 14, 16, 22], gap: 0.2, sunClear: [sun[0], sun[1], 60] })));
