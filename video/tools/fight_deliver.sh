@@ -49,7 +49,10 @@ PART2=$OUT/$SLUG-part2.mp4
 CAP_MIB=28
 SPLIT_FRAME=2976                     # 99.2 s
 BUDGET_MS=300                        # p95 per 1080p frame, one thread (the scenes' meta.budgetMs)
-HIT_TIMES=(17.6 22.4 32.0 54.8 98.0 118.4 163.2 170.0 178.4 179.2 188.8 198.4)   # seconds; avcheck takes frames
+# The picture's big hits (each lands on its sound cue in fight_plan.py): VS, first impact, BLACKWHIP, ST. LOUIS SMASH,
+# Deku's surge, SMOKESCREEN, STUN GRENADE, the spears, the trap, HOWITZER, DETROIT SMASH, the whiteout, the end card.
+# (32.0, 163.2 and 188.8 are cuts, not hits: avcheck's spike test is for hits.)
+HIT_TIMES=(17.6 22.4 32.2 54.8 91.2 98.0 110.8 118.4 141.8 170.0 178.4 179.2 198.4)   # seconds; avcheck takes frames
 STEPS=(tests plan treatment purity bench render avcheck web parts)
 
 usage() { awk 'NR == 1 { next } /^#/ { sub(/^# ?/, ""); print; next } { exit }' "${BASH_SOURCE[0]}"; }
