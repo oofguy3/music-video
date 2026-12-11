@@ -433,6 +433,8 @@ function s76(g, t, F, P, S) {
 const NY_BASE = pose('faceDown', { rot: 1.57, sL: -0.15, eL: 0.2, sR: 3.0, eR: 0.08, expr: 'out' });
 const NY_TWITCH = pose('faceDown', { rot: 1.57, sL: -0.15, eL: 0.2, sR: 2.94, eR: 0.3, wR: -0.5, head: -0.12, handR: 'claw', expr: 'out' });
 const BK_SWAY = pose('sway', { neck: 0.02, head: -0.05, headTurn: 0.4, lookX: 0.45, lookY: 0.04, lean: 0.1, bend: 0.06, expr: 'smirk' });
+/** A foreground figure in shadow: every colour pulled toward a warm dark. */
+const FG_SHADE = (hex) => K.mixHex(hex, '#24161E', 0.55);
 /** Bakugo's sway (as in S74): a slow rock about the ankles and a drift of the feet. */
 const bkSway = (t) => Math.sin((t - 195.2) * 3.1);
 
@@ -467,10 +469,11 @@ function s77(g, t, F, P, S) {
   if (dd > 0 && dd < 1.2) K.dustCloud(ctx, lip[0] + 8, NYP[1] - 2, 6 + 8 * outCubic(dd / 1.2), { seed: 77, t, grow: 0.4 + dd, alpha: 0.7 * (1 - dd / 1.2), fill: '#D2AE8E', shade: '#8E6E72', puffs: 6, lineW: 0.8 });
   chunks(ctx, NYP[0] - 430, NYP[1] + 10, 5, { n: 4, spread: 9, seed: 13 });
   const NA = naoyaDown(ctx, t, V, { twitch: tw });
-  // Bakugo's boots in the foreground, still swaying
+  // Bakugo's boots in the foreground, still swaying, in his own shadow so Naoya stays the subject
   const sw = bkSway(t);
   shadow(ctx, BKP[0] + 6 * sw, BKP[1] + 2, 70 * sB / 0.37, 12 * sB / 0.37, 0.4);
-  drawFighter(ctx, 'bakugo', { ...BK_SWAY, rot: (BK_SWAY.rot || 0) + 0.045 * sw }, { x: BKP[0] + 6 * sw, y: BKP[1], scale: sB, facing: -1, t, boil: bo, wind: windAt(t, 0.5, 8), ...BAKU_X, expression: 'smirk' });
+  drawFighter(ctx, 'bakugo', { ...BK_SWAY, rot: (BK_SWAY.rot || 0) + 0.045 * sw }, { x: BKP[0] + 6 * sw, y: BKP[1], scale: sB, facing: -1, t, boil: bo, wind: windAt(t, 0.5, 8), ...BAKU_X,
+    expression: 'smirk', colors: FG_SHADE });
   chunks(ctx, BKP[0] - 120, BKP[1] + 18, 8, { n: 3, spread: 8, seed: 15 });
   ctx.restore();
   V.front(ctx);
@@ -578,7 +581,7 @@ function s78(g, t, F, P, S) {
   if (hit && BA) {                                   // his knee hits the dirt
     const dt = t - th;
     const kn = okP(BA.kneeR) ? BA.kneeR : [bx, BKP[1]];
-    if (dt < 1.1) K.dustCloud(ctx, kn[0], BKP[1] - 4, (0.07 + 0.11 * outCubic(dt / 0.6)) * m, { seed: 78, t, grow: 0.3 + dt * 1.6, alpha: 0.85 * (1 - dt / 1.1), fill: '#D2AE8E', shade: '#8E6E72', puffs: 7, lineW: 2 });
+    if (dt < 1.1) K.dustCloud(ctx, kn[0] + 0.05 * m, BKP[1] - 6, (0.14 + 0.2 * outCubic(dt / 0.6)) * m, { seed: 78, t, grow: 0.3 + dt * 1.6, alpha: 0.85 * (1 - dt / 1.1), fill: '#D2AE8E', shade: '#8E6E72', puffs: 8, lineW: 2 });
     K.debris(ctx, { seed: 79, t, t0: th, x: kn[0], y: BKP[1] - 6, n: 7, speed: 1.1 * m, spread: 1.6, angle: -Math.PI / 2, gravity: 5 * m, size: 0.016 * m, colors: ['#7A6670', '#4E4252'], ground: BKP[1] + 4, lineW: 1.2 });
   }
   ctx.restore();
@@ -592,8 +595,8 @@ function s78(g, t, F, P, S) {
 // =============================================================================================== S79
 // The final card. On `impact` two black-and-white impact frames of the pair, then the reveal: both heroes as
 // silhouettes on a rubble ridge against the huge setting sun, Bakugo's arm over Deku's shoulders, Deku's arm round
-// his back. Deku's free fist goes up as the card slams in; Bakugo's free hand follows with a thumbs-up; a slow
-// push and rise, god rays, a lens flare and drifting embers to the engine's fade.
+// his back. Deku's free fist goes up as the card slams in and Bakugo lifts his chin, unbothered; a slow push and
+// rise, god rays, a lens flare and drifting embers to the engine's fade.
 const HZ = 760;                                     // the horizon
 const SUN79 = [960, 690];
 const SUN_R = 150;
@@ -602,8 +605,8 @@ const S79S = 0.45;                                  // their scale
 const DUO = { dk: [960 - (HOLD_GAP * pxm(S79S)) / 2, RIDGE], bk: [960 + (HOLD_GAP * pxm(S79S)) / 2, RIDGE] };
 const DK_FIST = pose('sway', { turn: 0.25, rot: -0.03, lean: 0.0, bend: 0.0, neck: -0.06, head: -0.12, headTurn: 0.3, lookX: 0.3,
   sR: 2.75, eR: 0.3, handR: 'fist', handL: 'open', expr: 'smile' });
-const BK_THUMB = pose('sway', { turn: 0.22, rot: -0.02, lean: 0.1, bend: 0.06, neck: 0.04, head: 0.0, headTurn: 0.25, lookX: 0.3,
-  sR: 2.3, eR: 1.3, handR: 'thumb', handL: 'open', expr: 'smirk' });
+const BK_CHIN = pose('sway', { turn: 0.22, rot: -0.03, lean: 0.06, bend: 0.03, neck: -0.04, head: -0.14, headTurn: 0.25, lookX: 0.3,
+  sR: 0.06, eR: 0.3, handR: 'open', handL: 'open', expr: 'smirk' });
 
 /** The far city against the sun: flat tower silhouettes (tops broken here and there), a gap left around the sun. */
 function skyline79(ctx, { seed, base, h, fill, rimCol = null, lit = 0, gap = 230, slot = 120 }) {
@@ -690,12 +693,12 @@ function ridge79(ctx, ink = '#160C18', rim = '#FFB866') {
   ctx.restore();
 }
 
-/** The pair's poses at t: the hold, Deku's free fist going up from tf, Bakugo's thumb from tb. */
+/** The pair's poses at t: the hold, Deku's free fist going up from tf, Bakugo's chin lifting from tb. */
 function duoPoses(t, tf, tb) {
   const fu = outBack(clamp((t - tf) / 0.2), 1.4);
   const bu = smooth(clamp((t - tb) / 0.3));
   let dp = fu > 0 ? lerpPose(DK_HOLD, DK_FIST, fu) : DK_HOLD;
-  let bp = bu > 0 ? lerpPose(BK_HOLD, BK_THUMB, bu) : BK_HOLD;
+  let bp = bu > 0 ? lerpPose(BK_HOLD, BK_CHIN, bu) : BK_HOLD;
   const sway = 0.012 * Math.sin(t * 1.4);
   dp = { ...dp, rot: dp.rot + sway };
   bp = { ...bp, rot: bp.rot + sway };
@@ -730,7 +733,7 @@ function s79(g, t, F, P, S) {
   const bo = boilOf(t);
   const ti = at(P, 'impact', 0, S.t0);
   const tc = lineAt(P, 'card', S.t0 + 0.2);
-  const D = duoPoses(t, tc, tc + 0.75);
+  const D = duoPoses(t, tc, tc + 0.5);
   const fi = fIn(t, ti);
   const mid = [SW / 2, RIDGE - 300];
 

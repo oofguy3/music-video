@@ -486,13 +486,13 @@ function s18Wide(g, t, P, S, c) {
   // Mikasa's gas jet trail
   gasTrail(ctx, t, c.gas + 0.02, c.gas + 0.4, (tt) => add(mAt(tt), [-sc * 70, sc * 50]), { seed: 7, size: 0.55 });
 
-  const BA = drawFighter(ctx, 'bakugo', bPose(t), {
+  // his palm blast, blooming just under her trailing feet (behind him: he is nearer the camera)
+  const fb = add(mixP(bAt(c.e2), mAt(c.e2), 0.5), [0, 70]);
+  FX.explosion(ctx, fb[0], fb[1], 115, { t, t0: c.e2, size: 'blast', seed: 35 });
+  drawFighter(ctx, 'bakugo', bPose(t), {
     ...bOpts(t), t, boil: bo, wind: [-Math.cos(heading(bAt, t)) * 0.9, -Math.sin(heading(bAt, t)) * 0.9], dirt: 0.25,
     expression: t < c.e2 - 0.15 ? 'grin' : t < c.e3 ? 'shout' : 'angry',
   });
-  // his palm blast, blooming just under her trailing feet
-  const fb = mixP(bAt(c.e2), mAt(c.e2), 0.62);
-  FX.explosion(ctx, fb[0], fb[1], 128, { t, t0: c.e2, size: 'blast', seed: 35 });
 
   const MA = drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: sc, facing: mFacing, t, boil: bo, wind: mWind, dirt: 0.15,
     expression: t < c.e2 ? 'determined' : 'angry' });
@@ -707,12 +707,12 @@ function s19(g, t, F, P, S) {
   V.apply(ctx);
   // the smoke spiral behind his fall
   smokeTrail(ctx, t, th + 0.06, T1, (tt) => bAt(tt), { every: 0.035, seed: 33, r0: 14, r1: 52, life: 0.6, alpha: 0.75 });
-  const BA = drawFighter(ctx, 'bakugo', bP, { ...bOpts(tm), x: bp[0], y: bp[1], t, boil: bo, wind: t < th ? [-0.8, 0.3] : [0.3, -1], dirt: 0.35,
-    expression: tm < w1 - 0.1 ? 'grin' : tm < th ? 'shout' : tm < w2 ? 'hurt' : 'shocked' });
   // the palm blast on the whoosh (just over her as she drops)
   const Jw = joints('bakugo', bPoseOf(w1), bOpts(w1));
-  const blast = add(Jw.wristR, [Math.cos(bAim) * 95, Math.sin(bAim) * 95]);
-  FX.explosion(ctx, blast[0], blast[1], 108, { t, t0: w1 - 0.03, size: 'blast', seed: 41 });
+  const blast = add(Jw.wristR, [Math.cos(bAim) * 175, Math.sin(bAim) * 175]);
+  FX.explosion(ctx, blast[0], blast[1], 100, { t, t0: w1 - 0.03, size: 'blast', seed: 41 });
+  drawFighter(ctx, 'bakugo', bP, { ...bOpts(tm), x: bp[0], y: bp[1], t, boil: bo, wind: t < th ? [-0.8, 0.3] : [0.3, -1], dirt: 0.35,
+    expression: tm < w1 - 0.1 ? 'grin' : tm < th ? 'shout' : tm < w2 ? 'hurt' : 'shocked' });
   const MA = drawFighter(ctx, 'mikasa', mP, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: sc, facing: tm < w2 ? -1 : 1, t, boil: bo,
     wind: tm < th ? [0.6, -0.6] : [-0.5, 0.7], dirt: 0.2, expression: tm < w1 ? 'determined' : tm < th + 0.1 ? 'shout' : 'angry' });
   if (MA && MA.wireR && t < w1 - 0.05) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], hook0[0], hook0[1], { t, t0: T0 - 1, width: 2.4, seed: 43 });
@@ -1502,12 +1502,13 @@ function s26(g, t, F, P, S) {
 }
 
 // ============================================================================================ S27
-// The boulevard, Deku in the middle. On the zip Levi swings in from the left and drops onto a wrecked car's roof
-// (land), Mikasa swings in from the right and lands in a skid (land), and Naoya strolls in toward him from the near
-// right, torn sleeves and all. "Brat's alone now." The camera circles slowly (the actors orbit Deku against the
-// panning city) and pushes in as the riser builds; Full Cowl crackles harder, the letterbox creeps in.
+// The boulevard, laid out the way fsFreeze's S28 picks it up: Deku in front on the left, a wrecked car behind him on
+// the left, Mikasa's spot on the right and Naoya's further back. On the zip Levi swings in from the left and drops onto
+// the car's roof (land: it dents), Mikasa swings in from the right and lands in a skid (land), and Naoya strolls up the
+// street toward Deku, torn sleeves and all. "Brat's alone now." The others orbit slowly round Deku against the panning
+// city while the camera pushes in to S28's opening framing; Full Cowl crackles harder as the riser builds.
 
-const ORBIT = [0, 12];                                         // Deku (X, Z): the centre of the orbit
+const S27 = { deku: [-1.25, 6.75], levi: [-5.7, 12.5], mikasa: [4.4, 10.2], naoya: [3.4, 12.5], nFrom: [5.4, 17.5] };   // = fsFreeze's S28
 
 function s27(g, t, F, P, S) {
   const { ctx } = g;
@@ -1515,116 +1516,95 @@ function s27(g, t, F, P, S) {
   const zp = cue(P, 'zip', 0) ?? T0, l1 = cue(P, 'land', 0) ?? T0 + 0.4, l2 = cue(P, 'land', 1) ?? T0 + 0.8;
   const rs = cue(P, 'riser', 0) ?? T0 + 2.4;
   const say = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 1.6;
+  const u = clamp((t - T0) / (T1 - T0)), ur = smooth((t - rs) / (T1 - rs));
 
-  // the orbit: the actors turn round Deku while the camera pans the city the other way
-  const th = 0.05 + 0.12 * smooth((t - T0) / (rs - T0)) + 0.24 * inCubic(clamp((t - rs) / (T1 - rs)) ** 0.8);
-  const orb = (X, Z) => {
-    const dx = X - ORBIT[0], dz = Z - ORBIT[1], c = Math.cos(th), s = Math.sin(th);
-    return [ORBIT[0] + dx * c - dz * s, ORBIT[1] + dx * s + dz * c];
+  // the orbit: the others turn round Deku, gathering pace with the riser, and arrive where S28 has them
+  const th = 0.2 * (1 - (0.35 * u + 0.65 * u * u));
+  const D = S27.deku;
+  const orb = ([X, Z]) => {
+    const dx = X - D[0], dz = Z - D[1], c = Math.cos(th), s = Math.sin(th);
+    return [D[0] + dx * c - dz * s, D[1] + dx * s + dz * c];
   };
-  const k = smooth((t - T0) / (T1 - T0));
-  const cv = [960 - 520 * (th - 0.05), lerp(640, 655, k), lerp(1.72, 2.2, smooth(k * k)), lerp(0, 0.045, k)];
+  const cv = [lerp(905, 860, u) + 450 * th, lerp(705, 770, smooth(u)), lerp(1.06, 1.3, smooth(u)), lerp(-0.025, 0, smooth(u))];
   const d = sumJ(jolt(t, l1, 6, 0.12, 221), jolt(t, l2, 6, 0.12, 222));
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), d), t, seed: SEED });
   const P3 = (X, Y, Z) => V.project(X, Y, Z);
-  const S3 = (X, Z) => V.scaleAt(V.project(X, 0, Z)[1]);
+  const G3 = (xz) => V.project(xz[0], 0, xz[1]);
+  const scAt = (p) => V.scaleAt(p[1]);
+  const wind = [-0.7, -0.1];
 
-  // the props and actors on the ground plane (orbited)
-  const carXZ = orb(-4.3, 12.8), mikXZ = orb(4.2, 12.4);
-  const nA = [3.6, 8.9], nB = [1.75, 9.8];
-  const walkU = smooth(clamp((t - T0) / (rs + 0.2 - T0)));
-  const nXZ = orb(lerp(nA[0], nB[0], walkU), lerp(nA[1], nB[1], walkU));
-  const dXZ = ORBIT;
-  const carP = P3(carXZ[0], 0, carXZ[1]), carS = S3(carXZ[0], carXZ[1]);
-  const roofY = 1.45;
-
-  // Levi: swinging in, the drop onto the roof, perched
-  const lPath = (tt) => keyed([[zp, -10.5, 7.5, 13.5], [l1 - 0.14, -5.6, 3.0, 12.9], [l1, carXZ[0], roofY + 0.62, carXZ[1]]], tt);
-  const lIn = t >= zp;
-  // Mikasa: swinging in from the right, the skid, up into her stance
-  const mPath = (tt) => keyed([[l2 - 0.42, 10.5, 6.2, 13.4], [l2 - 0.12, 5.6, 1.4, 12.6], [l2, mikXZ[0], 0.62, mikXZ[1]]], tt);
-  const mIn = t >= l2 - 0.42;
+  const lXZ = orb(S27.levi), mXZ = orb(S27.mikasa);
+  const walk = smooth(clamp((t - T0) / (rs + 0.4 - T0)));
+  const nXZ = orb([lerp(S27.nFrom[0], S27.naoya[0], walk), lerp(S27.nFrom[1], S27.naoya[1], walk)]);
+  const lF = G3(lXZ), sL = scAt(lF), carS = sL * 5.2;
+  const roof = [lF[0] + 20 * carS, lF[1] - 100 * carS];        // Levi's perch on the roof, as S28 places him
 
   ctx.save();
   V.apply(ctx);
   // dust stirring along the ground
   for (let i = 0; i < 3; i++) {
     const age = (((t - T0 + i * 0.9) % 2.7) + 2.7) % 2.7;
-    const q = P3(-6 + 6 * i + 1.6 * age, 0, 14 + i);
-    K.dustCloud(ctx, q[0], q[1] - 6, 30 + 30 * age, { seed: 223 + i, t, fill: DUST.fill, shade: DUST.shade, outline: '#4A3B4C', lineW: 1.2, alpha: 0.35 * Math.sin((age / 2.7) * Math.PI), grow: 1, flat: 0.5, puffs: 6 });
+    const q = P3(-5 + 5 * i + 1.6 * age, 0, 10 + 2 * i);
+    K.dustCloud(ctx, q[0], q[1] - 6, 30 + 30 * age, { seed: 223 + i, t, fill: DUST.fill, shade: DUST.shade, outline: '#4A3B4C', lineW: 1.2, alpha: 0.3 * Math.sin((age / 2.7) * Math.PI), grow: 1, flat: 0.5, puffs: 6 });
   }
-  // the car Levi lands on (the roof dents on the landing)
-  const dent = reached(t, l1) ? 0.12 * outCubic((t - l1) / 0.1) : 0;
-  city.car(ctx, carP[0], carP[1], carS * 4.7, { dir: 1, color: '#6E3A44', crush: dent, t, seed: 225 });
+  // the wreck Levi lands on (the roof dents on the landing)
+  const dent = reached(t, l1) ? 0.08 + 0.12 * outCubic((t - l1) / 0.1) : 0.08;
+  city.car(ctx, lF[0], lF[1], carS, { dir: 1, color: '#5E3A4A', crush: dent, seed: 3 });
 
-  // depth order: farthest first
-  const actors = [];
-  actors.push({ z: carXZ[1] + 0.01, draw: () => {
-    if (!lIn) return null;
-    let LA;
+  // Levi: swinging in from the left, the drop onto the roof, perched
+  let LA = null;
+  if (t >= zp) {
     if (!reached(t, l1)) {
-      const l3 = lPath(t), lp = P3(...l3);
-      LA = drawFighter(ctx, 'levi', pose('odmSwing', { rot: 0.2 }), { x: lp[0], y: lp[1], anchor: 'pelvis', scale: S3(l3[0], l3[2]), facing: 1, t, boil: bo, wind: [-0.8, 0.4] });
+      const lp3 = keyed([[zp, -10.5, 7.0, 11.8], [l1 - 0.14, -6.6, 2.9, 12.3], [l1, lXZ[0] + 0.35, 1.9, lXZ[1]]], t);
+      const lp = P3(...lp3);
+      LA = drawFighter(ctx, 'levi', pose('odmSwing', { rot: 0.2 }), { x: lp[0], y: lp[1], anchor: 'pelvis', scale: scAt(G3([lp3[0], lp3[2]])), facing: 1, t, boil: bo, wind: [-0.8, 0.4] });
       const hk = P3(-13.5, 11, 15);
       if (LA && LA.wireR) FX.odmWire(ctx, LA.wireR[0], LA.wireR[1], hk[0], hk[1], { t, t0: zp - 0.2, width: 2, seed: 227 });
     } else {
-      const rp = P3(carXZ[0], roofY * (1 - 0.55 * dent / 0.9), carXZ[1]);
-      const lp = poseAt([[l1, pose('perch', { lean: 0.95 })], [l1 + 0.3, pose('perch', { lookX: 0.6 })], [say - 0.1, pose('perch', { lookX: 0.7, headTurn: 0.75 })]], t);
-      LA = drawFighter(ctx, 'levi', lp, { x: rp[0], y: rp[1], scale: S3(carXZ[0], carXZ[1]), facing: 1, t, boil: bo, wind: [-0.45, -0.15], expression: t < say ? 'neutral' : 'annoyed' });
-      FX.metalSparks(ctx, rp[0], rp[1], { t, t0: l1, dir: -Math.PI / 2, n: 14, seed: 229, spread: 2.6, speed: 300, size: 0.4 });
-      dustBurst(ctx, t, l1, rp[0], rp[1] + 4, 24, { seed: 231, grow: 0.15, life: 0.5, alpha: 0.6, flat: 0.7 });
+      const lp = poseAt([[l1, pose('perch', { lean: 0.95 })], [l1 + 0.3, pose('perch')], [say - 0.1, pose('perch', { lookX: 0.6 })]], t);
+      LA = drawFighter(ctx, 'levi', lp, { x: roof[0], y: roof[1], scale: sL, facing: 1, t, boil: bo, wind, expression: t < say ? 'neutral' : 'annoyed' });
+      FX.metalSparks(ctx, roof[0], roof[1] - 10 * carS, { t, t0: l1, dir: -Math.PI / 2, n: 14, seed: 229, spread: 2.6, speed: 300, size: 0.4 });
+      dustBurst(ctx, t, l1, roof[0], roof[1], 24, { seed: 231, grow: 0.15, life: 0.5, alpha: 0.6, flat: 0.7 });
     }
-    return LA;
-  } });
-  actors.push({ z: mikXZ[1], draw: () => {
-    if (!mIn) return null;
-    let MA;
+  }
+  // Naoya, strolling up the street (farthest back, drawn before Mikasa)
+  const nF = G3(nXZ), sN = scAt(nF);
+  const strolling = walk < 1;
+  const ph = ((t - T0) * 0.85) % 1;
+  const nPose = strolling ? { ...lerpPose(pose('run', { phase: ph }), pose('sleeves', { lookX: -0.3 }), 0.8), lean: 0.04 * Math.sin(ph * TAU) } : pose('sleeves', { lookX: -0.4 });
+  drawFighter(ctx, 'naoya', nPose, { x: nF[0], y: nF[1] - (strolling ? 3 * Math.abs(Math.sin(ph * TAU)) * sN / 0.14 : 0), scale: sN, facing: -1, t, boil: bo, wind, sleeves: 'torn', dirt: 0.15, expression: 'smirk' });
+  // Mikasa: swinging in from the right, the skid, up into her stance
+  if (t >= l2 - 0.42) {
     if (!reached(t, l2)) {
-      const m3 = mPath(t), mp = P3(...m3);
-      MA = drawFighter(ctx, 'mikasa', pose('odmSwing', { rot: -0.1 }), { x: mp[0], y: mp[1], anchor: 'pelvis', scale: S3(m3[0], m3[2]), facing: -1, t, boil: bo, wind: [0.8, 0.4], dirt: 0.45 });
-      const hk = P3(13.5, 10, 16.5);
+      const mp3 = keyed([[l2 - 0.42, 10.5, 6.0, 11.2], [l2 - 0.12, 6.2, 1.5, 10.6], [l2, mXZ[0] + 0.4, 0.9, mXZ[1]]], t);
+      const mp = P3(...mp3);
+      const MA = drawFighter(ctx, 'mikasa', pose('odmSwing', { rot: -0.1 }), { x: mp[0], y: mp[1], anchor: 'pelvis', scale: scAt(G3([mp3[0], mp3[2]])), facing: -1, t, boil: bo, wind: [0.8, 0.4], dirt: 0.45 });
+      const hk = P3(13.5, 10, 14.5);
       if (MA && MA.wireR) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], hk[0], hk[1], { t, t0: l2 - 0.6, width: 2, seed: 233 });
     } else {
-      const skid = 0.35 * outCubic(clamp((t - l2) / 0.25));
-      const mp = P3(mikXZ[0] - skid, 0, mikXZ[1]);
-      const mpz = poseAt([[l2, pose('land')], [l2 + 0.55, pose('bladeStance', { lookX: 0.6 })]], t);
-      MA = drawFighter(ctx, 'mikasa', mpz, { x: mp[0], y: mp[1], scale: S3(mikXZ[0], mikXZ[1]), facing: -1, t, boil: bo, wind: [-0.4, -0.2], dirt: 0.45, expression: 'determined' });
-      dustBurst(ctx, t, l2, mp[0] + 20, mp[1] - 2, 40, { seed: 235, grow: 0.2, life: 0.8, alpha: 0.7, flat: 0.6 });
-      groundRing(ctx, t, l2, mp[0], mp[1], 10, 120, { dur: 0.25, squash: 0.25, width: 8 });
+      const skid = 0.4 * (1 - outCubic(clamp((t - l2) / 0.25)));
+      const mF = G3([mXZ[0] + skid, mXZ[1]]);
+      const mpz = poseAt([[l2, pose('land')], [l2 + 0.55, pose('bladeStance')]], t);
+      drawFighter(ctx, 'mikasa', mpz, { x: mF[0], y: mF[1], scale: scAt(mF), facing: -1, t, boil: bo, wind, dirt: 0.45, expression: 'determined' });
+      dustBurst(ctx, t, l2, mF[0] + 20, mF[1] - 2, 40, { seed: 235, grow: 0.2, life: 0.8, alpha: 0.7, flat: 0.6 });
+      groundRing(ctx, t, l2, mF[0], mF[1], 10, 120, { dur: 0.25, squash: 0.25, width: 8 });
     }
-    return MA;
-  } });
-  actors.push({ z: dXZ[1], draw: () => {
-    const Dp = P3(dXZ[0], 0, dXZ[1]);
-    const lookAt = t < l1 ? 0 : t < l2 ? -0.8 : t < say - 0.1 ? 0.8 : t < rs ? -0.75 : 0.25 * Math.sin((t - rs) * 4);
-    const dp = pose('stance', { turn: 0.35, lookX: lookAt, headTurn: 0.35 + 0.3 * lookAt, lookY: 0.05 });
-    const DA = drawFighter(ctx, 'deku', dp, { x: Dp[0], y: Dp[1], scale: S3(dXZ[0], dXZ[1]), facing: 1, ...DEKU, t, boil: bo, wind: [-0.5, -0.25],
-      dirt: 0.45, sweat: lerp(0.2, 0.8, smooth((t - rs) / (T1 - rs))), glowEyes: 0.5 + 0.4 * smooth((t - rs) / (T1 - rs)), expression: 'determined' });
-    sleeveTear(ctx, DA, 1, 5);
-    cowl(ctx, DA, t, { level: lerp(0.45, 0.68, smooth((t - rs) / (T1 - rs))), seed: 237 });
-    return DA;
-  } });
-  actors.push({ z: nXZ[1], draw: () => {
-    const Np = P3(nXZ[0], 0, nXZ[1]);
-    const walking = t < rs + 0.2;
-    const ph = ((t - T0) * 0.9) % 1;
-    const np = walking ? lerpPose(pose('run', { phase: ph }), pose('sleeves'), 0.72) : pose('sleeves', { lookX: -0.5 });
-    return drawFighter(ctx, 'naoya', np, { x: Np[0], y: Np[1] - (walking ? 4 * Math.abs(Math.sin(ph * TAU)) : 0), scale: S3(nXZ[0], nXZ[1]), facing: -1, t, boil: bo,
-      wind: [-0.4, -0.1], sleeves: 'torn', dirt: 0.15, expression: 'smirk' });
-  } });
-  actors.sort((a, b) => b.z - a.z);
-  const out = {};
-  for (const a of actors) out[a.z] = a.draw();
-  const LA = out[carXZ[1] + 0.01];
+  }
+  // Deku in front: his guard up, eyes flicking from one to the next, Full Cowl crackling harder with the riser
+  const dF = G3(D);
+  const lookAt = t < l1 ? 0.2 : t < l2 ? -0.85 : t < say - 0.1 ? 0.8 : t < rs ? -0.8 : 0.45 + 0.25 * Math.sin((t - rs) * 3.2);
+  const dp = pose('stance', { lookX: lookAt, headTurn: lookAt < 0 ? 0.25 : 0.6, lookY: 0.05 });
+  const DA = drawFighter(ctx, 'deku', dp, { x: dF[0], y: dF[1], scale: scAt(dF), ...DEKU, t, boil: bo, wind, dirt: 0.4,
+    sweat: lerp(0.2, 0.8, ur), glowEyes: 0.3 + 0.5 * ur, expression: 'determined' });
+  sleeveTear(ctx, DA, 1, 5);
+  cowl(ctx, DA, t, { level: lerp(0.45, 0.62, ur), seed: 237 });
   ctx.restore();
   V.front(ctx);
 
-  if (t > rs) {
-    const u = smooth((t - rs) / (T1 - rs));
-    const ds = V.toScreen(...P3(dXZ[0], 0.9, dXZ[1]));
-    K.concentrationLines(ctx, { cx: ds[0], cy: ds[1], n: 100, inner: 380, outer: 2400, color: '#FFFFFF', alpha: 0.16 * u, seed: 239, boil: boilOf(t, 8) });
+  if (t > rs && DA) {
+    const ds = V.toScreen(DA.chest[0], DA.chest[1]);
+    K.concentrationLines(ctx, { cx: ds[0], cy: ds[1], n: 100, inner: 420, outer: 2400, color: '#FFFFFF', alpha: 0.14 * ur, seed: 239, boil: boilOf(t, 8) });
   }
   ash(ctx, t, 42, 0.85);
-  letterbox(ctx, 0.5 * smooth((t - rs) / (T1 - rs)));
   drawLines(g, t, P, S, { levi: LA ? V.toScreen(LA.head[0], LA.head[1]) : null });
 }

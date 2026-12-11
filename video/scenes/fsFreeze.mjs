@@ -932,33 +932,39 @@ function s32(g, t, F, P, S) {
   const bp = out ? bP(Math.max(0, tau)) : P0;
   const fol = out ? smooth((tau - 0.06) / 0.4) : 0;
   const pre = clamp((t - T0) / Math.max(0.1, exT - T0));
-  const cam = camAt(lerp(1250, bp[0] + 120, fol), lerp(745, bp[1] + 60, fol), lerp(1.3, 1.42, fol) + 0.04 * pre);
+  const tight = out ? smooth((tau - 0.35) / 0.6) : 0;
+  const cam = camAt(lerp(1250, bp[0] + lerp(120, 60, tight), fol), lerp(745, bp[1] + lerp(60, 10, tight), fol), lerp(1.3, 1.42, fol) + 0.04 * pre + 0.42 * tight);
   const trem = out ? [0, 0] : shake(t, 2 + 6 * pre * pre, 321);
-  const V = city.view(ctx, 'street_side', { cam: shaken(cam, sumJ(trem, jolt(t, exT, 26, 0.15, 9))), t, seed: 3 });
+  const V = city.view(ctx, 'street_side', { cam: shaken(cam, sumJ(trem, jolt(t, exT, 26, 0.15, 9))), t, seed: SEED });
   const sf = (V.storefronts || []).reduce((b, s) => (!b || Math.abs((s.x0 + s.x1) / 2 - 1270) < Math.abs((b.x0 + b.x1) / 2 - 1270) ? s : b), null) || { x0: 1067, y0: 524, x1: 1474, y1: 770 };
   const sc = 0.32;
 
   ctx.save();
   V.apply(ctx);
-  // the hole Bakugo was kicked through
-  const hx = (sf.x0 + sf.x1) / 2, hy = (sf.y0 + sf.y1) / 2 + 40;
+  // the shop window he was kicked through in S24: the glass smashed in, cracks running out from the hole
+  const hx = (sf.x0 + sf.x1) / 2, hy = (sf.y0 + sf.y1) / 2 + 30;
+  const gw = sf.x1 - sf.x0, gh = sf.y1 - sf.y0;
   ctx.save();
-  ctx.beginPath();
+  ctx.beginPath(); ctx.rect(sf.x0, sf.y0, gw, gh); ctx.clip();
+  ctx.fillStyle = 'rgba(205,228,244,0.3)'; ctx.fillRect(sf.x0, sf.y0, gw, gh);
+  const hole = [];
   for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * TAU, r = (i % 2 ? 0.82 : 1) * (0.9 + 0.2 * H(322, i, 1));
-    const x = hx + Math.cos(a) * (sf.x1 - sf.x0) * 0.42 * r, y = hy + Math.sin(a) * (sf.y1 - sf.y0) * 0.62 * r;
-    i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    const a = (i / 18) * TAU, r = (i % 2 ? 0.72 : 1) * (0.85 + 0.3 * H(322, i, 1));
+    hole.push([hx + Math.cos(a) * gw * 0.3 * r, hy + Math.sin(a) * gh * 0.42 * r]);
   }
-  ctx.closePath();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i += 2) {                         // cracks from the hole's points to the frame
+    const p = hole[i], a = Math.atan2(p[1] - hy, p[0] - hx), L = 220 + 160 * H(323, i, 1);
+    const q = [p[0] + Math.cos(a) * L * 0.5 + SG(323, i, 2) * 20, p[1] + Math.sin(a) * L * 0.5], e = [p[0] + Math.cos(a + 0.12 * SG(323, i, 3)) * L, p[1] + Math.sin(a + 0.12 * SG(323, i, 3)) * L];
+    for (const [w, c] of [[5, INK], [2.2, '#F4FBFF']]) { ctx.lineWidth = w; ctx.strokeStyle = c; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineTo(e[0], e[1]); ctx.stroke(); }
+  }
+  ctx.beginPath(); hole.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
   ctx.fillStyle = '#0A0712'; ctx.fill();
-  ctx.lineWidth = 7; ctx.strokeStyle = '#B07A6E'; ctx.stroke();
-  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.strokeStyle = '#2A2230'; ctx.lineWidth = 4; ctx.lineCap = 'round';
-  for (let i = 0; i < 5; i++) {
-    const x = hx - 120 + 60 * i, y0 = hy - 120 + 30 * H(323, i, 1);
-    ctx.beginPath(); ctx.moveTo(x, y0); ctx.quadraticCurveTo(x + 30 * SG(323, i, 2), y0 + 50, x + 50 * SG(323, i, 3), y0 + 90); ctx.stroke();
-  }
+  ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = '#F4FBFF'; ctx.stroke();
   ctx.restore();
+  ctx.lineWidth = 9; ctx.strokeStyle = '#D9D2DC'; ctx.strokeRect(sf.x0, sf.y0, gw, gh);
+  ctx.lineWidth = 3; ctx.strokeStyle = INK; ctx.strokeRect(sf.x0 - 5, sf.y0 - 5, gw + 10, gh + 10);
   // the glow of his palms building inside the heap
   if (!out) glow(ctx, P0[0], P0[1] - 40, 160 + 120 * pre, '#FF8A2A', 0.25 + 0.55 * pre * pre * (0.7 + 0.3 * Math.sin(t * 50)));
   // the heap: whole and trembling, then blown apart
@@ -987,9 +993,9 @@ function s32(g, t, F, P, S) {
       if (ts > t) break;
       const pk = bP(ts - exT);
       const J = joints('bakugo', fly, { x: pk[0], y: pk[1], anchor: 'pelvis', scale: sc });
-      for (const h of [J.wristR, J.wristL]) if (h) FX.explosion(ctx, h[0] - 40, h[1] + 10, 58, { t, t0: ts, seed: 330 + k, size: 'pop' });
+      for (const h of [J.wristR, J.wristL]) if (h) FX.explosion(ctx, h[0] - 40, h[1] + 10, 58, { t, t0: ts, seed: 330 + k, size: 'pop', ring: k % 3 === 0, embers: false });
     }
-    const BA = drawFighter(ctx, 'bakugo', fly, { x: bp[0], y: bp[1], anchor: 'pelvis', scale: sc, dirt: 0.45, t, boil: bo, wind: [-1.6, 0.1], expression: tau < 0.6 ? 'shout' : 'angry', glowEyes: 0.25 });
+    const BA = drawFighter(ctx, 'bakugo', fly, { x: bp[0], y: bp[1], anchor: 'pelvis', scale: sc, dirt: 0.55, t, boil: bo, wind: [-1.6, 0.1], expression: tau < 0.6 ? 'shout' : 'angry', glowEyes: 0.25 });
     if (BA) for (const h of [BA.handR, BA.handL]) if (finite(h)) glow(ctx, h[0], h[1], 90, '#FFB13B', 0.6 + 0.3 * Math.sin(t * 60));
   }
   ctx.restore();
@@ -1018,7 +1024,7 @@ function s33(g, t, F, P, S) {
   const frozen = reached(t, fzT), broken = reached(t, shT), landed = reached(t, thudT);
   const cam = camAt(lerp(1080, 1110, smooth((t - T0) / 3.2)), 610, 1.12 + 0.05 * bell(t, fzT + 0.03, 0.04, 0.3) + 0.04 * smooth((t - shT) / 1.2));
   const d = sumJ(jolt(t, fzT, 8, 0.1, 11), jolt(t, shT, 20, 0.14, 12), jolt(t, thudT, 16, 0.14, 13));
-  const V = city.view(ctx, 'crater', { cam: shaken(cam, d), t, seed: 1 });
+  const V = city.view(ctx, 'crater', { cam: shaken(cam, d), t, seed: SEED });
   const sD = V.scaleAt(CR.deku[1]), sB = V.scaleAt(CR.baku[1]);
   const nRim = [1505, 770], sN = V.scaleAt(nRim[1]);
   const sA = 0.26;                                           // Bakugo's scale in the air (his depth: over the crater)

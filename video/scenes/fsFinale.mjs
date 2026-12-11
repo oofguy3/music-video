@@ -403,7 +403,7 @@ const SKY66 = {                                               // the three in th
 const CAM67 = { x: 0, y: 120, zoom: 1.6, rot: -0.02 };
 const W67 = (sx, sy) => city.toWorld(CAM67, sx, sy);
 const DK67 = W67(885, 930), BK67 = W67(1035, 930);
-const LV67 = [W67(330, 330), W67(372, 350), W67(440, 392)];   // S66 wide start, S67 start, caught
+const LV67 = [W67(330, 330), W67(372, 350), W67(402, 366)];   // S66 wide start, S67 start, caught
 const MK67 = [W67(1610, 300), W67(1578, 316), W67(1500, 354)];
 const NY67 = [W67(1345, 95), W67(1318, 112), W67(1222, 196)];
 
@@ -494,8 +494,10 @@ function s67(g, t, F, P, S) {
   const { ctx } = g;
   const T0 = S.t0;
   const w1 = at(P, 'whip', 0, T0), w2 = at(P, 'whip', 1, T0 + 0.2), surge = at(P, 'crackle_big', 0, T0 + 0.4);
-  const tA = w1 - 0.1, tB = w2 - 0.1;                      // the lashes leave Deku (they land on the cues)
-  const c1 = w1 + 0.03, c2 = w2 + 0.03;                    // Levi / Mikasa caught
+  // the first lash cuts in already on Levi (the cut is the crack); the second flies 4 frames and lands on whip 2
+  const tA = w1 - 0.22, tB = w2 - 0.13;
+  const ext2 = outCubic((t - tB) / 0.13);
+  const c1 = w1, c2 = w2;                                   // Levi / Mikasa caught
   const bo = boilOf(t);
   const push = smooth((t - (surge + 0.3)) / Math.max(0.1, S.t1 - surge - 0.3));
   const bump = t >= w1 ? 0.045 * Math.exp(-(t - w1) / 0.14) : 0;
@@ -523,8 +525,8 @@ function s67(g, t, F, P, S) {
 
   // the bound two: lunging in, caught, jerked back and wrapped tight, struggling
   const struggle = (k, seed) => [3 * Math.sin(t * 29 + seed) * k, 2 * Math.sin(t * 23 + seed * 2) * k];
-  const lvP = t < c1 ? mixP(LV67[1], LV67[2], ease2((t - T0) / (c1 - T0))) : add(add(LV67[2], [-16 * ks, -10 * ks], smooth((t - c1) / 0.14)), struggle(ks, 1));
-  const mkP = t < c2 ? mixP(MK67[1], MK67[2], ease2((t - T0) / (c2 - T0))) : add(add(MK67[2], [16 * ks, -10 * ks], smooth((t - c2) / 0.14)), struggle(ks, 2));
+  const lvP = t < c1 ? LV67[2] : add(add(LV67[2], [-16 * ks, -10 * ks], smooth((t - c1) / 0.14)), struggle(ks, 1));
+  const mkP = t < c2 ? mixP(MK67[1], MK67[2], ease2((t - T0) / Math.max(0.03, c2 - T0))) : add(add(MK67[2], [16 * ks, -10 * ks], smooth((t - c2) / 0.14)), struggle(ks, 2));
   const lPose = poseAt([[c1, LEVI_DIVE], [c1 + 0.1, LEVI_BOUND, outCubic]], t);
   const mPose = poseAt([[c2, MIKA_DIVE], [c2 + 0.1, MIKA_BOUND, outCubic]], t);
   const lOpt = { x: lvP[0], y: lvP[1], anchor: 'pelvis', scale: s, facing: 1, t, boil: bo, wind: [-0.6, -0.3], ...LEVI, expression: t < c1 ? 'focused' : shock > 0.2 ? 'hurt' : 'annoyed' };
@@ -536,11 +538,11 @@ function s67(g, t, F, P, S) {
   const mPath = arcPts(fL, add(mixP(fL, [mb.cx, mb.cy], 0.5), [0, -170 * ks]), [mb.cx, mb.cy], 10);
   const wOpt = (t0, seed, box) => ({ t, t0, seed, width: 15 * ks, strands: 4, crackle: 0.8 + 0.8 * shock, wrap: { x: box.x, y: box.y, w: box.w, h: box.h, coils: 3 } });
   FX.blackwhip(ctx, lPath, { ...wOpt(tA, 21, lb), part: 'back' });
-  FX.blackwhip(ctx, mPath, { ...wOpt(tB, 23, mb), part: 'back' });
+  FX.blackwhip(ctx, mPath, { ...wOpt(tB, 23, mb), extend: ext2, part: 'back' });
   const LA = drawFighter(ctx, 'levi', lPose, lOpt);
   const MA = drawFighter(ctx, 'mikasa', mPose, mOpt);
   FX.blackwhip(ctx, lPath, { ...wOpt(tA, 21, lb), part: 'front' });
-  FX.blackwhip(ctx, mPath, { ...wOpt(tB, 23, mb), part: 'front' });
+  FX.blackwhip(ctx, mPath, { ...wOpt(tB, 23, mb), extend: ext2, part: 'front' });
   glints(ctx, LA, t, 16, t < c1 ? 0.9 : 0.4);
   glints(ctx, MA, t, 15, t < c2 ? 0.9 : 0.4);
   // the surge: green lightning running down both tendrils into the bound pair
