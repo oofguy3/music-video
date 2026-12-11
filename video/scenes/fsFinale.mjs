@@ -1409,10 +1409,16 @@ function s74(g, t, F, P, S) {
 
   ctx.save();
   V.apply(ctx);
-  dustRoll(ctx, t, 260, { seed: 31, alpha: 0.4, n: 6, y: 830 });
+  const clear = smooth((t - (thud - 0.5)) / 0.5);           // the drifting dust thins for the last image
+  dustRoll(ctx, t, 260, { seed: 31, alpha: 0.4 - 0.32 * clear, n: 6, y: 830 });
+  // the landing dust: soft, low and outline-free, puffing out along the ground beside his body (drawn behind him)
+  if (fIn(t, thud) >= 0) {
+    const J = joints('naoya', NY_DOWN, { ...nOpt, x: N1[0], y: N1[1] });
+    const xs = [J.head[0], J.ankleR[0], J.ankleL[0], J.pelvis[0]];
+    groundPuff(ctx, t, thud, Math.min(...xs), Math.max(...xs), N1[1], sN, { seed: 17 });
+  }
   let NA = null;
   for (const st of FX.afterimageSteps(t, step, step + 0.85, 4, { ease: (u) => 1 - (1 - u) ** 2, alpha: 0.5 })) NA = dS(st.u, st.ghost, st.alpha);
-  if (fIn(t, thud) >= 0 && NA) dustBurst(ctx, t, thud, NA.head[0] + 60, N0[1] - 4, 110 * sN / 0.36, { seed: 17, grow: 0.3, life: 1.0, flat: 0.6 });
   const BA = drawFighter(ctx, 'bakugo', bPose, { ...bOpt, expression: t >= pop - 0.05 ? 'smirk' : 'hurt' });
   // the pop: one tiny explosion between his fingertips and Naoya's face
   if (NA && BA) {
@@ -1422,7 +1428,7 @@ function s74(g, t, F, P, S) {
     if (fIn(t, pop) >= 0 && fIn(t, pop) < 4) K.twinkle(ctx, pp[0], pp[1], (34 - 6 * fIn(t, pop)) * sB / 0.38, { rot: 0.4, color: '#FFFFFF', glow: '#FFB13B' });
     if (t >= pop && t < pop + 1.2) smokeTrail(ctx, t, pop + 0.15, (tt) => add(NA.head, [12, -30 - 90 * (tt - pop)]), { every: 0.12, seed: 4, r: 14, life: 1.0, fill: '#8A7A80', shade: '#5E5058' });
   }
-  dustRoll(ctx, t, 300, { seed: 32, alpha: 0.35, n: 5, y: 990 });
+  dustRoll(ctx, t, 300, { seed: 32, alpha: 0.3 * (1 - clear), n: 5, y: 1080, r: 120 });   // low in front, clear of his boots
   ctx.restore();
   V.front(ctx);
   sunRays(ctx, 0.3 * smooth((t - pop) / 1.2));
@@ -1430,6 +1436,32 @@ function s74(g, t, F, P, S) {
   vignette(ctx, 0.3 + 0.35 * pulse(t, heartbeats(T0, 4), 0.16) + 0.2 * hold, '#2A1E22');
   wash(ctx, '#1A1418', 0.08 * hold);
   drawLines(g, t, P, S, {});
+}
+
+/**
+ * A body landing in the dust: soft, outline-free, low clouds puffing out sideways along the ground line y from both
+ * ends of the body (x0..x1), mostly beyond them; thin six frames after t0 and nearly gone by twelve.
+ */
+function groundPuff(ctx, t, t0, x0, x1, y, s, { seed = 1 } = {}) {
+  const dt = t - t0;
+  if (dt < 0 || dt > 0.6) return;
+  const a = 0.6 * Math.exp(-dt / 0.12);
+  if (a < 0.01) return;
+  const k = s / 0.33, spread = outCubic(dt / 0.35);
+  ctx.save();
+  for (let i = 0; i < 8; i++) {
+    const side = i % 2 ? 1 : -1, j = i >> 1;
+    const base = side < 0 ? x0 : x1;
+    const x = base + side * k * (10 + 26 * j + (70 + 40 * H(seed, i, 1)) * spread);
+    const rx = k * (38 + 26 * H(seed, i, 2)) * (0.6 + 0.8 * spread), ry = rx * (0.32 + 0.08 * H(seed, i, 3));
+    const cy = y - ry * 0.55 - k * 6 * spread;
+    const gr = ctx.createRadialGradient(x, cy, 0, x, cy, rx);
+    gr.addColorStop(0, FX.rgba('#D8BCA6', a * (0.9 - 0.1 * j)));
+    gr.addColorStop(1, FX.rgba('#D8BCA6', 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath(); ctx.ellipse(x, cy, rx, ry, 0, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
 }
 
 /** Soft shafts of low sunlight fanning down from the upper left through the dust (screen space). */
