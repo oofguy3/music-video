@@ -681,11 +681,11 @@ function s40Punch(g, t, P, S, smokeT) {
   const fh = fIn(t, hitT);
   const hit = fh >= 0;
   const gather = smooth(span(t, rT - 0.3, hitT));
-  const [ccx, ccy, cz] = keyed([[T0, 975, 500, 0.95], [rT - 0.3, 950, 530, 1.04], [hitT, 915, 556, 1.13], [smokeT, 915, 552, 1.1]], t);
+  const [ccx, ccy, cz] = keyed([[T0, 1000, 480, 0.93], [rT - 0.3, 965, 492, 0.98], [hitT, 930, 505, 1.04], [smokeT, 930, 505, 1.02]], t);
   const trem = t > rT && !hit ? shake(t, 4 * gather, 409) : [0, 0];
   const d = sumJ(trem, jolt(t, hitT, 10, 0.18, 410));
   const N = nearCam([ccx, ccy], cz, 0.01, d);
-  const tilt = clamp((ccy - 500) / 56);
+  const tilt = clamp((ccy - 480) / 25);
   backdrop(ctx, t, shaken({ x: -120, y: lerp(-400, -340, tilt), zoom: lerp(1.5, 1.56, tilt), rot: 0.01 }, mixP([0, 0], d, 0.5)));
 
   // Deku: drop and cock the fist, then the punch (one smear frame before the hit)
@@ -698,7 +698,7 @@ function s40Punch(g, t, P, S, smokeT) {
   const pd = restOn('deku', dp, DX40, gy, D40, -1);
   const DO = { x: pd[0], y: pd[1], anchor: 'pelvis', scale: D40, facing: -1, ...DEKU, t, boil: bo, wind: [0.5 + 0.3 * Math.sin(t * 1.7), -0.15 - 0.5 * gather], glowEyes: 0.7 + 0.3 * gather, sweat: 0.3 };
   const bp = lerpPose(B40_P, pose('lookBack', { handR: 'claw', handL: 'claw', expr: 'grin' }), smooth(span(t, T0 + 0.2, T0 + 0.7)) * (1 - smooth(span(t, rT, rT + 0.3))));
-  const pb = restOn('bakugo', bp, 1265, gy - 75, B40, 1);
+  const pb = restOn('bakugo', bp, 1440, gy - 75, B40, 1);
   const BO = { x: pb[0], y: pb[1], anchor: 'pelvis', scale: B40, facing: 1, ...BAKU, t, boil: bo, wind: [0.5, -0.15], glowEyes: 0.3, sweat: 0.3 };
   const JH = joints('deku', D40_HIT, { ...DO, ...restOnXY('deku', D40_HIT, DX40, gy, D40, -1) });
   const fist = [JH.wristR[0] - 40, gy - 8];
@@ -753,10 +753,10 @@ function s40Punch(g, t, P, S, smokeT) {
   }
   if (hit) {
     groundRing(ctx, t, hitT, fist[0], gy, 40, 900, { dur: 0.32, squash: 0.2, width: 20, color: GREEN_HI });
-    dustBurst(ctx, t, hitT, fist[0], gy - 30, 220, { seed: 419, life: 0.9, alpha: 0.9, grow: 0.25 });
+    dustBurst(ctx, t, hitT, fist[0], gy - 30, 170, { seed: 419, life: 0.7, alpha: 0.55, grow: 0.25 });
     K.debris(ctx, { seed: 420, t, t0: hitT, x: fist[0], y: gy - 10, n: 14, speed: 1100, spread: 2.2, angle: -Math.PI / 2, gravity: 2600, size: 16, colors: ROCK, ground: gy + 20 });
     // smoke pouring out of the cracks
-    FX.smokescreen(ctx, { t, t0: hitT + 0.06, cx: fist[0], cy: gy - 120, w: 1500, h: 520, seed: 421, density: 0.8, src: [fist[0], gy] });
+    FX.smokescreen(ctx, { t, t0: hitT + 0.03, cx: fist[0] + 120, cy: gy - 140, w: 1700, h: 560, seed: 421, density: 0.85, src: [fist[0], gy] });
   }
   ctx.restore();
 
@@ -771,7 +771,7 @@ function s40Punch(g, t, P, S, smokeT) {
     drawFighter(ctx, 'deku', D40_HIT, { ...DO, ...restOnXY('deku', D40_HIT, DX40, gy, D40, -1), silhouette: ink });
   });
   if (hit && fh >= 2) FX.impactFlash(ctx, { t, t0: hitT + 2 / FPS, color: '#B8FFD0', dur: 0.15, alpha: 0.3 });
-  drawLines(g, t, P, S, {}, { attackAt: { deku: [960, 200] } });
+  drawLines(g, t, P, S, {}, { attackAt: { deku: [900, 170] } });
 }
 
 /** {x, y} of the pelvis that rests a pose on the ground (for joints / silhouettes of a pose other than the drawn one). */
@@ -837,5 +837,5 @@ function s40Wide(g, t, P, S, smokeT) {
     }
   }
   ash(ctx, t, 430, 0.7 * (1 - cover * 0.6), 36, 40);
-  drawLines(g, t, P, S, {}, { attackAt: { deku: [960, 200] } });
+  drawLines(g, t, P, S, {}, { attackAt: { deku: [900, 170] } });
 }

@@ -962,7 +962,7 @@ function s15(g, t, F, P, S) {
 
   ctx.save();
   V.apply(ctx);
-  const LA = drawFighter(ctx, 'levi', lPose, { x: xL, y: gy, scale: sc, facing: -1, t, boil: bo, wind: [0.6, -0.2], expression: t < lastT ? 'focused' : 'neutral' });
+  const LA = drawFighter(ctx, 'levi', lPose, { x: xL, y: gy, ...S15_LEVI, t, boil: bo, expression: t < lastT ? 'focused' : 'neutral' });
   let C = null;
   if (live && LA) {
     const bl = LA['blade' + live.blade];
@@ -1013,7 +1013,7 @@ function s15(g, t, F, P, S) {
   const cS = V.toScreen(hits[5].at[0], hits[5].at[1]);
   impactBW(ctx, t, lastT, { at: cS, seed: 41, frames: 2, neg: [false, true], inner: 160 }, (ink) => {
     V.apply(ctx);
-    drawFighter(ctx, 'levi', lPose, { x: xL, y: gy, scale: sc, facing: -1, t, silhouette: ink });
+    drawFighter(ctx, 'levi', lPose, { x: xL, y: gy, ...S15_LEVI, t, silhouette: ink });
     drawFighter(ctx, 'deku', dp, { ...o, ...HERO, t, silhouette: ink, cape: 'torn' });
   });
   drawLines(g, t, P, S, { deku: DA ? V.toScreen(DA.head[0], DA.head[1]) : null, levi: LA ? V.toScreen(LA.head[0], LA.head[1]) : null });
