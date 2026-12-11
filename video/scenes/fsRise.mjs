@@ -19,7 +19,7 @@
 import { drawFighter, pose, lerpPose, joints } from './lib/anime/fighters.mjs';
 import * as FX from './lib/anime/fx.mjs';
 import * as city from './lib/anime/city.mjs';
-import { SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, boilOf, reached, cue, shake, wash, drawLines } from './lib/anime/shotkit.mjs';
+import { SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, boilOf, reached, cue, shake, drawLines } from './lib/anime/shotkit.mjs';
 import * as K from './lib/amkit.mjs';
 
 export const meta = { type: 'fight', budgetMs: 300 };
@@ -290,6 +290,44 @@ function liftDebris(ctx, t, t0, { seed = 1, n = 16, x0 = 600, x1 = 1300, gy = 10
     const col = ROCK[i % 3];
     K.rock(ctx, x, y, r, { seed: seed * 53 + i, rot: H(seed, i, 7) * TAU + age * (1.5 + 2 * H(seed, i, 8)), fill: col, shade: K.shadeHex(col, 0.6), light: [-1, -0.6], lineW: Math.max(1.5, r * 0.12), alpha: a });
   }
+}
+
+/**
+ * A wall of rolling smoke (screen space), lit faintly from above: rows of big puffs drifting against each other, each
+ * with a dark underside, a lit upper rim and ink arcs (the look of S41's smoke street). rise 0..1 rolls it up from
+ * below the frame until it covers everything.
+ */
+function smokeWall(ctx, t, { seed = 1, rise = 1 } = {}) {
+  if (rise <= 0.001) return;
+  const oy = (1 - clamp(rise)) * 1750;
+  ctx.save();
+  ctx.fillStyle = '#29232E';
+  ctx.fillRect(-20, oy + 180, SW + 40, SH + 140);
+  ctx.lineCap = 'round';
+  for (let row = 0; row < 4; row++) {
+    const n = 6 + row, P = [];
+    for (let i = 0; i < n; i++) {
+      const dir = row % 2 ? 1 : -1, r = (230 + 120 * H(seed, i, row + 20)) * (1 - row * 0.07), w = SW + 2 * r;
+      const ph = ((((i + 0.3 * H(seed, i, row + 1)) / n + dir * t * 0.035) % 1) + 1) % 1;
+      P.push([-r + ph * w, oy - 150 + row * 330 + 45 * SG(seed, i, row + 5) + 22 * Math.sin(t * 0.7 + i * 1.7 + row), r, i]);
+    }
+    const shell = (col, k, ox, oy) => {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      for (const [x, y, r] of P) { const cx = x + ox * r, cy = y + oy * r; ctx.moveTo(cx + r * k, cy); ctx.arc(cx, cy, r * k, 0, TAU); }
+      ctx.fill();
+    };
+    shell('#141117', 1, 0.07, 0.1);
+    shell(row === 0 ? '#5E4652' : '#3A3241', 0.97, -0.08, -0.12);
+    shell(row % 2 ? '#29232E' : '#2C2632', 0.93, 0, 0);
+    ctx.strokeStyle = '#141117';
+    for (const [x, y, r, i] of P) {
+      if (H(seed, i, row + 40) < 0.35) continue;
+      ctx.lineWidth = 4 + row;
+      ctx.beginPath(); ctx.arc(x - r * 0.04, y - r * 0.06, r * 0.84, 0.2 + 0.3 * H(seed, i, row + 41), 1.4 + 0.5 * H(seed, i, row + 42)); ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 /** Bakugo's crackling palm: an orange glow and sparkles of size k (0..1+), boiling. */
@@ -820,22 +858,9 @@ function s40Wide(g, t, P, S, smokeT) {
   FX.smokescreen(ctx, { t: tt, t0: smokeT, cx: src[0] + 40, cy: 620, w: 2300, h: 1000, seed: 427, density: 1, src });
   ctx.restore();
   V.front(ctx);
-  // the smoke rolling over the camera: a solid bank rising from below, then the frame is all smoke
-  const cover = smooth(span(t, smokeT + 0.4, T1 - 0.1));
-  if (cover > 0) {
-    const tS2 = smokeT + 0.36, tt2 = tS2 + (t - tS2) * 1.7;
-    ctx.save();
-    ctx.globalAlpha = clamp(cover * 1.2);
-    FX.smokescreen(ctx, { t: tt2, t0: tS2, cx: 960, cy: lerp(900, 540, cover), w: 2500, h: lerp(900, 1700, cover), seed: 428, density: 1, src: [960, 1250] });
-    ctx.restore();
-    wash(ctx, '#29242D', smooth(span(t, smokeT + 0.55, T1 - 0.1)) * 0.92);
-    if (cover > 0.6) {                                          // the rolling puffs of the full smoke, lit faintly from above
-      ctx.save();
-      ctx.globalAlpha = smooth((cover - 0.6) / 0.4);
-      FX.smokescreen(ctx, { t: t + 4, t0: smokeT - 2, cx: 960, cy: 540, w: 2300, h: 1500, seed: 429, density: 0.9 });
-      ctx.restore();
-    }
-  }
+  // the smoke rolling over the camera: a wall of it rising from below until the frame is all smoke
+  const cover = smooth(span(t, smokeT + 0.36, T1 - 0.1));
+  smokeWall(ctx, t, { seed: 429, rise: cover });
   ash(ctx, t, 430, 0.7 * (1 - cover * 0.6), 36, 40);
   drawLines(g, t, P, S, {}, { attackAt: { deku: [900, 170] } });
 }
