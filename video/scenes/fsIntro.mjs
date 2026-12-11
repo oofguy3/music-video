@@ -79,16 +79,16 @@ function s01(g, t, F, P, S) {
 const CAM02 = { x: -40, y: 120, zoom: 2.1 };
 const DK02 = city.toWorld(CAM02, 880, 935, 1);      // Deku's landing point (fighter plane)
 const BK02 = city.toWorld(CAM02, 470, 880, 1);      // Bakugo's touchdown point
-const BLAST02 = city.toWorld(CAM02, 300, 400, 1);   // where Bakugo's feet are when he blasts
+const BLAST02 = city.toWorld(CAM02, 340, 700, 1);   // where Bakugo's feet are when he blasts
 const SKID = 70;                                    // skid length (fighter-plane px)
 
 const P_DROP = pose('air', { air: 0, lift: 0, sR: 2.7, eR: 0.5, sL: 2.4, eL: 0.6, handR: 'fist', handL: 'open', hR: 0.9, kR: 1.7, hL: 0.4, kL: 1.3, windY: -1.4, expr: 'determined' });
-const P_BAKU_DIVE = pose('air', { air: 0, lift: 0, turn: 0.55, lean: 0.25, head: 0.1, sR: 3.5, eR: 0.35, wR: 1.2, handR: 'palm', sL: 3.3, eL: 0.45, wL: 1.2, handL: 'palm',
+const P_BAKU_DIVE = pose('air', { air: 0, lift: 0, turn: 0.55, lean: 0.25, head: 0.1, sR: 3.95, eR: 0.2, wR: 1.2, handR: 'palm', sL: 3.75, eL: 0.3, wL: 1.2, handL: 'palm',
   hR: 1.1, kR: 1.6, hL: 0.5, kL: 1.2, expr: 'grin' });
 
 function bakuPath(t, tBoom, tTouch) {
   const tIn = tBoom - 0.2;
-  const A = [BLAST02[0] - 90, BLAST02[1] - 250];
+  const A = [BLAST02[0] - 110, BLAST02[1] - 380];
   if (t < tBoom) {
     const u = clamp((t - tIn) / (tBoom - tIn));
     return { x: lerp(A[0], BLAST02[0], u), y: lerp(A[1], BLAST02[1], u * (0.6 + 0.4 * u)), u: 0, air: true };
@@ -154,12 +154,12 @@ function s02(g, t, F, P, S) {
       const ti = tBoom - 0.2 + i * 0.05;
       if (t < ti) continue;
       const q = bakuPath(ti, tBoom, tTouch);
-      FX.explosion(ctx, q.x - 30, q.y - 215, 24, { t, t0: ti, seed: 60 + i, size: 'pop', alpha: 0.85, ring: false, embers: false });
+      FX.explosion(ctx, q.x - 50, q.y - 160, 24, { t, t0: ti, seed: 60 + i, size: 'pop', alpha: 0.85, ring: false, embers: false });
     }
   }
   if (boomed) {
     const jb = joints('bakugo', P_BAKU_DIVE, { x: BLAST02[0], y: BLAST02[1], scale: sB, facing: 1 });
-    const bx = (jb.wristR[0] + jb.wristL[0]) / 2 - 26, by = (jb.wristR[1] + jb.wristL[1]) / 2 - 40;
+    const bx = (jb.wristR[0] + jb.wristL[0]) / 2 - 20, by = (jb.wristR[1] + jb.wristL[1]) / 2 - 12;
     FX.explosion(ctx, bx, by, 86, { t, t0: tBoom, seed: 7, size: 'blast', rise: 0.8, debris: 6 });
   }
 
@@ -244,7 +244,7 @@ function s02(g, t, F, P, S) {
     ctx.restore();
   }
   if (boomed && t < tBoom + 0.45) {
-    const [ex, ey] = V.toScreen(BLAST02[0] - 26, BLAST02[1] - 210);
+    const [ex, ey] = V.toScreen(BLAST02[0] - 50, BLAST02[1] - 170);
     glow(ctx, ex, ey, 900, '#FF8A2A', 0.42 * Math.exp(-(t - tBoom) / 0.16));
   }
   FX.impactFlash(ctx, { t, t0: tLand, dur: 0.15, alpha: 0.7 });
@@ -282,7 +282,7 @@ function s03(g, t, F, P, S) {
   glow(ctx, a.handR[0], a.handR[1] - 60, 330, '#FF9A1F', 0.1 + 0.06 * live + 0.4 * kR);
   for (const [h, sd] of [[a.handL, 41], [a.handR, 42]]) K.sparkles(ctx, { seed: sd, t, cx: h[0], cy: h[1] - 80, spread: 70, n: 6, size: 18, color: '#FFF1B0', glow: '#FF9A1F', rate: 2.4 });
   FX.explosion(ctx, a.handL[0] + 10, a.handL[1] - 95, 96, { t, t0: t1, seed: 11, size: 'pop' });
-  FX.explosion(ctx, a.handR[0] - 20, a.handR[1] - 90, 90, { t, t0: t2, seed: 12, size: 'pop', smoke: false });
+  FX.explosion(ctx, a.handR[0] - 20, a.handR[1] - 90, 90, { t, t0: t2, seed: 12, size: 'pop', smoke: false, alpha: 1 - smooth(seg(t, t2 + 0.12, t2 + 0.3)) });
   FX.embers(ctx, { t, seed: 23, n: 40, wind: 60, rise: 60, ash: 0.4, alpha: 0.8 });
   const mouth = [a.head[0] + 0.28 * a.headR, a.head[1] + 0.55 * a.headR + 30];
   drawLines(g, t, P, S, { bakugo: mouth }, { sayAt: { bakugo: [1390, 230] } });
@@ -657,14 +657,14 @@ function s09(g, t, F, P, S) {
     const u = clamp((t - tBreak) / (tl - tBreak));
     const p0 = [A[0] + (H(40, i, 1) - 0.5) * c.R, A[1] + c.R * 0.4];
     const p1 = [c.G[0] + (H(40, i, 2) - 0.5) * c.R * 3, c.G[1] + (H(40, i, 3) - 0.5) * 10];
-    const r = c.R * (0.08 + 0.07 * H(40, i, 4));
+    const r = c.R * (0.12 + 0.09 * H(40, i, 4));
     if (u < 1) {
       K.rock(ctx, lerp(p0[0], p1[0], 1 - (1 - u) ** 1.2), lerp(p0[1], p1[1], u ** 1.6) - r, r, { seed: 40 + i, rot: u * 4 + i, fill: '#9C8296', shade: '#5A4E68' });
     } else {
       const dt = t - tl;
       const bounce = Math.max(0, Math.sin(Math.min(1, dt / 0.25) * Math.PI)) * r * 2.2 * Math.exp(-dt * 2);
       K.rock(ctx, p1[0] + dt * 14 * (i - 2), p1[1] - r - bounce, r, { seed: 40 + i, rot: 4 + i + dt * 2, fill: '#9C8296', shade: '#5A4E68' });
-      if (dt < 0.5) K.dustCloud(ctx, p1[0], p1[1] - 4, r * 2.2, { seed: 50 + i, t: ts, grow: outCubic(dt / 0.3), alpha: 0.7 * (1 - dt / 0.5), fill: '#9E8597', shade: '#6C5172', puffs: 4 });
+      if (dt < 0.6) K.dustCloud(ctx, p1[0], p1[1] - 4, r * 3, { seed: 50 + i, t: ts, grow: outCubic(dt / 0.25), alpha: 0.85 * (1 - dt / 0.6), fill: '#9E8597', shade: '#6C5172', puffs: 5 });
     }
   }
   // the chunk, trailing dust as it tumbles down

@@ -94,8 +94,11 @@ export function compileParam(spec, feats) {
     const v = snapToFrame(resolveTime(spec, feats), feats.fps);   // a constant time reference
     return () => v;
   }
-  const isKeys = Array.isArray(spec) && spec.length > 0 && Array.isArray(spec[0]) && spec[0].length >= 2 &&
-    (typeof spec[0][0] === 'number' || (typeof spec[0][0] === 'string' && (spec[0][0].startsWith('@') || /^-?\d/.test(spec[0][0]))));
+  // Keyframes are [time, value] or [time, value, ease] entries. Anything else (e.g. a list of dialogue lines
+  // [time, speaker, text, kind]) is a constant.
+  const isKey = (k) => Array.isArray(k) && (k.length === 2 || k.length === 3) &&
+    (typeof k[0] === 'number' || (typeof k[0] === 'string' && (k[0].startsWith('@') || /^-?\d/.test(k[0]))));
+  const isKeys = Array.isArray(spec) && spec.length > 0 && spec.every(isKey);
   if (!isKeys) return () => spec;
   const keys = spec.map(([time, value, ease]) => {
     const e = EASES[ease || 'smooth'];

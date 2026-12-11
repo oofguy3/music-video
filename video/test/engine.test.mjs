@@ -249,3 +249,17 @@ test('vertical canvas: 9:16 frames, captions over post, lettering is determinist
   assert.equal(L.slamIn(0.5, 1).alpha, 0);
   assert.ok(Math.abs(L.slamIn(3, 1).scale - 1) < 1e-6);
 });
+
+test('treatment params: dialogue lists and cue maps are constants, not keyframes', () => {
+  const F = new Features(fixtureMotion());
+  const lines = [[1.2, 'bakugo', "Three of 'em? Easy.", 'say'], [2.5, 'deku', 'SMASH!', 'attack']];
+  const f = compileParam(lines, F);
+  assert.deepEqual(f(0), lines);
+  assert.deepEqual(f(3), lines);
+  const cues = { clang: [1, 2] };
+  assert.deepEqual(compileParam(cues, F)(1.5), cues);
+  assert.deepEqual(compileParam([0.4, 0.8, 1.2], F)(2), [0.4, 0.8, 1.2]);
+  const k = compileParam([[0, 0], [1, 10, 'linear']], F);
+  assert.ok(Math.abs(k(0.5) - 5) < 1);                     // real keyframes still interpolate
+  assert.throws(() => compileParam([[0, 0], [1, 1, 'nope']], F), /unknown ease/);
+});
