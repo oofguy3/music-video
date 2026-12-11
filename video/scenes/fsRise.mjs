@@ -126,6 +126,17 @@ function glow(ctx, x, y, r, color, alpha) {
   ctx.restore();
 }
 
+/** Clip out an oval around a fighter's head (face and hair), so lightning drawn after it routes round the face. */
+function clipOutHead(ctx, A, k = 1.4) {
+  if (!A || !finite(A.head) || !(A.headR > 0)) return;
+  const r = A.headR * k, cx = A.head[0] + A.headR * 0.1 * (A.facing || 1), cy = A.head[1] + A.headR * 0.1;
+  ctx.beginPath();
+  ctx.rect(-6000, -6000, 14000, 14000);
+  ctx.moveTo(cx + r, cy);
+  ctx.ellipse(cx, cy, r, r * 1.12, 0, 0, TAU, true);
+  ctx.clip('evenodd');
+}
+
 /** Full Cowl lightning over a fighter's anchors. */
 function cowl(ctx, A, t, { level = 0.45, seed = 5, alpha = 1, width = 1, face = true } = {}) {
   if (!A) return;
@@ -362,12 +373,7 @@ function s37(g, t, F, P, S) {
   const sp1 = cue(P, 'spark', 0) ?? T0 + 0.4, sp2 = cue(P, 'spark', 1) ?? T0 + 1.2, ex = cue(P, 'explode_s', 0) ?? T0 + 2.4;
   const bo = boilOf(t);
   const gy = 1000;
-  // camera: close and low on him lying in the grit, pulling back and tilting up as he rises
-  const [ccx, ccy, cz] = keyed([[T0, 990, 760, 1.28], [sp1 + 0.25, 975, 700, 1.2], [sp2 + 0.2, 960, 600, 1.1], [ex - 0.1, 950, 522, 1.02], [T1, 946, 505, 1.0]], t);
-  const d = sumJ(jolt(t, sp1, 6, 0.12, 371), jolt(t, sp2, 9, 0.12, 372), jolt(t, ex, 18, 0.16, 373));
-  const N = nearCam([ccx, ccy], cz, 0, d);
-  const tilt = clamp((760 - ccy) / 255);
-  const V = backdrop(ctx, t, shaken({ x: lerp(-110, -150, tilt), y: lerp(-290, -430, tilt), zoom: 1.5, rot: 0 }, mixP([0, 0], d, 0.5)));
+  const lineT = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 0.8;
   // the pose and the pelvis path
   const keys = [[T0, B_DOWN], [sp1 - 0.06, lerpPose(B_DOWN, B_PUSH, 0.4)], [sp1 + 0.14, B_PUSH, outCubic], [sp1 + 0.42, B_UP], [sp2 - 0.14, B_KNEEL],
     [sp2 + 0.12, lerpPose(B_KNEEL, B_UP, 0.25), outCubic], [ex - 0.42, B_RISE], [ex - 0.08, lerpPose(B_RISE, pose('crouch', { expr: 'grin' }), 0.25)],
@@ -380,6 +386,24 @@ function s37(g, t, F, P, S) {
   const expression = t < sp1 ? 'angry' : 'grin';
   const wind = [-0.55 - 0.25 * Math.sin(t * 1.7), -0.1];
   const handsHot = clamp(span(t, sp2 + 0.3, ex - 0.05) ** 1.4);
+  // camera: close and low on him lying in the grit, pulling back and tilting up as he rises; a snap punch-in on his
+  // grin for the line (following his head up as he stands), then a pull back to the full figure for the double blast
+  const [ccx, ccy, cz] = keyed([[T0, 990, 760, 1.28], [sp1 + 0.25, 975, 700, 1.2], [sp2 + 0.2, 960, 600, 1.1], [ex - 0.1, 950, 522, 1.02], [T1, 946, 505, 1.0]], t);
+  const headAt = (tt) => { const q = poseAt(keys, tt), x = keyed([[T0, 740], [sp1 + 0.14, 768], [sp1 + 0.42, 846], [sp2 - 0.14, 878], [ex - 0.42, 902], [T1, 912]], tt)[0];
+    return joints('bakugo', q, { x, y: restOn('bakugo', q, x, gy, B37, 1)[1], anchor: 'pelvis', scale: B37 }).head; };
+  const pk = outCubic(span(t, lineT - 0.04, lineT + 0.1)) * (1 - smooth(span(t, ex - 0.62, ex - 0.14)));
+  let c = [ccx, ccy], z = cz;
+  if (pk > 0) {
+    const now = joints('bakugo', p, { x: pel[0], y: pel[1], anchor: 'pelvis', scale: B37 }).head;
+    const ref = mixP(headAt(sp2 - 0.14), headAt(ex - 0.42), smooth(span(t, sp2 + 0.12, ex - 0.42)));
+    const hd = finite(now) ? mixP(ref, now, 0.65) : ref;    // follow his head up, keeping some of the pop's recoil
+    const tgt = [hd[0] + 100, hd[1] + 75];
+    if (finite(tgt)) { c = mixP(c, tgt, pk); z = lerp(cz, lerp(2.45, 2.6, span(t, lineT, ex - 0.62)), pk); }
+  }
+  const d = sumJ(jolt(t, sp1, 6, 0.12, 371), jolt(t, sp2, 9, 0.12, 372), jolt(t, ex, 18, 0.16, 373));
+  const N = nearCam(c, z, 0, d);
+  const tilt = clamp((760 - ccy) / 255);
+  backdrop(ctx, t, shaken({ x: lerp(-110, -150, tilt), y: lerp(-290, -430, tilt), zoom: 1.5 + 0.55 * pk, rot: 0 }, mixP([0, 0], d, 0.5)));
 
   ctx.save();
   N.apply(ctx);
@@ -417,8 +441,9 @@ function s37(g, t, F, P, S) {
       palmCrackle(ctx, t, aim(A.handL, A.aimL), 0.3 + 0.9 * handsHot, 381);
     }
     const AE = joints('bakugo', B_SPREAD, { x: 912, y: restOn('bakugo', B_SPREAD, 912, gy, B37, 1)[1], anchor: 'pelvis', scale: B37 });
+    const thin = 1 - 0.7 * smooth(span(t, ex + 0.3, ex + 0.75));  // the smoke thins so he stays readable
     for (const [w, sd, dx] of [[AE.wristR, 382, -1], [AE.wristL, 383, 1]]) {
-      FX.explosion(ctx, w[0] + dx * 120, w[1] - 10, 150, { t, t0: ex, seed: sd, size: 'blast', rise: 1.1 });
+      FX.explosion(ctx, w[0] + dx * 120, w[1] - 10, 140, { t, t0: ex, seed: sd, size: 'blast', rise: 1.25, alpha: thin });
     }
     // the fire lights him up
     const fl = Math.exp(-Math.max(0, t - sp1) / 0.25) * (t >= sp1 ? 1 : 0) * 0.4 + Math.exp(-Math.max(0, t - sp2) / 0.3) * (t >= sp2 ? 1 : 0) * 0.55
@@ -489,6 +514,8 @@ function s38(g, t, F, P, S) {
   const [px] = keyed([[T0, 890], [T0 + 0.7, 918], [T1, 924]], t);
   const pel = restOn('deku', p, px, gy, D38, 1);
   const glowE = surged ? clamp(0.65 + (t - big) / 0.08) * (0.92 + 0.08 * Math.sin(t * 29)) : 0.35 * smooth(span(t, cr, big - 0.1));
+  const lineT = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 1.2;
+  const faceClear = t >= lineT - 0.1;                           // while the line is up, the arcs route round his face
   const level = surged ? lerp(0.8, 0.5, smooth(span(t, big, big + 0.8))) : t >= cr ? 0.22 + 0.12 * smooth(span(t, cr, big)) : 0;
   const gust = surged ? Math.exp(-(t - big) / 0.55) : 0;
   const wind = [-0.5 - 2.0 * gust - 0.15 * Math.sin(t * 1.9) - 0.25 * (surged ? 1 : 0), -0.12 - 1.1 * gust];
@@ -507,6 +534,11 @@ function s38(g, t, F, P, S) {
   if (surged) {
     whipCoil(ctx, t, big, [J.elbowL, J.wristL], 'back', { seed: 384, width: 24 });
     whipCoil(ctx, t, big, [J.elbowR, J.wristR], 'back', { seed: 385, width: 26 });
+  }
+  if (surged) {
+    // a green backlight behind the cape, then a lit rim along his whole silhouette (the cape's edge included)
+    glow(ctx, J.shoulderL[0] - 160, J.shoulderL[1] + 150, 380, GREEN, 0.32 + 0.25 * gust);
+    drawFighter(ctx, 'deku', p, { ...o, x: o.x - 7, y: o.y - 4, silhouette: '#A6FFC6' });
   }
   const A = drawFighter(ctx, 'deku', p, o);
   // the cape whipping out behind him on the surge: streaks trailing off its ragged edge
@@ -534,6 +566,8 @@ function s38(g, t, F, P, S) {
         glow(ctx, kn[0], kn[1], 140 * a, GREEN, 0.5 * (1 - dt / 0.2));
       }
     }
+    ctx.save();
+    if (faceClear) clipOutHead(ctx, A);
     if (t >= cr) {
       const flick = surged ? 1 : (fIn(t, cr) < 6 ? 1 : 0.55 + 0.45 * (Math.floor(t * 15) % 3 !== 0));
       cowl(ctx, A, t, { level: level * flick, seed: 388, width: 1.0, face: false });
@@ -555,6 +589,9 @@ function s38(g, t, F, P, S) {
         }
         K.shockRing(ctx, A.chest[0], A.chest[1], 60 + 760 * outCubic(dt / 0.45), { width: 26 * u + 4, color: GREEN_HI, alpha: 0.85 * u, halo: 0.25 });
       }
+    }
+    ctx.restore();
+    if (surged) {
       groundRing(ctx, t, big, pel[0], gy, 60, 760, { dur: 0.4, squash: 0.16, width: 18, color: GREEN_HI });
       dustBurst(ctx, t, big, pel[0] - 300, gy - 20, 170, { seed: 393, life: 1.0, alpha: 0.65, grow: 0.3 });
       dustBurst(ctx, t, big, pel[0] + 320, gy - 20, 170, { seed: 394, life: 1.0, alpha: 0.65, grow: 0.3 });
@@ -654,13 +691,24 @@ function s39(g, t, F, P, S) {
     const cx = (DA.chest[0] + BA.chest[0]) / 2, top = Math.min(DA.top, BA.top) - 140;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    for (let i = 0; i < 46; i++) {
-      const per = 1.4 + 1.2 * H(403, i, 1), ph = ((t / per + H(403, i, 2)) % 1 + 1) % 1;
-      const y = lerp(gy - 40, top, ph), sw = 70 + 170 * H(403, i, 3) * (0.4 + ph);
-      const x = cx + Math.sin(ph * TAU * (1 + H(403, i, 4)) + i) * sw + 60 * wind[0] * ph;
-      const isG = i % 2 === 0, r = (2.5 + 4 * H(403, i, 5)) * (1 - 0.5 * ph), a = Math.sin(Math.PI * ph);
-      ctx.fillStyle = isG ? FX.rgba(GREEN, 0.3 * a) : FX.rgba('#FF9A1F', 0.3 * a);
-      ctx.beginPath(); ctx.arc(x, y, r * 3.2, 0, TAU); ctx.fill();
+    const at = (i, tt) => {
+      const per = 1.3 + 1.1 * H(403, i, 1), ph = ((tt / per + H(403, i, 2)) % 1 + 1) % 1;
+      const sw = 70 + 180 * H(403, i, 3) * (0.4 + ph);
+      return [cx + Math.sin(ph * TAU * (1 + H(403, i, 4)) + i) * sw + 60 * wind[0] * ph, lerp(gy - 40, top, ph), ph];
+    };
+    glow(ctx, cx, (gy + top) / 2, 420, GREEN, 0.1);
+    glow(ctx, cx, (gy + top) / 2 - 80, 380, '#FF9A1F', 0.1);
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 62; i++) {
+      const [x, y, ph] = at(i, t), [x0, y0, ph0] = at(i, t - 0.05);
+      const isG = i % 2 === 0, r = (3 + 4.5 * H(403, i, 5)) * (1 - 0.45 * ph), a = Math.sin(Math.PI * ph);
+      ctx.fillStyle = isG ? FX.rgba(GREEN, 0.42 * a) : FX.rgba('#FF9A1F', 0.42 * a);
+      ctx.beginPath(); ctx.arc(x, y, r * 3.4, 0, TAU); ctx.fill();
+      if (ph0 < ph) {                                         // a short streak along its path
+        ctx.strokeStyle = isG ? FX.rgba(GREEN, 0.75 * a) : FX.rgba('#FFB13B', 0.75 * a);
+        ctx.lineWidth = r * 1.1;
+        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x, y); ctx.stroke();
+      }
       ctx.fillStyle = isG ? FX.rgba(GREEN_HI, a) : FX.rgba('#FFF1B0', a);
       ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill();
     }
@@ -721,11 +769,11 @@ function s40Punch(g, t, P, S, smokeT) {
   const fh = fIn(t, hitT);
   const hit = fh >= 0;
   const gather = smooth(span(t, rT - 0.3, hitT));
-  const [ccx, ccy, cz] = keyed([[T0, 1000, 480, 0.93], [rT - 0.3, 905, 556, 1.1], [hitT, 840, 596, 1.21], [smokeT, 840, 596, 1.17]], t);
+  const [ccx, ccy, cz] = keyed([[T0, 1000, 480, 0.93], [rT - 0.3, 905, 545, 1.06], [hitT, 845, 575, 1.15], [smokeT, 845, 575, 1.12]], t);
   const trem = t > rT && !hit ? shake(t, 4 * gather, 409) : [0, 0];
   const d = sumJ(trem, jolt(t, hitT, 10, 0.18, 410));
   const N = nearCam([ccx, ccy], cz, 0.01, d);
-  const tilt = clamp((ccy - 480) / 116);
+  const tilt = clamp((ccy - 480) / 95);
   backdrop(ctx, t, shaken({ x: -120, y: lerp(-400, -340, tilt), zoom: lerp(1.5, 1.56, tilt), rot: 0.01 }, mixP([0, 0], d, 0.5)));
 
   // Deku: drop and cock the fist, then the punch (one smear frame before the hit)
