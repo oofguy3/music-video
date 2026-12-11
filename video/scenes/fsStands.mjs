@@ -946,7 +946,7 @@ function s61(g, t, F, P, S) {
   const dAt = t < kickT ? [D0[0] - 12 * smooth(span(t, whipT, relT)), D0[1] + 6 * Math.sin(t * 4)] : [D0[0] - 12 - 260 * outCubic(kb), D0[1] + 230 * kb * kb + 60 * outCubic(kb)];
   const cast = pose('blackwhipCast', { sL: 1.45, eL: 0.1, wL: -0.1, handL: 'palm' });
   const dp = t < kickT ? poseAt([[T0, pose('float', { lookX: 0.5, lookY: 0.5 })], [whipT - 0.2, pose('float', { lookX: 0.5, lookY: 0.5 })], [whipT - 0.05, cast, outCubic],
-    [relT, pose(cast, { lean: -0.2 })], [kickT, cast]], t)
+    [relT, { ...cast, lean: -0.2 }], [kickT, cast]], t)
     : lerpPose(pose('hit', { head: -0.8, neck: -0.4 }), pose('fall'), smooth(kb * 1.4));
   const dRot = t < kickT ? 0 : -1.6 * outCubic(kb);
   // Levi: the cyclone climbing, the dead stop, hanging off the handles, the flip and the kick
