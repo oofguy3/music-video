@@ -46,7 +46,9 @@
 // fingers (a blade through a fist). Per-call props come from opts.props {handR, handL, forearmR, forearmL}:
 // a function, a name registered with registerProp, or {kind: name, ...spec}. Cloth: K.sheet({roots, len,
 // ...}) returns a hanging, wind-driven sheet (cape, scarf, sleeve) as an outline plus strands, which the
-// design adds with K.part; K.wind and K.t drive it. Everything is a pure function of the arguments.
+// design adds with K.part; K.wind and K.t drive it. Extra anchors: a hook may set K.anchors[name] to a
+// point (or a list of points) in figure coordinates; drawFigure returns it in canvas coordinates next to
+// the built-in anchors (which it never overrides). Everything is a pure function of the arguments.
 
 import { createCanvas, Path2D } from '../../../engine/canvas.mjs';
 
@@ -842,7 +844,7 @@ export function reachPose(pose, side, target, D = {}, o = {}) {
 function makeKit(R, J, p, D, opts, extra) {
   const K = {
     R, J, p, D, C: R.C, opts, M: J ? J.M : null, t: extra.t || 0, wind: extra.windF || [0, 0], fc: extra.fc || 1,
-    s: extra.s || 1, dirt: clamp(extra.dirt || 0, 0, 1), seed: extra.seed ?? 7,
+    s: extra.s || 1, dirt: clamp(extra.dirt || 0, 0, 1), seed: extra.seed ?? 7, anchors: {},
     group: (z, name) => group(R, z, name), part: (g, pts, o) => part(R, g, pts, o), frame, ink: R.ink, blob: R.blob,
     mix: mixHex, hash: hash01, hsgn, lerp, clamp, sstep, add, mid, dirA, nrmA, capsule, lockPoly,
     sheet: (o) => clothSheet(K, o),
@@ -1695,7 +1697,7 @@ export function drawFigure(ctx, D, pose, opts = {}) {
   const b = R.bb;
   const bx0 = px + fc * s * (fc > 0 ? b[0] - ow : b[2] + ow), bx1 = px + fc * s * (fc > 0 ? b[2] + ow : b[0] - ow);
   const aim = (d) => [fc * d[0], d[1]];
-  return {
+  const out = {
     head: Cv(J.HC), headR: J.headR * s, eyes: Cv(hd.eyes), eyeR: Cv(hd.eyeR), eyeL: Cv(hd.eyeL), mouth: Cv(hd.mouth),
     chest: Cv(J.M.surf(205, 0).p), pelvis: [px, py], neck: Cv(J.N0),
     handR: Cv(armR.hand.grip), handL: Cv(armL.hand.grip), tipR: Cv(armR.hand.tip), tipL: Cv(armL.hand.tip),
@@ -1706,6 +1708,9 @@ export function drawFigure(ctx, D, pose, opts = {}) {
     top: py + s * (b[1] - ow), bottom: py + s * (b[3] + ow), bbox: [bx0, py + s * (b[1] - ow), bx1, py + s * (b[3] + ow)],
     scale: s, facing: fc,
   };
+  // design anchors (K.anchors: a point or a list of points in figure coordinates) never shadow the built-ins
+  for (const [k2, v] of Object.entries(K.anchors)) if (!(k2 in out) && v) out[k2] = Array.isArray(v[0]) ? v.map(Cv) : Cv(v);
+  return out;
 }
 
 /** The canvas placement of a pose (no drawing): pelvis position and a mapping from rig units to canvas. */

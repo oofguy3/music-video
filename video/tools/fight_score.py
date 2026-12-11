@@ -58,10 +58,10 @@ def rng_for(*key) -> np.random.Generator:
 
 # ---------------------------------------------------------------- io
 
-def write_wav(path: Path, x: np.ndarray) -> None:
+def write_wav(path: Path, x: np.ndarray, subtype: str = "PCM_24") -> None:
     import soundfile as sf
     path.parent.mkdir(parents=True, exist_ok=True)
-    sf.write(str(path), x.astype(np.float32), SR, subtype="PCM_24")
+    sf.write(str(path), x.astype(np.float32), SR, subtype=subtype)
 
 
 # ---------------------------------------------------------------- dsp helpers
@@ -181,7 +181,7 @@ def tape_stop(x: np.ndarray, dur: float, curve: float = 1.4) -> np.ndarray:
     i = pos.astype(int)
     fr = (pos - i)[:, None]
     y = x[i] * (1 - fr) + x[i + 1] * fr
-    return y * np.linspace(1, 0.2, len(y))[:, None]
+    return y * np.linspace(1, 0, len(y))[:, None] ** 0.6
 
 
 def resample_pitch(x: np.ndarray, semis: float) -> np.ndarray:
@@ -379,9 +379,9 @@ def stab(notes, dur: float, bright: float = 0.6, var: int = 0) -> np.ndarray:
         n = int((dur + 0.2) * SR)
         t = np.arange(n) / SR
         out = np.zeros((n, 2))
-        for m in notes:
+        for j, m in enumerate(notes):
             for k, d in enumerate(DET7):
-                s = saw(note(m) * 2 ** d, n, rng.random())
+                s = (-1) ** j * saw(note(m) * 2 ** d, n, rng.random())
                 if k == 3:
                     out += 0.7 * s[:, None]
                 else:
@@ -415,7 +415,7 @@ def brass(notes, bright: float = 0.8, octave_layer: bool = True, seed: int = 0, 
         for d in dets:
             out[:, c] += saw(440 * 2 ** ((pitch + d / 100 - 69) / 12), n, rng.random())
         if octave_layer:
-            out[:, c] += 0.7 * saw(440 * 2 ** ((pitch - 12 + (c - 0.5) * 0.1 - 69) / 12), n, rng.random())
+            out[:, c] -= 0.7 * saw(440 * 2 ** ((pitch - 12 + (c - 0.5) * 0.1 - 69) / 12), n, rng.random())
     out = morph_lp(out, fenv * amp, 450, 1400 + 4200 * bright)
     return np.tanh(1.3 * hp(out, 90) * amp[:, None] / 3)
 
@@ -477,8 +477,8 @@ def pad(chords, kind: str, lo: int, hi: int, nv: int, dyn, seed: int, vowel: str
     for v in range(nv):
         vib = (0.14 if kind == "choir" else 0.08) * np.sin(2 * np.pi * rng.uniform(4.7, 5.7) * tt + rng.random() * 6.28)
         for c in range(2):
-            for d in dets[c]:
-                out[:, c] += saw(440 * 2 ** ((tracks[v] + vib + d / 100 - 69) / 12), n, rng.random())
+            for d in dets[c]:                                 # alternate polarity per voice keeps the peaks symmetric
+                out[:, c] += (-1) ** v * saw(440 * 2 ** ((tracks[v] + vib + d / 100 - 69) / 12), n, rng.random())
     if kind == "choir":
         out = formant(out, vowel) + 0.02 * bp(rng.standard_normal((n, 2)), 500, 3000)
     else:
@@ -517,7 +517,7 @@ def drone(midi: int, dur: float, seed: int, bright: float = 0.3) -> np.ndarray:
     base = 0.55 * np.sin(2 * np.pi * f * t) + 0.2 * np.sin(2 * np.pi * 2 * f * t + 1)
     out = np.zeros((n, 2))
     for c in range(2):
-        s = sum(saw(f * k * 2 ** (d / 1200), n, rng.random()) for k, d in ((1, -6 + 3 * c), (1, 7 - 2 * c), (1.5, 3), (2, -4)))
+        s = sum(sg * saw(f * k * 2 ** (d / 1200), n, rng.random()) for sg, k, d in ((1, 1, -6 + 3 * c), (1, 1, 7 - 2 * c), (-1, 1.5, 3), (-1, 2, -4)))
         out[:, c] = base + 0.2 * morph_lp(s, smooth_noise(rng, n, 0.25) * bright, 110, 1000)
     return fade(out, 1.0, 1.0)
 
@@ -700,7 +700,7 @@ def fx_explode(rng, size: str):
     for c in range(2):
         body = lp(rng.standard_normal(n), flp) * np.minimum(1, t / 0.003) * np.exp(-t / btau) * (0.6 + 0.8 * smooth_noise(rng, n, 25))
         roar = bp(rng.standard_normal(n), 120, 700) * np.exp(-t / (btau * 1.8))
-        x = peak_norm(body, 1) + 0.5 * peak_norm(roar, 1) + 0.6 * crack + (0.6 + 0.25 * len(size)) * sub
+        x = peak_norm(body, 1) + 0.5 * peak_norm(roar, 1) + 0.6 * crack + {"s": 0.6, "m": 0.75, "l": 0.85, "huge": 0.9}[size] * sub
         if tail:
             x += 0.5 * peak_norm(lp(brown(rng, n), 140) * env_exp(n, tail, 0.05), 1)
             x += 0.25 * peak_norm(grains(rng, n, 200 * np.exp(-t / tail), 400, 4000), 1)
@@ -752,14 +752,14 @@ def fx_smash(rng, size: str):
     out = np.zeros((n, 2))
     gdur = {"s": 0.5, "m": 1.4, "huge": 3.0}[size]
     for c in range(2):
-        x = boom(rng, dur, 130, 40, {"s": 0.3, "m": 0.6, "huge": 1.6}[size])
+        x = boom(rng, dur, 130, 40, {"s": 0.3, "m": 0.6, "huge": 1.0}[size])
         x += 0.8 * peak_norm(hp(rng.standard_normal(n), 1500) * np.exp(-t / 0.006), 1)
         x += 0.6 * peak_norm(lp(rng.standard_normal(n), 900) * np.exp(-t / {"s": 0.08, "m": 0.2, "huge": 0.5}[size]), 1)
         g, gpre = fx_whoosh(rng, gdur, 3000, 250, 0.08)
         add_at(x, 0.02, g, {"s": 0.4, "m": 0.7, "huge": 0.8}[size])
         if size == "huge":
-            x += 1.0 * sweep(24 + 60 * np.exp(-t / 0.9)) * np.exp(-t / 2.2) * np.minimum(1, t / 0.01)
-            x += 0.6 * peak_norm(lp(brown(rng, n), 150) * env_exp(n, 3.0, 0.08), 1)
+            x += 0.45 * sweep(24 + 60 * np.exp(-t / 0.9)) * np.exp(-t / 1.6) * np.minimum(1, t / 0.01)
+            x += 0.5 * peak_norm(lp(brown(rng, n), 150) * env_exp(n, 3.0, 0.08), 1)
             x += 0.3 * peak_norm(grains(rng, n, 250 * np.exp(-t / 2.5), 400, 4000), 1)
         out[:, c] = np.tanh(1.7 * x * 0.7)
     return out, 0.0
@@ -971,8 +971,8 @@ SFX_FN = {
     "heartbeat": lambda r, o: fx_heartbeat(r, o.get("beats", 8)),
 }
 # peak level on the effects bus, how hard it ducks the music (0..1), and its reverb send
-SFX_PEAK = {"explode_huge": 1.0, "smash_huge": 1.0, "explode_l": 0.9, "impact": 0.9, "explode_m": 0.75, "smash_m": 0.8,
-            "smash_s": 0.7, "crash": 0.72, "flash": 0.8, "beam": 0.75, "spear": 0.6, "explode_s": 0.5, "land": 0.6,
+SFX_PEAK = {"explode_huge": 0.8, "smash_huge": 0.76, "explode_l": 0.75, "impact": 0.8, "explode_m": 0.7, "smash_m": 0.75,
+            "smash_s": 0.68, "crash": 0.65, "flash": 0.8, "beam": 0.75, "spear": 0.6, "explode_s": 0.5, "land": 0.6,
             "thud": 0.55, "shatter": 0.55, "freeze": 0.6, "glass": 0.5, "clang": 0.42, "whip": 0.6, "smoke": 0.65,
             "crackle_big": 0.55, "crackle": 0.33, "spark": 0.3, "zip": 0.38, "gas": 0.32, "whoosh": 0.42, "slash": 0.42,
             "snap": 0.5, "click": 0.35, "debris": 0.45, "afterimage": 0.38, "spin": 0.5, "float": 0.35, "riser": 0.45,
@@ -1137,12 +1137,13 @@ class Score:
             self.put(tbar(bar, i), stab(notes, min(3, nxt - i) * BEAT / 4 * 0.8, bright, bar + i), 0.5 * vel, 0.0, 0.25)
 
     def ost(self, bar, pat, vel=0.6, octave=3, pan=-0.25, steps=None):
+        sign = 1 if octave % 2 else -1
         for i, c in enumerate(OST[pat]):
             if c != "." and (steps is None or i in steps):
                 r, pcs = chord_at(bar, i / 4)
                 m = 12 * (octave + 1) + r + DEG[c]
                 v = vel * (1.0 if i % 4 == 0 else 0.8)
-                self.put(tbar(bar, i), spic(m, min(1.0, round(v, 1)), i), v, pan, 0.2)
+                self.put(tbar(bar, i), spic(m, min(1.0, round(v, 1)), i), v * sign, pan, 0.2)
 
     def lead(self, t0, notes, gain=0.42, bright=0.8, layer=True, seed=0, pan=0.1, send=0.3, post=False):
         self.put(t0, brass(notes, bright, layer, seed), gain, pan, send, post)
@@ -1150,7 +1151,7 @@ class Score:
     def chordhit(self, t, sym, dur=1.2, gain=0.3, lo=50, hi=74, nv=4, bright=0.7, post=False):
         """A brass chord: one sustained brass voice per chord tone."""
         for k, m in enumerate(voicing(chord(sym)[1], None, lo, hi, nv)):
-            self.lead(t, [(0, m, dur, 1.0)], gain, bright, False, seed=int(t * 10) + k, pan=(k - nv / 2) * 0.15, post=post)
+            self.lead(t, [(0, m, dur, 1.0)], gain * (-1) ** k, bright, False, seed=int(t * 10) + k, pan=(k - nv / 2) * 0.15, post=post)
 
     def pad(self, bar0, bar1, kind, lo, hi, nv, dyn, seed, vowel="ah", bright=0.6, gain=0.5, send=0.45, post=False):
         chords = []
@@ -1323,3 +1324,486 @@ def act_freeze(S: Score):
         S.ev(tb(f), "freeze: stutter + tape stop")
         S.ev(tb(shat), "shatter hit")
     S.ev(tbar(50), "drums out: low drone and heartbeat only")
+
+
+def act_rise(S: Score):
+    k = S.kit
+    S.ev(tbar(54), "rise: drums out, the hero theme on piano")
+    for i, (t, m, d, v) in enumerate(phrase(THEME_D, legato=1.0)):
+        S.put(tbar(54) + t, piano(m, d + 0.3, 0.5 + 0.4 * t / (7 * BAR), i), 0.8, 0.1, 0.35)
+    for b in range(54, 62):                                   # left hand: broken chords in eighths
+        r, pcs = chord_at(b)
+        root, third = (36 + r if r < 8 else 24 + r), (pcs[1] - r) % 12
+        for i, a in enumerate((0, 7, 12, 12 + third, 19, 12 + third, 12, 7)):
+            S.put(tbar(b, 2 * i), piano(root + 12 + a, 0.5, 0.35 + 0.3 * (b - 54) / 7, i), 0.5, -0.15, 0.35)
+    S.pad(56, 62, "strings", 45, 69, 4, [(tbar(56), 0.0), (tbar(57), 0.35), (tbar(59), 0.55), (tbar(61), 0.95), (tbar(62), 0.3)], 41, bright=0.45, gain=0.45)
+    S.pad(56, 59, "choir", 55, 72, 4, [(tbar(56), 0.0), (tbar(58), 0.45), (tbar(59), 0.0)], 42, "oo", gain=0.45)
+    S.pad(58, 62, "choir", 55, 74, 4, [(tbar(58), 0.0), (tbar(59), 0.5), (tbar(61), 0.95), (tbar(62), 0.2)], 43, "ah", gain=0.45)
+    S.troll(tbar(59, 8), tbar(61), "Bt", 0.08, 1.0)
+    t = tbar(61)
+    S.ev(t, "rise peaks on B major")
+    for d in ("Bt", "B", "c"):
+        k.hit(d, t, 1.0)
+    S.chordhit(t, "B", 1.6, 0.32, 47, 71)
+    k.hit("B", tb(245), 1.0)
+    k.hit("c", tb(245), 0.8)
+    S.ev(tb(245), "SMOKESCREEN hit")
+
+
+def act_counter(S: Score):
+    k = S.kit
+    S.pad(62, 86, "strings", 52, 71, 4, [(tbar(62), 0.4), (tbar(67), 0.6), (tbar(79), 0.5), (tbar(81), 0.35), (tbar(85), 0.7), (tbar(86), 0.75)], 51, bright=0.6, gain=0.35)
+    S.pad(62, 67, "choir", 52, 69, 4, [(tbar(62), 0.3), (tbar(66), 0.5), (tbar(67), 0.5)], 52, "oo", gain=0.4)
+    S.pad(67, 86, "choir", 57, 76, 4, [(tbar(67), 0.7), (tbar(79), 0.55), (tbar(81), 0.35), (tbar(84), 0.6), (tbar(86), 0.8)], 53, "ah", gain=0.42)
+    thin = {"k": "X.......X.......", "h": "x.x.x.x.x.x.x.x."}
+    groove = {62: ("rock", "drive", "off"), 63: ("rock", "drive", "off"), 64: ("rock", "drive", "sync"), 65: ("drive", "drive", "off"),
+              66: ("half", "half", "hit1"), 67: ("drive", "drive", "anth"), 68: ("drive", "gallop", "push"), 69: ("drive", "drive", "off"),
+              70: ("half", "half", "hit1"), 71: ("drive2", "drive", "anth"), 72: ("drive2", "gallop", "push"), 73: ("half2", "half", "hit1"),
+              74: ("half", "half", "hit1"), 75: ("drive2", "drive", "sync"), 76: ("drive2", "drive", "push"), 77: ("drive", "gallop", "four"),
+              78: ("drive", "drive", "off"), 79: ("half", "half", None), 80: ("half2", "half", None), 81: (thin, "pump", None),
+              82: (dict(thin, h="xxxxxxxxxxxxxxxx"), "pump", None), 83: ("half2", "drive", "hit1"), 84: ("rock", "drive", "off"),
+              85: ("drive", "roll", "sync")}
+    for b, (dp, bpat, sp) in groove.items():
+        S.drums(b, dp, 0.95)
+        S.bass(b, bpat)
+        if sp:
+            S.stabs(b, sp, bright=0.9, lo=59, hi=79, top=b >= 67)
+        S.ost(b, "s16" if b != 85 else "pulse", 0.5, 3)
+        S.ost(b, "s16b", 0.3, 4, 0.3)
+    S.muffle([(tbar(62), 0.0), (tbar(64), 0.15), (tbar(66), 0.45), (tbar(67) - 0.01, 0.5), (tbar(67), 1.0)], 500)
+    S.ev(tbar(62), "counter: E minor, groove muffled inside the smoke")
+    S.ev(tbar(67), "smoke filter snaps open: full groove (DELAWARE SMASH)")
+    S.muffle([(tb(277), 0.0), (tb(278), 0.1), (tb(280), 1.0)], 300)
+    S.ev(tb(277), "STUN GRENADE: the music is deafened for two beats")
+    for b in (65, 67, 71, 75, 77):
+        k.hit("c", tbar(b), 0.85)
+    # the seesaw: hero theme when the heroes score, a semitone menace when the trio answers
+    S.lead(tbar(64), phrase(THEME_E[0:2]), 0.3, 0.35, False, seed=11)
+    S.lead(tbar(67), phrase(THEME_E[0:2] + [THEME_E[3]]), 0.44, 0.85, seed=13)
+    S.lead(tbar(71), phrase(THEME_E[0:2]), 0.44, 0.95, seed=15)
+    S.lead(tbar(71), phrase(THEME_E[0:2], shift=-12), 0.22, 0.7, False, seed=16, pan=-0.2)
+    S.lead(tbar(75), phrase([HOOK["H1"], HOOK["H2"]], "step", 2), 0.42, 0.85, seed=17)
+    S.lead(tbar(77), phrase(THEME_E[2:4]), 0.42, 0.85, seed=18)
+    for b, m in ((66, 52), (70, 52), (73, 52)):
+        S.lead(tbar(b), phrase([[(0, m, 1), (1, m + 1, 3)]]), 0.38, 0.5, seed=b, pan=-0.1)
+    S.lead(tbar(79), phrase([[(0, 48, 3), (3, 47, 1)], [(0, 47, 4)]]), 0.4, 0.45, seed=19, pan=-0.1)
+    for t_ in (tb(265), tb(265.5), tb(281), tb(281.5)):
+        S.chordhit(t_, "F", 0.25, 0.22, 53, 72, 3)
+    for t_ in (tb(285), tb(285.5), tb(286), tb(286.5), tb(287)):      # CLUSTER: the kit hits with each blast
+        k.hit("k", t_, 1.0)
+        k.hit("t2", t_, 0.8)
+    S.drums(73, "taiko", 0.9)
+    for t_, v in ((tb(296), 0.75), (tb(296.5), 0.6), (tb(298), 0.6)):
+        k.hit("c", t_, v)
+        k.hit("B", t_, v)
+    S.chordhit(tb(296), "B", 1.4, 0.3, 47, 71)
+    S.ev(tb(296), "Thunder Spear double blast: big hits on B")
+    S.drums(84, "toms", 0.85, steps=range(8, 16), cresc=True)
+    S.drums(85, "roll", 0.85, cresc=True)
+    S.troll(tbar(84), tbar(86), "Bt", 0.1, 0.9)
+
+
+def act_stands(S: Score):
+    k = S.kit
+    S.pad(86, 98, "strings", 52, 74, 4, [(tbar(86), 0.6), (tbar(93), 0.5), (tbar(94), 0.65), (tbar(98), 0.85)], 61, bright=0.7, gain=0.35)
+    S.pad(86, 98, "choir", 57, 76, 4, [(tbar(86), 0.55), (tbar(91), 0.75), (tbar(93), 0.5), (tbar(97), 0.9), (tbar(98), 0.9)], 62, "ah", gain=0.42)
+    k.hit("c", tbar(86), 1.0)
+    k.hit("B", tbar(86), 0.9)
+    S.ev(tbar(86), "stands: double-time hats, rising brass stabs")
+    for b in range(86, 98):
+        lvl = (b - 86) // 3
+        if b == 91:                                           # FLOAT: everything lifts off the ground
+            S.drums(b, "dbl", 0.7, only=("h",))
+        elif b == 93:                                         # "Not bad, brat.": a breath
+            S.drums(b, "half", 0.45, only=("h",))
+            S.bass(b, "hold", 0.6, 0.5)
+            S.lead(tbar(b), phrase([[(0, 71, 2), (2, 74, 2)]]), 0.3, 0.5, seed=93)
+        else:
+            S.drums(b, "dbl", 0.95)
+            S.bass(b, "drive" if b % 2 == 0 else "gallop")
+            S.bstabs(b, "push" if b % 2 else "anth", 55 + 3 * lvl, 72 + 3 * lvl, 0.17)
+            S.stabs(b, "off", 0.7, 0.95, 59, 79, True)
+        S.ost(b, "s16", 0.55, 3)
+        S.ost(b, "s16", 0.35, 4, 0.3)
+    for t_ in (tb(345), tb(345.5), tb(346)):                  # three palm strikes
+        k.hit("k", t_, 0.9)
+        k.hit("T", t_, 0.5)
+    S.stutter(tb(354), tb(354.5), 0.0625, 0.95)
+    for t_, d in ((tb(354.5), "Am"), (tb(362), None), (tb(380), None)):
+        k.hit("c", t_, 1.0)
+        k.hit("B", t_, 1.0)
+        if d:
+            S.chordhit(t_, d, 1.0, 0.3)
+    S.ev(tb(354.5), "Bakugo's trap: stutter then a hit")
+    S.drums(97, "snare16", 0.9, steps=range(8, 16), cresc=True)
+    # slow motion: the last two bars replayed at half speed (an octave down) under a drone and choir
+    S.slowmo(tbar(96), tbar(98), tbar(98), tb(406))
+    S.ev(tbar(98), "slow motion: the previous two bars at half speed")
+    S.drone(tbar(98), tb(406) + 0.5, 40, 0.3, seed=8, bright=0.4, post=True)
+    S.pad(98, 102, "choir", 52, 71, 4, [(tbar(98), 0.2), (tbar(101), 0.7), (tb(406), 0.9)], 63, "oo", gain=0.45, post=True)
+    for b in (98, 99, 100, 101):
+        S.phit("E", tbar(b), 0.8)
+        S.phit("B", tbar(b), 0.5)
+
+
+def act_finale(S: Score):
+    k = S.kit
+    S.ev(tbar(102), "finale: back from the silence on a deep E hit")
+    S.drone(tbar(102), tbar(104) + 0.5, 40, 0.3, seed=9, bright=0.3)
+    S.pad(102, 104, "choir", 52, 71, 4, [(tbar(102), 0.5), (tbar(103), 0.6), (tbar(104), 0.95)], 71, "ah", gain=0.45)
+    S.pad(102, 104, "strings", 40, 64, 4, [(tbar(102), 0.4), (tbar(104), 0.8)], 72, bright=0.4, gain=0.4)
+    for d, v in (("E", 1.0), ("B", 0.9)):
+        k.hit(d, tbar(102), v)
+    k.hit("E", tbar(103), 0.6)
+    S.troll(tbar(103, 8), tbar(104), "E", 0.1, 0.9)
+    S.swell(tbar(104), tb(1.6), "Em", 0.5, post=False)
+    S.pad(104, 112, "choir", 59, 79, 4, [(tbar(104), 0.85), (tbar(110), 1.0), (tbar(111), 1.0)], 73, "ah", gain=0.5)
+    S.pad(104, 112, "strings", 47, 74, 4, [(tbar(104), 0.7), (tbar(111), 0.9)], 74, bright=0.75, gain=0.38)
+    for b in (104, 107, 108, 109, 110):
+        steps = range(12) if b == 110 else None               # the beat stops on the slow-motion clang (443)
+        S.drums(b, "four", 1.0, steps=steps)
+        S.drums(b, "taiko", 0.8, steps=steps)
+        S.bass(b, "drive", steps=steps)
+        S.stabs(b, "anth" if b % 2 else "sync", 1.0, 1.0, 59, 79, True, steps=steps)
+        S.ost(b, "s16", 0.6, 3, steps=steps)
+        S.ost(b, "s16", 0.4, 4, 0.3, steps=steps)
+    k.hit("c", tbar(104), 1.0)
+    k.hit("B", tbar(104), 1.0)
+    for i in (0, 4, 8):                                       # HOWITZER: hits with each explosion, a fill, a dead stop
+        k.hit("k", tbar(105, i), 1.0)
+        k.hit("B", tbar(105, i), 0.9)
+        S.chordhit(tbar(105, i), "C", 0.3, 0.25)
+    S.bass(105, "roll", steps=range(12))
+    S.drums(105, "roll", 0.9, steps=range(12, 16), cresc=True)
+    S.gate(tb(424), tb(425))
+    for t_, sym in ((tb(425), "Em"), (tb(446), "Em")):         # the two slams
+        for d, v in (("c", 1.0), ("B", 1.0), ("T", 1.0), ("E", 1.0), ("k", 1.0)):
+            k.hit(d, t_, v)
+        S.chordhit(t_, sym, 1.6, 0.4, 52, 76, 5)
+        S.put(t_, stab((52, 59, 64, 67, 71, 76), 1.0, 1.0), 0.55, 0.0, 0.4)
+        S.ev(t_, "SLAM: the music crashes back in")
+    S.drums(106, "drive", 0.95, steps=range(4, 16))
+    S.bass(106, "drive", steps=range(4, 16))
+    S.drums(106, "toms", 0.9, steps=range(12, 16), cresc=True)
+    S.drums(109, "roll", 0.9, steps=range(8, 16), cresc=True)
+    k.hit("c", tbar(107), 0.9)
+    S.lead(tbar(104), phrase(THEME_E[0:2]), 0.46, 1.0, seed=21)
+    S.lead(tbar(107), phrase(THEME_E[3:7] + [[(0, 75, 1)]]), 0.46, 1.0, seed=22)
+    S.lead(tbar(107), phrase(THEME_E[3:7] + [[(0, 75, 1)]], shift=-12), 0.24, 0.8, False, seed=23, pan=-0.2)
+    S.chordhit(tb(443), "B", 0.8, 0.25, 47, 71)                 # the blade an inch from his eye: hold B major
+    S.chordhit(tb(444), "B", 1.0, 0.32, 47, 71)
+    S.troll(tb(443), tb(445), "Bt", 0.2, 1.0)
+    S.ev(tb(445), "music stops dead before DETROIT SMASH")
+    S.drums(111, "toms16", 0.9, steps=range(8, 16), cresc=True)
+    t = tbar(112)                                             # whiteout: a huge C major chord that decays to nothing
+    for d in ("c", "B", "C", "T"):
+        k.hit(d, t, 1.0)
+    S.chordhit(t, "C", 3.5, 0.4, 48, 76, 5)
+    S.pad(112, 115, "choir", 60, 79, 4, [(t, 1.0), (tbar(113), 0.45), (tbar(114), 0.12), (tbar(115), 0.0)], 75, "ah", gain=0.5)
+    S.pad(112, 115, "strings", 48, 76, 4, [(t, 0.9), (tbar(113), 0.4), (tbar(114), 0.1), (tbar(115), 0.0)], 76, bright=0.6, gain=0.4)
+    S.ev(t, "whiteout chord (C major), decaying into the dust")
+    S.drone(tbar(114), tb(468.5) + 0.3, 33, 0.16, seed=10, bright=0.15)
+    S.pad(115, 118, "strings", 69, 88, 2, [(tbar(115), 0.0), (tbar(116), 0.25), (tb(468.5), 0.35), (tbar(118), 0.35)], 77, bright=0.2, gain=0.3)
+    S.gate(tb(468.5), tb(471.25), "silence (the last second)")
+    S.swell(tbar(118), tb(0.75), "D", 0.55)
+
+
+def act_outro(S: Score):
+    k = S.kit
+    t = tbar(118)
+    S.ev(t, "outro downbeat: triumphant release on D major")
+    for d, v in (("c", 1.0), ("B", 1.0), ("D", 1.0), ("T", 0.8)):
+        k.hit(d, t, v)
+    S.put(t, stab((50, 57, 62, 66, 69, 74), 1.4, 0.8), 0.5, 0.0, 0.45)
+    S.chordhit(t, "D", 2.4, 0.3, 50, 74)
+    notes = [(tt, m, d, (1.0, 1.0, 0.95, 0.8, 0.6, 0.6, 0.55)[min(6, int(tt // BAR))]) for tt, m, d, _ in phrase(OUTRO)]
+    S.lead(t, notes, 0.44, 0.8, seed=31)
+    S.lead(t, [(a, m - 12, d, v * 0.8) for a, m, d, v in notes], 0.2, 0.6, False, seed=32, pan=-0.2)
+    S.pad(118, 126, "choir", 57, 78, 4, [(t, 1.0), (tbar(120), 0.85), (tbar(121), 0.6), (tbar(122), 0.42), (tbar(124), 0.6),
+                                        (tbar(125), 0.4), (tbar(126), 0.0)], 81, "ah", gain=0.5)
+    S.pad(118, 126, "strings", 45, 74, 4, [(t, 0.9), (tbar(121), 0.55), (tbar(122), 0.4), (tbar(124), 0.55), (tbar(126), 0.0)], 82, bright=0.5, gain=0.4)
+    for b in (118, 119, 120, 121):
+        S.bass(b, "hold", 0.8 - 0.1 * (b - 118), 0.4)
+        k.hit("T", tbar(b), 0.7 - 0.1 * (b - 118))
+        k.hit("T", tbar(b, 8), 0.45 - 0.08 * (b - 118))
+    t = tbar(124)
+    S.ev(t, "final D major (Picardy) chord with the WINNER card")
+    k.hit("D", t, 0.8)
+    k.hit("c", t, 0.5)
+    S.chordhit(t, "D", 4.5, 0.26, 50, 78, 5)
+
+
+# ---------------------------------------------------------------- edits, effects placement, ducking
+
+def apply_edits(y: np.ndarray, edits) -> np.ndarray:
+    """Stutters, tape stops, dead stops, muffling and the slow-motion replay, read from the unedited music."""
+    x = y.copy()
+    for e in edits:
+        if e[0] == "stutter":                                 # gated repeats of the slice before the freeze
+            _, t0, t1, L, decay = e
+            m, i0 = int(L * SR), int(t0 * SR)
+            src = x[i0 - m: i0].copy()
+            g = uniform_filter1d((np.arange(m) < 0.7 * m).astype(float), 48)
+            t, k = t0, 0
+            while t < t1 - 1e-6:
+                i = int(round(t * SR))
+                n_ = min(m, int(t1 * SR) - i)
+                y[i:i + n_] = src[:n_] * g[:n_, None] * decay ** k
+                t, k = t + L, k + 1
+        elif e[0] == "tape":                                  # slow to a halt, then silence until t_resume
+            _, t0, dur, t_res = e
+            i0 = int(t0 * SR)
+            seg = tape_stop(y[i0: i0 + int(dur * SR)], dur)
+            y[i0: i0 + len(seg)] = seg
+            y[i0 + len(seg): int(t_res * SR)] = 0
+        elif e[0] == "gate":
+            i0, i1, f = int(e[1] * SR), int(e[2] * SR), int(0.006 * SR)
+            y[i0 - f: i0] *= np.linspace(1, 0, f)[:, None]
+            y[i0:i1] = 0
+        elif e[0] == "muffle":
+            _, pts, f_lo = e
+            a, b = int(pts[0][0] * SR), int(pts[-1][0] * SR)
+            w = np.interp(np.arange(a, b) / SR, [p[0] for p in pts], [p[1] for p in pts])[:, None]
+            y[a:b] = w * y[a:b] + (1 - w) * lp(y[a:b], f_lo, 4)
+        elif e[0] == "slowmo":                                # half speed, an octave down, darker
+            _, s0, s1, d0, d1 = e
+            seg = lp(resample_pitch(x[int(s0 * SR): int(s1 * SR)], -12), 2500)[: int((d1 - d0) * SR)]
+            i0 = int(d0 * SR)
+            y[i0: i0 + len(seg)] = fade(seg, 0.01, 0.05)
+    return y
+
+
+def kick_duck(kicks, depth: float = 0.5, tau: float = 0.07) -> np.ndarray:
+    """Bass pumping under the kick."""
+    imp = np.zeros(N)
+    for t in kicks:
+        if 0 <= int(t * SR) < N:
+            imp[int(t * SR)] = 1.0
+    env = uniform_filter1d(np.minimum(1.0, signal.lfilter([1.0], [1.0, -np.exp(-1 / (tau * SR))], imp)), 96)
+    return 1 - depth * env
+
+
+def build_sfx():
+    """Place one synthesised variant per cue; returns the dry and reverb-send buses, the duck key and the cue list."""
+    fx, frv, key, cues = Bus(), Bus(), np.zeros(N), []
+    for shot in plan.SHOTS:
+        for off, name, opts in shot["cues"]:
+            beat = shot["beat"] + off
+            t = tb(beat)
+            entry = {"shot": shot["id"], "beat": round(beat, 3), "t": round(t, 3), "sfx": name, "opts": opts}
+            if name == "silence":
+                entry["end"] = round(t + tb(opts.get("beats", 1)), 3)
+                cues.append(entry)
+                continue
+            r = rng_for("sfx", shot["id"], off, name)
+            s, pre = SFX_FN[name](r, opts)
+            s = peak_norm(s, SFX_PEAK[name])
+            pan = 0.0 if name in ("wind", "riser", "heartbeat") else float(r.uniform(-0.3, 0.3))
+            fx.add(t - pre, s, 1.0, pan)
+            frv.add(t - pre, s, SFX_SEND.get(name, 0.15), pan)
+            if SFX_KEY.get(name):
+                a = int(round((t - pre) * SR))
+                m = min(len(s), N - a)
+                key[a:a + m] += (np.abs(s).max(axis=1) if s.ndim == 2 else np.abs(s))[:m] * SFX_KEY[name]
+            entry.update(start=round(t - pre, 3), end=round(min(DUR, t - pre + len(s) / SR), 3))
+            cues.append(entry)
+    w, _ = fx_wind(rng_for("outro-wind"), NBEATS - 472)          # score ambience: wind under the outro
+    fx.add(tbar(118), peak_norm(w, 0.12))
+    return fx, frv, key, cues
+
+
+def duck_curve(key: np.ndarray, max_db: float = 5.5, rng_db: float = 20.0) -> np.ndarray:
+    """Sidechain gain for the music: up to max_db of reduction under the loudest hits, 5 ms attack, 300 ms release."""
+    fr = 48
+    nf = len(key) // fr + 1
+    pk = np.pad(key, (0, nf * fr - len(key))).reshape(nf, fr).max(axis=1)
+    db = 20 * np.log10(pk + 1e-9)
+    target = np.clip((db - (db.max() - rng_db)) / (rng_db - 3), 0, 1) * max_db
+    a_att, a_rel = np.exp(-1 / 5), np.exp(-1 / 300)
+    out, cur = np.empty(nf), 0.0
+    for i in range(nf):
+        a = a_att if target[i] > cur else a_rel
+        cur = a * cur + (1 - a) * target[i]
+        out[i] = cur
+    return np.interp(np.arange(len(key)) / fr, np.arange(nf), 10 ** (-out / 20))
+
+
+def silence_curve(cues) -> np.ndarray:
+    g = np.ones(N)
+    f, r = int(0.015 * SR), int(0.003 * SR)
+    for c in cues:
+        if c["sfx"] == "silence":
+            a, b = int(c["t"] * SR), int(c["end"] * SR)
+            g[a - f:a] = np.minimum(g[a - f:a], np.linspace(1, 0, f))
+            g[a:b] = 0
+            g[b:b + r] = np.minimum(g[b:b + r], np.linspace(0, 1, r))
+    return g
+
+
+# ---------------------------------------------------------------- mastering
+
+def true_peak_env(x: np.ndarray, chunk: int = SR * 8) -> np.ndarray:
+    """Per-sample peak of the 4x-oversampled signal (both channels)."""
+    n, pad_ = len(x), 64
+    out = np.abs(x).max(axis=1)
+    for s in range(0, n, chunk):
+        a, b = max(0, s - pad_), min(n, s + chunk + pad_)
+        up = signal.resample_poly(x[a:b], 4, 1, axis=0)
+        m = np.abs(up).max(axis=1)[: 4 * (b - a)].reshape(-1, 4).max(axis=1)
+        e = min(n, s + chunk)
+        out[s:e] = np.maximum(out[s:e], m[s - a: e - a])
+    return out
+
+
+def limiter(x: np.ndarray, ceil_db: float = -1.1, look: float = 0.003, release: float = 0.12):
+    """Look-ahead true-peak limiter: returns (limited signal, gain curve)."""
+    ceil = 10 ** (ceil_db / 20)
+    L = int(look * SR)
+    hold = minimum_filter1d(np.minimum(1.0, ceil / np.maximum(true_peak_env(x), 1e-9)), 2 * L + 1)
+    B = 32
+    nb = len(hold) // B + 1
+    hb = np.pad(hold, (0, nb * B - len(hold)), constant_values=1.0).reshape(nb, B).min(axis=1)
+    a = np.exp(-B / (release * SR))
+    out, cur = np.empty(nb), 1.0
+    for i in range(nb):
+        cur = hb[i] if hb[i] < cur else a * cur + (1 - a) * hb[i]
+        out[i] = cur
+    g = uniform_filter1d(np.repeat(out, B)[: len(hold)], L)
+    return x * g[:, None], g
+
+
+def db(v: float) -> float:
+    return round(20 * np.log10(max(v, 1e-12)), 2)
+
+
+# ---------------------------------------------------------------- build
+
+ACT_KEYS = {"intro": "D minor", "clash": "D minor", "freeze": "D minor (Phrygian colour)", "rise": "D minor -> B major pivot",
+            "counter": "E minor", "stands": "E minor", "finale": "E minor -> C major whiteout -> A pedal", "outro": "D major (Picardy)"}
+
+
+def build(overview: str | None = None):
+    import time
+    t_start = time.time()
+    plan.check()
+    S = Score()
+    for act in (act_intro, act_clash, act_freeze, act_rise, act_counter, act_stands, act_finale, act_outro):
+        act(S)
+    print(f"score placed ({time.time() - t_start:.0f} s)")
+    ir_m = make_ir(rng_for("ir-music"), 2.6, 3.2)
+    pre = S.mus.x + S.drm.x + S.bas.x * kick_duck(S.kit.kicks)[:, None] + 0.5 * reverb(S.rv.x, ir_m)
+    music = apply_edits(pre, S.edits) + S.post.x + 0.5 * reverb(S.prv.x, ir_m)
+    del pre
+    fx, frv, key, cues = build_sfx()
+    sfx = fx.x + 0.45 * reverb(frv.x, make_ir(rng_for("ir-sfx"), 1.3, 1.8, 6000, 2000))
+    print(f"music and effects rendered ({time.time() - t_start:.0f} s)")
+
+    meter = pyloudnorm.Meter(SR)
+    music *= 10 ** ((-16.0 - meter.integrated_loudness(music)) / 20)
+    sfx *= 10 ** ((-17.5 - meter.integrated_loudness(sfx)) / 20)
+    duck = duck_curve(key) * silence_curve(cues)
+    music *= duck[:, None]
+    t = np.arange(N) / SR
+    master_fade = np.clip((DUR - t) / 2.0, 0, 1) ** 2 * np.minimum(1, t / 0.01)
+    music *= master_fade[:, None]
+    sfx *= master_fade[:, None]
+    mix = hp(music + sfx, 25)
+    g_db = -14.0 - meter.integrated_loudness(mix)
+    for _ in range(5):                                       # normalise, limit, re-measure
+        out, g_lim = limiter(mix * 10 ** (g_db / 20))
+        lufs = meter.integrated_loudness(out)
+        if abs(lufs + 14.0) < 0.05:
+            break
+        g_db += -14.0 - lufs
+    tp = float(true_peak_env(out).max())
+    if tp > 10 ** (-1.0 / 20):
+        out *= 10 ** (-1.0 / 20) / tp
+    gain = 10 ** (g_db / 20) * g_lim[:, None]
+    stems = {"music": hp(music, 25) * gain, "sfx": hp(sfx, 25) * gain}
+
+    write_wav(RAW / "soundtrack.wav", out)
+    for k, v in stems.items():                               # float, so they sum exactly to the master without clipping
+        write_wav(RAW / "stems" / f"{k}.wav", v, "FLOAT")
+
+    # ---- validation
+    lufs, tp = meter.integrated_loudness(out), float(true_peak_env(out).max())
+    print(f"loudness {lufs:.2f} LUFS integrated; true peak {db(tp)} dBTP; sample peak {db(np.abs(out).max())} dBFS; "
+          f"limiter max reduction {db(g_lim.min())} dB; master gain {g_db:+.2f} dB")
+    assert np.all(np.isfinite(out)) and all(np.all(np.isfinite(v)) for v in stems.values()), "NaN or inf in the output"
+    assert np.abs(out).max() < 1.0, "clipping"
+    gr = -20 * np.log10(g_lim)
+    hot = np.flatnonzero(gr > 3.0)
+    if len(hot):
+        groups = np.split(hot, np.flatnonzero(np.diff(hot) > int(0.25 * SR)) + 1)
+        print("limiter > 3 dB:", ", ".join(f"{g[0] / SR:.2f}s +{(g[-1] - g[0]) / SR:.2f}s max {gr[g].max():.1f} dB" for g in groups))
+    print(f"no NaN; no clipping; stem peaks: " + ", ".join(f"{k} {db(np.abs(v).max())} dBFS" for k, v in stems.items()))
+    acts = []
+    for name, a, b in plan.ACTS:
+        seg = out[int(tbar(a) * SR): int(tbar(b) * SR)]
+        rms = db(np.sqrt(np.mean(seg ** 2)))
+        mus_rms = db(np.sqrt(np.mean(stems["music"][int(tbar(a) * SR): int(tbar(b) * SR)] ** 2)))
+        fx_rms = db(np.sqrt(np.mean(stems["sfx"][int(tbar(a) * SR): int(tbar(b) * SR)] ** 2)))
+        print(f"  {name:8s} bars {a:3d}-{b:3d}  {tbar(a):6.1f}-{tbar(b):6.1f} s  RMS {rms:6.1f} dBFS  (music {mus_rms:6.1f}, sfx {fx_rms:6.1f})")
+        acts.append({"name": name, "bars": [a, b], "t0": round(tbar(a), 3), "t1": round(tbar(b), 3), "key": ACT_KEYS[name], "rms_dbfs": rms})
+
+    # ---- timeline
+    shots = []
+    for s in plan.SHOTS:
+        shots.append({"id": s["id"], "mod": s["mod"], "beat": s["beat"], "beats": s["beats"], "t0": round(tb(s["beat"]), 3),
+                      "t1": round(tb(s["beat"] + s["beats"]), 3), "cues": [c for c in cues if c["shot"] == s["id"]],
+                      "lines": [{"beat": s["beat"] + o, "t": round(tb(s["beat"] + o), 3), "who": w, "text": x, "kind": kd}
+                                for o, w, x, kd in s["lines"]]})
+    timeline = {
+        "slug": "fight-vs", "duration": round(DUR, 3), "sample_rate": SR, "bpm": plan.BPM, "beat": BEAT, "bar": BAR, "beats_per_bar": 4,
+        "beats": [round(tb(i), 3) for i in range(NBEATS)], "bars": [round(tbar(b), 3) for b in range(NBEATS // 4)],
+        "acts": acts, "chords": CHART, "shots": shots,
+        "music": {"events": sorted(S.events, key=lambda e: e["t"]),
+                  "silences": [[c["t"], c["end"]] for c in cues if c["sfx"] == "silence"],
+                  "dead_stops": [[round(e[1], 3), round(e[2], 3)] for e in S.edits if e[0] == "gate"],
+                  "stutters": [[round(e[1], 3), round(e[2], 3)] for e in S.edits if e[0] == "stutter"],
+                  "tape_stops": [[round(e[1], 3), round(e[1] + e[2], 3)] for e in S.edits if e[0] == "tape"],
+                  "slow_motion": [[round(e[3], 3), round(e[4], 3)] for e in S.edits if e[0] == "slowmo"]},
+        "ambience": [{"t0": round(tbar(118), 3), "t1": round(DUR, 3), "what": "soft wind bed under the outro (score ambience)"}],
+        "master": {"lufs": round(lufs, 2), "true_peak_dbtp": db(tp), "sample_peak_dbfs": db(np.abs(out).max())},
+    }
+    (RAW / "timeline.json").write_text(json.dumps(timeline, indent=1))
+    print(f"wrote {RAW / 'soundtrack.wav'}, stems and timeline.json: {len(cues)} cues, {len(S.events)} music events "
+          f"({time.time() - t_start:.0f} s)")
+    if overview:
+        plot_overview(out, overview)
+
+
+def plot_overview(x: np.ndarray, path: str):
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    m = x.mean(axis=1)
+    hop = int(0.05 * SR)
+    k = len(m) // hop
+    blk = m[: k * hop].reshape(k, hop)
+    tt = np.arange(k) * 0.05
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(18, 7), sharex=True, gridspec_kw={"height_ratios": [1, 1.4]})
+    a1.fill_between(tt, blk.min(axis=1), blk.max(axis=1), color="#3a6", lw=0)
+    a1.plot(tt, np.sqrt((blk ** 2).mean(axis=1)), color="#123", lw=0.6)
+    a1.set_ylim(-1, 1)
+    d = signal.resample_poly(m, 1, 3)
+    f, ts, Z = signal.spectrogram(d, 16000, nperseg=2048, noverlap=1024)
+    a2.pcolormesh(ts, f, 10 * np.log10(Z + 1e-12), shading="auto", cmap="magma", vmin=-110, vmax=-30)
+    a2.set_yscale("symlog", linthresh=200)
+    a2.set_ylim(30, 8000)
+    for ax in (a1, a2):
+        for name, a, b in plan.ACTS:
+            ax.axvline(tbar(a), color="w" if ax is a2 else "k", lw=0.8, ls="--")
+    for name, a, b in plan.ACTS:
+        a1.text(tbar(a) + 0.5, 0.88, name, fontsize=9)
+    a2.set_xlabel("seconds")
+    fig.tight_layout()
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    fig.savefig(path, dpi=70)
+    print("overview:", path)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--overview", help="also render a waveform + spectrogram PNG here")
+    sys.exit(build(ap.parse_args().overview))
