@@ -299,7 +299,7 @@ function bladeShape(ctx, tip, ang, len, w, { alpha = 1, glintU = null } = {}) {
   if (glintU !== null) {
     const g = P(glintU, w * 0.25);
     ctx.globalCompositeOperation = 'lighter';
-    K.twinkle(ctx, g[0], g[1], w * 2.6, { rot: 0.2, color: '#FFFFFF', glow: '#DDEBFF' });
+    K.twinkle(ctx, g[0], g[1], w * 1.8, { rot: 0.2, color: '#FFFFFF', glow: '#DDEBFF' });
   }
   ctx.restore();
 }
@@ -470,7 +470,7 @@ function s11(g, t, F, P, S) {
   const db = t - beamT;
   const bo = boilOf(t);
 
-  const cA = [735, 805, 2.15, -0.03], cB = [742, 800, 2.3, -0.035], cC = [905, 590, 1.28, -0.06], cD = [915, 572, 1.33, -0.065];
+  const cA = [745, 750, 1.85, -0.06], cB = [752, 742, 1.97, -0.065], cC = [860, 640, 1.5, -0.08], cD = [872, 625, 1.56, -0.085];
   let cv;
   if (db < 0) cv = mixA(cA, cB, smooth(u / Math.max(0.05, beamT - T0)));
   else if (db < 0.34) cv = mixA(cB, cC, outCubic(db / 0.34));
@@ -499,12 +499,14 @@ function s11(g, t, F, P, S) {
   ctx.save();
   V.apply(ctx);
   // the skid
-  dustBurst(ctx, t, T0, bx - 40, gy - 4, hB * 0.32, { seed: 3, grow: 0.25, life: 0.9, alpha: 0.85 });
+  dustBurst(ctx, t, T0, bx - 34, gy - 3, hB * 0.2, { seed: 3, grow: 0.22, life: 0.8, alpha: 0.75 });
   K.debris(ctx, { seed: 5, t, t0: T0, x: bx - 10, y: gy - 3, n: 7, speed: 380, spread: 1.0, angle: -2.6, gravity: 1800, size: 5, colors: ROCK, ground: gy });
   // the backblast on the ground
   groundRing(ctx, t, beamT, bx, gy, 20, hB * 1.5, { dur: 0.32, width: 10 });
-  dustBurst(ctx, t, beamT, bx - hB * 0.25, gy - 6, hB * 0.4, { seed: 7, grow: 0.3, life: 1.2 });
+  dustBurst(ctx, t, beamT, bx - hB * 0.25, gy - 4, hB * 0.26, { seed: 7, grow: 0.3, life: 1.1, alpha: 0.8 });
   const A = drawFighter(ctx, 'bakugo', p, { ...o, t, boil: bo, wind, expression, dirt: 0.12 });
+  // the landing blast he rode in on: palm pops as his feet bite
+  if (A) for (const [hd, sd] of [[A.handR, 1], [A.handL, 2]]) FX.explosion(ctx, hd[0], hd[1], hB * 0.09, { t, t0: T0 + 0.02 * sd, size: 'pop', seed: 60 + sd, debris: false });
   const palm = add(A.handR, aim, hB * 0.035);
   FX.apBeam(ctx, palm[0], palm[1], palm[0] + aim[0] * 3200, palm[1] + aim[1] * 3200, { t, t0: beamT, width: 36, charge: 0.36, hold: 1.4, fade: 0.3, seed: 11 });
   if (db >= 0 && db < 0.3) K.shockRing(ctx, palm[0], palm[1], lerp(10, hB * 0.9, outCubic(db / 0.3)), { width: 12 * (1 - db / 0.3), alpha: 1 - db / 0.3, halo: 0.3 });
@@ -517,7 +519,7 @@ function s11(g, t, F, P, S) {
   if (fb >= 0 && fb < 8) K.concentrationLines(ctx, { cx: pS[0], cy: pS[1], n: 110, inner: 260, outer: 2400, color: INK, alpha: 0.4 * (1 - fb / 8), seed: 5, boil: fb });
   FX.impactFlash(ctx, { t, t0: beamT, color: '#FFE2A8', dur: 0.18, alpha: 0.6 });
   ash(ctx, t, 12, 0.8);
-  drawLines(g, t, P, S, {}, { attackAt: { bakugo: [1360, 250] } });
+  drawLines(g, t, P, S, {}, { attackAt: { bakugo: [500, 200] } });
 }
 
 // ============================================================================================ S12
@@ -556,7 +558,7 @@ function s12(g, t, F, P, S) {
 
   // camera: follow Mikasa tight, then the blast pushes it out to show the corner and the debris
   const cTrack = [...camF(Math.min(t, boomT)), 1.38, 0.03];
-  const cWide = [1010, 430, 1.0, 0], cEnd = [975, 480, 1.05, -0.01];
+  const cWide = [1110, 410, 1.0, 0], cEnd = [1075, 465, 1.05, -0.01];
   let cv;
   if (t < boomT) cv = cTrack;
   else if (t < boomT + 0.3) cv = mixA(cTrack, cWide, outCubic((t - boomT) / 0.3));
@@ -654,7 +656,7 @@ function s12(g, t, F, P, S) {
     V.apply(ctx);
     ctx.fillStyle = ink;
     ctx.fillRect(Hc[0], -2000, 3000, 5000);
-    ctx.lineCap = 'round'; ctx.strokeStyle = ink; ctx.lineWidth = 44;
+    ctx.lineCap = 'round'; ctx.strokeStyle = ink; ctx.lineWidth = 26;
     ctx.beginPath(); ctx.moveTo(B0[0], B0[1]); ctx.lineTo(Hc[0], Hc[1]); ctx.stroke();
     ctx.fillStyle = paper;
     ctx.beginPath(); ctx.arc(Hc[0], Hc[1], 150, 0, TAU); ctx.fill();
@@ -690,10 +692,10 @@ function s13(g, t, F, P, S) {
   glow(ctx, sun[0], sun[1], 520, '#FFC77A', 0.55);
   glow(ctx, sun[0], sun[1], 190, '#FFF3D6', 0.85);
 
-  // Levi's dive in screen space: from the sun toward Deku, growing as he nears
+  // Levi's dive in screen space: from the sun toward Deku, growing as he nears (ends centre-right, clear of Deku)
   const keys = [
-    [zipT, sun[0] + 10, sun[1] - 30], [T0 + 0.35, sun[0] - 90, sun[1] - 10], [whooshT - 0.15, sun[0] - 250, sun[1] + 30],
-    [whooshT, sun[0] - 360, sun[1] + 50], [senseT, sun[0] - 520, sun[1] + 70], [S.t1, sun[0] - 760, sun[1] + 110],
+    [zipT, sun[0] + 10, sun[1] - 30], [T0 + 0.35, sun[0] - 70, sun[1] - 15], [whooshT - 0.15, sun[0] - 190, sun[1] + 20],
+    [whooshT, sun[0] - 270, sun[1] + 40], [senseT, sun[0] - 380, sun[1] + 70], [S.t1, sun[0] - 520, sun[1] + 140],
   ];
   const [lx, ly] = keyed(keys, t);
   const near = smooth((t - zipT) / (S.t1 - zipT)) ** 1.35;
@@ -720,15 +722,21 @@ function s13(g, t, F, P, S) {
   if (LA && LA.bladeR) for (const bl of [LA.bladeR, LA.bladeL]) if (bl) K.twinkle(ctx, bl[1][0], bl[1][1], 14 + 50 * near, { alpha: 0.5 + 0.5 * Math.sin(t * 40 + bl[1][0] * 0.01) ** 2, rot: 0.4 });
   glow(ctx, sun[0] - 20, sun[1], 90, '#FFFFFF', 0.25);
 
-  // Deku: the near shoulder and head, backlit, Full Cowl crackling
-  const hx = 300, hy = 770, hr = 370;
+  // Deku in the foreground: his head in profile as a dark silhouette against the glare, a warm rim on the edge
+  // facing the sun, Full Cowl crackling; on the sense his eye flares green
+  const hx = 215, hy = 870, hr = 300;
   const sense = t >= senseT;
-  drawFace(ctx, 'deku', hx, hy, hr, {
-    ...HERO, turn: 0.86, tilt: -0.04, look: [1, -0.45], expression: sense ? 'determined' : 'focused', colors: BACKLIT,
-    glowEyes: sense ? 0.9 : 0.25, t, boil: bo, wind: [-0.5, -0.15], light: [1, -0.25],
-  });
-  FX.cowlLightning(ctx, { x: hx - hr * 1.0, y: hy - hr * 1.3, w: hr * 2.1, h: hr * 1.9 }, { t, seed: 9, level: sense ? 0.7 : 0.45 });
-  FX.dangerSense(ctx, hx + 40, hy - hr * 0.25, hr * 1.15, { t, t0: senseT, n: 10, seed: 4 });
+  const fo = { ...HERO, turn: 0.93, tilt: -0.06, look: [1, -0.45], expression: sense ? 'determined' : 'focused', t, boil: bo, wind: [-0.5, -0.15], bust: true };
+  drawFace(ctx, 'deku', hx + 7, hy - 4, hr, { ...fo, silhouette: '#FFB27A' });
+  const DF = drawFace(ctx, 'deku', hx, hy, hr, { ...fo, colors: BACKLIT, light: [1, -0.25] });
+  FX.cowlLightning(ctx, { x: hx - hr * 0.9, y: hy - hr * 1.45, w: hr * 1.9, h: hr * 1.8 }, { t, seed: 9, level: sense ? 0.65 : 0.42, width: 0.55 });
+  if (DF && DF.eyeR) {
+    const ge = sense ? 1 : 0.35 + 0.15 * Math.sin(t * 9);
+    glow(ctx, DF.eyeR[0], DF.eyeR[1], hr * 0.32 * ge, '#5CFF8A', 0.75 * ge);
+    K.twinkle(ctx, DF.eyeR[0], DF.eyeR[1], hr * 0.08 * (0.6 + ge), { color: '#E9FFF1', glow: '#5CFF8A', alpha: ge });
+  }
+  const senseC = [hx + hr * 0.15, hy - hr * 0.45];
+  FX.dangerSense(ctx, senseC[0], senseC[1], hr * 0.92, { t, t0: senseT, n: 9, seed: 4 });
 
   const fw = fIn(t, whooshT);
   if (fw >= 0 && fw < 12) K.concentrationLines(ctx, { cx: lx, cy: ly, n: 90, inner: 160 + 300 * near, outer: 2400, color: '#FFF1D6', alpha: 0.35 * (1 - fw / 12), seed: 6, boil: fw });
@@ -737,8 +745,8 @@ function s13(g, t, F, P, S) {
   // Danger Sense: a negative flash of the threat
   impactBW(ctx, t, senseT, { at: [lx, ly], seed: 31, frames: 2, neg: [true, true], inner: 260, n: 40 }, (ink) => {
     drawFighter(ctx, 'levi', lPose, { ...lo, silhouette: ink });
-    drawFace(ctx, 'deku', hx, hy, hr, { ...HERO, turn: 0.86, tilt: -0.04, t, silhouette: ink });
-    FX.dangerSense(ctx, hx + 40, hy - hr * 0.25, hr * 1.15, { t, t0: senseT, n: 10, seed: 4, color: ink });
+    drawFace(ctx, 'deku', hx, hy, hr, { ...fo, silhouette: ink });
+    FX.dangerSense(ctx, senseC[0], senseC[1], hr * 0.92, { t, t0: senseT, n: 9, seed: 4, color: ink, ink: '#0B0B12' });
   });
 }
 
@@ -759,40 +767,42 @@ function s14(g, t, F, P, S) {
 
   // the face: leaning back, eyes tracking the blade; a slow drift of the head back
   const lean = -0.36 - 0.08 * smooth(u / 0.8);
-  const fx = 760 - 30 * smooth(u / 0.8), fy = 700 + 10 * smooth(u / 0.8);
+  const fx = 760 - 30 * smooth(u / 0.8), fy = 640 + 10 * smooth(u / 0.8);
   const FA = drawFace(ctx, 'deku', fx, fy, 300, {
     ...HERO, turn: 0.7, tilt: lean, look: [0.75, -0.75], expression: 'shocked', t: ts, boil: bo, wind: [0.2, -0.35], glowEyes: 0.3, dirt: 0.12,
   });
-  FX.cowlLightning(ctx, { x: fx - 330, y: fy - 420, w: 660, h: 760 }, { t: ts, seed: 12, level: 0.35, alpha: 0.85 });
+  FX.cowlLightning(ctx, { x: fx - 330, y: fy - 420, w: 660, h: 760 }, { t: ts, seed: 12, level: 0.3, alpha: 0.55, width: 0.7 });
 
   // the blade: a steady crawl right to left, its edge an inch above his face at the slash cue
-  const top = FA && FA.top ? FA.top : [fx, fy - 380];
   const eyes = FA && FA.eyes ? FA.eyes : [fx + 120, fy - 40];
-  const ang = -0.16;
-  const passY = lerp(eyes[1], top[1], 0.42);
+  const ang = -0.12;                                // the blade runs back from the tip up-right toward Levi's hand
+  const passY = eyes[1] - 175;                      // through the tips of the bangs, just above the brow
   const tipX = (tt) => eyes[0] + 40 - 1150 * (tt - slashT);
-  const tip = [tipX(t), passY - 34 + Math.tan(ang) * (tipX(t) - eyes[0])];
-  for (let k = 3; k >= 1; k--) bladeShape(ctx, [tip[0] + k * 70, tip[1] - k * 70 * Math.tan(ang)], -ang + Math.PI, 1700, 46, { alpha: 0.12 * (4 - k) });
-  bladeShape(ctx, tip, -ang + Math.PI, 1700, 46, { glintU: 200 + 900 * clamp((t - slashT + 0.15) / 0.6) });
-  const tip0 = [eyes[0] + 40, passY - 34];        // where the tip was on the cue: the trail stays there
+  const tipAt = (tt) => [tipX(tt), passY + Math.tan(ang) * (tipX(tt) - eyes[0]) * -1];
+  const tip = tipAt(t);
+  for (let k = 3; k >= 1; k--) bladeShape(ctx, tipAt(t - k * 0.05), ang, 1700, 44, { alpha: 0.1 * (4 - k) });
+  bladeShape(ctx, tip, ang, 1700, 44, { glintU: 150 + 800 * clamp((t - slashT + 0.15) / 0.6) });
+  const tip0 = tipAt(slashT);                       // where the tip was on the cue: the trail stays there
   FX.slashArc(ctx, tip0[0] + 600, tip0[1] + 4200, 4200, -Math.PI / 2 + 0.16, -Math.PI / 2 + 0.02, { t, t0: slashT, width: 26, life: 0.5, sweep: 0.2 });
 
-  // cut strands floating up and back
+  // cut strands: flicked up and forward off the bangs by the pass, then hanging in the slowed air
   const dS = t - slashT;
   if (dS >= 0) {
     ctx.save();
     ctx.lineCap = 'round';
+    const kD = 1 - Math.exp(-dS * 5);               // decelerating drift
     for (let i = 0; i < 7; i++) {
-      const x0 = lerp(eyes[0] - 120, eyes[0] + 140, H(3, i, 1)), y0 = passY + 6 + 12 * H(3, i, 2);
-      const vx = -40 - 50 * H(3, i, 3), vy = -25 - 35 * H(3, i, 4);
-      const x = x0 + vx * dS, y = y0 + vy * dS + 18 * Math.sin(dS * 3 + i);
+      const x0 = lerp(eyes[0] - 30, eyes[0] + 110, H(3, i, 1)), y0 = passY + 8 + 14 * H(3, i, 2);
+      const vx = 10 + 60 * H(3, i, 3), vy = -(70 + 70 * H(3, i, 4));
+      const x = x0 + (vx / 5) * kD * 5 * 0.4, y = y0 + (vy / 5) * kD * 5 * 0.4 + 6 * Math.sin(dS * 4 + i);
       const a = H(3, i, 5) * TAU + dS * (H(3, i, 6) - 0.5) * 2.4;
-      const L = 50 + 50 * H(3, i, 7);
-      ctx.globalAlpha = clamp(1 - dS / 0.7);
-      ctx.strokeStyle = '#1F3B2C'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a + 0.5) * L * 0.6, y + Math.sin(a + 0.5) * L * 0.6, x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
-      ctx.strokeStyle = '#3E6B4F'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + Math.cos(a + 0.5) * L * 0.6, y + Math.sin(a + 0.5) * L * 0.6, x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.stroke();
+      const L = 60 + 50 * H(3, i, 7);
+      const c1 = [x + Math.cos(a + 0.5) * L * 0.6, y + Math.sin(a + 0.5) * L * 0.6], e = [x + Math.cos(a) * L, y + Math.sin(a) * L];
+      ctx.globalAlpha = clamp(1.2 - dS / 0.6);
+      for (const [col, lw] of [['#BFF2CF', 12], ['#1F3B2C', 8], ['#3E6B4F', 3]]) {
+        ctx.strokeStyle = col; ctx.lineWidth = lw;
+        ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(c1[0], c1[1], e[0], e[1]); ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -811,12 +821,12 @@ function s14(g, t, F, P, S) {
 // rel: the blade point that meets the gauntlet, relative to Levi's feet (scale 0.3, facing -1), measured from the
 // rig for exactly these poses; it fixes where each clang's sparks fly from after the hit frame.
 const S15_STRIKES = [
-  { cue: ['clang', 0], lp: 'slashA', blade: 'R', hand: 'R', push: 30, dir: -2.4, rel: [-83, -187] },
-  { cue: ['clang', 1], lp: 'slashB', blade: 'L', hand: 'L', push: 30, dir: -1.9, rel: [-72, -243] },
-  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 }, rel: [-95, -207] },
-  { cue: ['clang', 3], lp: 'slashA', blade: 'R', hand: 'L', push: 32, dir: -2.1, rel: [-83, -187] },
-  { cue: ['slash', 0], lp: 'slashC', blade: 'R', hand: null, push: 26, rel: [-77, -206] },
-  { cue: ['clang', 4], lp: 'slashA', blade: 'R', hand: 'R', push: 105, dir: -2.3, big: true, rel: [-83, -187] },
+  { cue: ['clang', 0], lp: 'slashA', blade: 'R', hand: 'R', push: 30, dir: -2.4, rel: [-98, -185] },
+  { cue: ['clang', 1], lp: 'slashB', blade: 'L', hand: 'L', push: 30, dir: -1.9, rel: [-69, -257] },
+  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 }, rel: [-106, -217] },
+  { cue: ['clang', 3], lp: 'slashA', blade: 'R', hand: 'L', push: 32, dir: -2.1, rel: [-98, -185] },
+  { cue: ['slash', 0], lp: 'slashC', blade: 'R', hand: null, push: 26, rel: [-91, -209] },
+  { cue: ['clang', 4], lp: 'slashA', blade: 'R', hand: 'R', push: 105, dir: -2.3, big: true, rel: [-98, -185] },
 ];
 
 function s15(g, t, F, P, S) {
@@ -832,7 +842,7 @@ function s15(g, t, F, P, S) {
     for (const h of hits) x -= h.push * smooth((tt - h.time) / (h.big ? 0.3 : 0.12));
     return x;
   };
-  const xLAt = (tt) => xDAt(tt) + 182 + 10 * smooth((tt - slashT) / 0.2) - 10 * smooth((tt - lastT) / 0.3);
+  const xLAt = (tt) => xDAt(tt) + 205 + 10 * smooth((tt - slashT) / 0.2) - 10 * smooth((tt - lastT) / 0.3);
   const xD = xDAt(t), xL = xLAt(t);
   const gy = 930, sc = 0.3;
   for (const h of hits) h.at = [xLAt(h.time) + h.rel[0], gy + h.rel[1]];
@@ -847,7 +857,7 @@ function s15(g, t, F, P, S) {
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), d), t, seed: 1 });
 
   // Levi's pose: ready crouch -> strike (snapped in) -> follow-through -> ready ...
-  const ready = pose('bladeStance');
+  const ready = lerpPose(pose('bladeStance'), pose('stance'), 0.45);
   const lKeys = [];
   hits.forEach((h, i) => {
     const sp = pose(h.lp, h.o || {});
@@ -870,7 +880,7 @@ function s15(g, t, F, P, S) {
   let C = null;
   if (live && LA) {
     const bl = LA['blade' + live.blade];
-    if (bl) C = mixP(bl[0], bl[1], 0.42);
+    if (bl) C = mixP(bl[0], bl[1], 0.28);
   }
   // Deku: guard, with the striking hand placed on the blade
   const o = { x: xD, y: gy, scale: sc, facing: 1 };
@@ -893,7 +903,7 @@ function s15(g, t, F, P, S) {
 
   // skid dust at each push, sparks and a star flash at each clang
   for (const h of hits) {
-    dustBurst(ctx, t, h.time, xDAt(h.time) - 30, gy - 4, h.big ? 70 : 38, { seed: 30 + h.i, grow: 0.25, life: h.big ? 1.1 : 0.6, alpha: 0.8 });
+    dustBurst(ctx, t, h.time, xDAt(h.time) - 30, gy - 3, h.big ? 44 : 22, { seed: 30 + h.i, grow: 0.25, life: h.big ? 0.9 : 0.5, alpha: 0.7, flat: 0.55 });
     if (!h.hand) continue;
     const at = h.at;
     FX.metalSparks(ctx, at[0], at[1], { t, t0: h.time, dir: h.dir, n: h.big ? 34 : 24, seed: 50 + h.i, spread: 1.9, speed: h.big ? 700 : 520, size: h.big ? 0.7 : 0.55 });
