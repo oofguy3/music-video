@@ -141,9 +141,10 @@ function skyFill(c, b, horizon, span = 1150) {
 export function sunDisc(c, x, y, R = 48) {
   c.save();
   c.globalCompositeOperation = 'lighter';
-  glow(c, x, y, R * 17, '#FF7A30', 0.3);
-  glow(c, x, y, R * 6.5, '#FFA94C', 0.42);
-  glow(c, x, y, R * 2.4, '#FFE0A0', 0.55);
+  const g = c.createRadialGradient(x, y, 0, x, y, R * 17);
+  g.addColorStop(0, 'rgba(255,236,190,0.95)'); g.addColorStop(0.07, 'rgba(255,200,120,0.6)'); g.addColorStop(0.2, 'rgba(255,150,70,0.34)');
+  g.addColorStop(0.5, 'rgba(255,110,50,0.12)'); g.addColorStop(1, 'rgba(255,100,40,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 17, 0, TAU); c.fill();
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = PAL.sunRim; c.beginPath(); c.arc(x, y, R * 1.1, 0, TAU); c.fill();
   c.fillStyle = PAL.sun; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
@@ -268,23 +269,40 @@ function skyline(c, b, L) {
  * A rising smoke column from (x, y): dark grey-brown puffs lit warm on the sun side, swelling, leaning
  * with the wind and fading into the sky as they climb h px (a puff takes ~22 s / rate to rise).
  */
-export function smokeColumn(c, x, y, { t = 0, seed = 1, h = 650, w = 70, lean = 0.35, alpha = 1, rate = 1, n = 18, colors = PAL.smoke, sky = '#6A4766' } = {}) {
+export function smokeColumn(c, x, y, { t = 0, seed = 1, h = 650, w = 70, lean = 0.35, alpha = 1, rate = 1, n = 10, colors = PAL.smoke, sky = '#6A4766' } = {}) {
   if (alpha <= 0.002) return;
-  const sd = (seed | 0) * 37 + 5, P = [];
-  for (let k = 0; k < n; k++) {
-    const ph = fract(t * 0.045 * rate + (k + 0.4 * H(sd, k, 1)) / n);
-    const r = w * (0.45 + 1.5 * ph) * (0.8 + 0.4 * H(sd, k, 2));
-    P.push([ph, x + lean * ph * h * (0.6 + 0.4 * ph) + Math.sin(t * 0.35 + k * 1.7) * w * 0.25 * ph, y - ph * h, r]);
-  }
-  P.sort((a, b) => b[0] - a[0]);
+  const sd = (seed | 0) * 37 + 5, m = 16;
+  const cxAt = (u) => x + lean * u * h * (0.6 + 0.4 * u) + Math.sin(t * 0.35 + u * 5 + sd) * w * 0.2 * u;
+  const hwAt = (u) => w * (0.4 + 1.2 * u);
+  const fadeAt = (u) => (1 - smooth((u - 0.4) / 0.6)) * smooth(u / 0.04);
+  const baseAt = (u) => mixHex(colors[1], sky, Math.min(1, u * 0.9));
+  const L = [];
+  for (let k = 0; k < n; k++) for (const side of [-1, 1]) L.push([fract(t * 0.045 * rate + (k + 0.5 * H(sd, k, side + 3)) / n), side, H(sd, k, side + 7)]);
   c.save();
   c.globalAlpha *= alpha;
   const A0 = c.globalAlpha;
-  for (const [ph, px, py, r] of P) {
-    c.globalAlpha = A0 * (1 - smooth((ph - 0.5) / 0.5)) * smooth(ph / 0.06);
-    c.fillStyle = mixHex(colors[2], '#9A5878', ph); c.beginPath(); c.arc(px - r * 0.14, py + r * 0.06, r, 0, TAU); c.fill();
-    c.fillStyle = mixHex(colors[1], sky, ph * 0.8); c.beginPath(); c.arc(px + r * 0.05, py - r * 0.02, r * 0.95, 0, TAU); c.fill();
-    c.fillStyle = mixHex(colors[0], sky, ph * 0.6); c.beginPath(); c.arc(px + r * 0.3, py - r * 0.08, r * 0.55, 0, TAU); c.fill();
+  // lumps on both edges rising with t: warm-lit on the sun side (left), shaded on the right
+  for (const [u, side, q] of L) {
+    const hw = hwAt(u), r = hw * (0.5 + 0.3 * q);
+    c.globalAlpha = A0 * fadeAt(u);
+    c.fillStyle = side < 0 ? mixHex(colors[2], '#9A5878', u) : mixHex(colors[0], sky, u * 0.5);
+    c.beginPath(); c.arc(cxAt(u) + side * hw * 0.55 + side * r * 0.12, y - u * h + r * 0.05, r, 0, TAU); c.fill();
+  }
+  // the body, dark at the base and melting into the sky
+  c.globalAlpha = A0;
+  const g = c.createLinearGradient(0, y, 0, y - h);
+  g.addColorStop(0, rgba(colors[1], 1)); g.addColorStop(0.4, rgba(baseAt(0.4), 1)); g.addColorStop(1, rgba(sky, 0));
+  c.fillStyle = g;
+  c.beginPath();
+  for (let i = 0; i <= m; i++) { const u = i / m; c.lineTo(cxAt(u) - hwAt(u) * 0.8, y - u * h); }
+  for (let i = m; i >= 0; i--) { const u = i / m; c.lineTo(cxAt(u) + hwAt(u) * 0.8, y - u * h); }
+  c.closePath(); c.fill();
+  // body-coloured lumps over the rims leave lit / shaded crescents on the outside
+  for (const [u, side, q] of L) {
+    const hw = hwAt(u), r = hw * (0.5 + 0.3 * q);
+    c.globalAlpha = A0 * fadeAt(u);
+    c.fillStyle = baseAt(u);
+    c.beginPath(); c.arc(cxAt(u) + side * hw * 0.55 - side * r * 0.1, y - u * h - r * 0.04, r * 0.94, 0, TAU); c.fill();
   }
   c.restore();
 }
@@ -471,7 +489,7 @@ export function rubblePile(c, x0, x1, y, h, { seed = 1, alpha = 1 } = {}) {
 // ------------------------------------------------------------------------------------- the boulevard (3D)
 
 const XF = 13.5, XC = 9, ZN = 0.8, ZFAR = 440;
-const SUN_KX = -0.54, SUN_KE = 0.085;                 // the sun's direction: x per z (screen-left) and its elevation slope
+const SUN_KX = -0.54, SUN_KE = 0.14;              // the sun's direction: x per z (screen-left) and its elevation slope
 const LZ = (2 * XF) / -SUN_KX;                         // light crossing the street travels this far towards the camera
 const LDROP = Math.hypot(2 * XF, LZ) * SUN_KE;         // and drops this much
 const WORLDS = new Map();
