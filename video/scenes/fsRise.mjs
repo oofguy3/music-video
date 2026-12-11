@@ -550,7 +550,7 @@ function s38(g, t, F, P, S) {
 // rubble lifts off the ground and floats up, green arcs and orange sparks swirl up together between them. Bakugo looks
 // back over his shoulder: "Don't slow me down, Deku!". A slow push in with a slight roll.
 
-const S39S = 0.94;
+const S39S = 0.87;
 const D39 = pose('stance', { lean: 0.06, head: 0.02, lookX: 0.25, expr: 'determined' });
 const B39 = pose('stance', { lean: 0.1, handR: 'claw', handL: 'claw', sR: 0.75, eR: 1.6, wR: 0.9, sL: 1.15, eL: 1.0, wL: 0.9, expr: 'grin' });
 const B39_LOOK = pose('lookBack', { handR: 'claw', handL: 'claw', lookY: -0.05, expr: 'shout' });
@@ -566,7 +566,7 @@ function s39(g, t, F, P, S) {
   const rot = lerp(-0.02, 0.015, k);
   const d = jolt(t, wT, 5, 0.2, 391);
   const zN = lerp(1.0, 1.08, k);
-  const N = nearCam([965, 1000 - lerp(515, 505, k) / zN], zN, rot, d);
+  const N = nearCam([965, 1000 - lerp(520, 515, k) / zN], zN, rot, d);
   const V = backdrop(ctx, t, shaken({ x: -100, y: lerp(-560, -600, k), zoom: lerp(1.4, 1.46, k), rot }, mixP([0, 0], d, 0.4)));
   void V;
   const gustK = smooth(span(t, wT, wT + 0.35));
@@ -601,7 +601,7 @@ function s39(g, t, F, P, S) {
   const bp = lerpPose(B39, B39_LOOK, lookK);
   const dp = lerpPose(D39, { ...D39, headTurn: 0.2, lookX: -0.5 }, smooth(span(t, lineT + 0.4, lineT + 0.8)));
   const breath = Math.sin(t * TAU * 0.9);
-  const pd = restOn('deku', dp, 760, gy, S39S, -1), pb = restOn('bakugo', bp, 1165, gy, S39S, 1);
+  const pd = restOn('deku', dp, 775, gy, S39S, -1), pb = restOn('bakugo', bp, 1150, gy, S39S, 1);
   const DA = drawFighter(ctx, 'deku', dp, { x: pd[0], y: pd[1] + 3 * breath, anchor: 'pelvis', scale: S39S, facing: -1, ...DEKU, t, boil: bo, wind, glowEyes: 0.7 + 0.1 * Math.sin(t * 13), sweat: 0.3 });
   const BA = drawFighter(ctx, 'bakugo', bp, { x: pb[0], y: pb[1] - 3 * breath, anchor: 'pelvis', scale: S39S, facing: 1, ...BAKU, t, boil: bo, wind, glowEyes: 0.35, sweat: 0.3 });
   if (DA) {

@@ -296,6 +296,8 @@ function writeAtomic(file, data) {
 // ---------------------------------------------------------------------------------------------------------------
 // Parent main
 
+class UsageError extends Error {}
+
 function parseArgs(argv) {
   const VALUE = new Set(['slug', 'range', 'workers', 'out', 'motion', 'treatment']);
   const FLAG = new Set(['all', 'help']);
@@ -305,15 +307,17 @@ function parseArgs(argv) {
     const k = a.startsWith('--') ? a.slice(2) : a === '-h' ? 'help' : null;
     if (k !== null && FLAG.has(k)) out[k] = true;
     else if (k !== null && VALUE.has(k)) {
-      if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new Error(`--${k} needs a value`);
+      if (argv[i + 1] === undefined || argv[i + 1].startsWith('--')) throw new UsageError(`--${k} needs a value`);
       out[k] = argv[++i];
-    } else throw new Error(`unknown argument "${a}" (see --help)`);
+    } else throw new UsageError(`unknown argument "${a}"`);
   }
   return out;
 }
 
+/** The header comment (everything up to the first line that is not a comment). */
 function usage() {
-  return fs.readFileSync(SELF, 'utf8').split('\n').slice(1).filter((l) => l.startsWith('//')).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
+  const lines = fs.readFileSync(SELF, 'utf8').split('\n').slice(1);
+  return lines.slice(0, lines.findIndex((l) => !l.startsWith('//'))).map((l) => l.replace(/^\/\/ ?/, '')).join('\n');
 }
 
 async function main() {
@@ -326,7 +330,7 @@ async function main() {
   const treatmentPath = path.resolve(args.treatment || path.join(VIDEO, 'treatments', `${slug}.json`));
   const outDir = path.resolve(args.out || path.join(songDir, 'joins'));
   const workers = Number(args.workers ?? 2);
-  if (!Number.isInteger(workers) || workers < 1) throw new Error(`bad --workers ${args.workers}`);
+  if (!Number.isInteger(workers) || workers < 1) throw new UsageError(`bad --workers ${args.workers}`);
 
   const feats = Features.load(motionPath);
   const fps = feats.fps;
@@ -334,7 +338,8 @@ async function main() {
   const tl = new Treatment(spec, feats, null).timeline;   // times only: no scene module is needed for this
   const canvas = Array.isArray(spec.global?.canvas) && spec.global.canvas.length === 2 ? spec.global.canvas : [1920, 1080];
   const [cw, ch] = canvas.map((v) => 2 * Math.max(1, Math.round((v * 0.5) / 2)));   // half size, as render.mjs
-  const [ra, rb] = parseRange(typeof args.range === 'string' ? args.range : null, feats.n);
+  let ra, rb;
+  try { [ra, rb] = parseRange(typeof args.range === 'string' ? args.range : null, feats.n); } catch (e) { throw new UsageError(e.message); }
 
   const joins = [];
   for (let i = 1; i < tl.length; i++) {
@@ -452,7 +457,7 @@ if (process.argv.includes(CHILD_FLAG)) {
   child();
 } else {
   main().then((code) => process.exit(code), (e) => {
-    console.error(`[joins] ${e && e.stack ? e.stack : e}`);
+    console.error(e instanceof UsageError ? `[joins] ${e.message} (see --help)` : `[joins] ${e && e.stack ? e.stack : e}`);
     process.exit(2);
   });
 }
