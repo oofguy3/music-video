@@ -1,7 +1,8 @@
 """Builds the original score and every sound effect for "Deku & Bakugo vs Levi, Mikasa & Naoya" (slug fight-vs).
 
-    uv run python video/tools/fight_score.py [--overview PNG]
+    uv run python video/tools/fight_score.py [--overview PNG] [--out-dir DIR]
         -> out/fight-vs/raw/soundtrack.wav, out/fight-vs/raw/stems/{music,sfx}.wav, out/fight-vs/raw/timeline.json
+           (or the same three under DIR, e.g. a candidate build that leaves the live files alone)
 
 Everything is synthesised here, driven by the shot table in fight_plan.py (150 BPM, 4/4, 126 bars = 201.6 s):
 
@@ -1682,8 +1683,9 @@ ACT_KEYS = {"intro": "D minor", "clash": "D minor", "freeze": "D minor (Phrygian
             "counter": "E minor", "stands": "E minor", "finale": "E minor -> C major whiteout -> A pedal", "outro": "D major (Picardy)"}
 
 
-def build(overview: str | None = None):
+def build(overview: str | None = None, out_dir: Path | None = None):
     import time
+    out_dir = Path(out_dir) if out_dir is not None else RAW
     t_start = time.time()
     plan.check()
     S = Score()
@@ -1721,9 +1723,9 @@ def build(overview: str | None = None):
     gain = 10 ** (g_db / 20) * g_lim[:, None]
     stems = {"music": hp(music, 25) * gain, "sfx": hp(sfx, 25) * gain}
 
-    write_wav(RAW / "soundtrack.wav", out)
+    write_wav(out_dir / "soundtrack.wav", out)
     for k, v in stems.items():                               # float, so they sum exactly to the master without clipping
-        write_wav(RAW / "stems" / f"{k}.wav", v, "FLOAT")
+        write_wav(out_dir / "stems" / f"{k}.wav", v, "FLOAT")
 
     # ---- validation
     lufs, tp = meter.integrated_loudness(out), float(true_peak_env(out).max())
@@ -1766,8 +1768,8 @@ def build(overview: str | None = None):
         "ambience": [{"t0": round(tbar(118), 3), "t1": round(DUR, 3), "what": "soft wind bed under the outro (score ambience)"}],
         "master": {"lufs": round(lufs, 2), "true_peak_dbtp": db(tp), "sample_peak_dbfs": db(np.abs(out).max())},
     }
-    (RAW / "timeline.json").write_text(json.dumps(timeline, indent=1))
-    print(f"wrote {RAW / 'soundtrack.wav'}, stems and timeline.json: {len(cues)} cues, {len(S.events)} music events "
+    (out_dir / "timeline.json").write_text(json.dumps(timeline, indent=1))
+    print(f"wrote {out_dir / 'soundtrack.wav'}, stems and timeline.json: {len(cues)} cues, {len(S.events)} music events "
           f"({time.time() - t_start:.0f} s)")
     if overview:
         plot_overview(out, overview)
@@ -1806,4 +1808,7 @@ def plot_overview(x: np.ndarray, path: str):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--overview", help="also render a waveform + spectrogram PNG here")
-    sys.exit(build(ap.parse_args().overview))
+    ap.add_argument("--out-dir", type=Path, default=RAW,
+                    help="write soundtrack.wav, stems/ and timeline.json here (default: out/fight-vs/raw)")
+    args = ap.parse_args()
+    sys.exit(build(args.overview, args.out_dir))

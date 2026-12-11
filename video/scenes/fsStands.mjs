@@ -22,7 +22,7 @@
 //       Levi's blade tips, Mikasa's blades and Naoya's reaching palm, and a near-frozen wide in the silence.
 // Pure: every frame is a function of (t, P, S); randomness from seeded hashes; all words come from drawLines.
 
-import { drawFighter, pose, lerpPose, reach, joints, duotone } from './lib/anime/fighters.mjs';
+import { drawFighter, drawFace, pose, lerpPose, reach, joints, duotone } from './lib/anime/fighters.mjs';
 import * as FX from './lib/anime/fx.mjs';
 import * as city from './lib/anime/city.mjs';
 import {
@@ -663,12 +663,12 @@ function s58(g, t, F, P, S) {
   if (t >= boom && t < shat) crackStar(ctx, palm[0], palm[1], 240, outCubic(span(t, boom, shat + 0.02)), { seed: 581, n: 11, color: INK, width: 1.6 });
 
   // the trap goes off: the big blast at the palm, smaller ones from his hands
-  FX.explosion(ctx, palm[0] + 62, palm[1] - 12, 105, { t, t0: boom, seed: 58, size: 'big', ground: gy });
+  FX.explosion(ctx, palm[0] + 100, palm[1] - 16, 96, { t, t0: boom, seed: 58, size: 'big', ground: gy });
   if (BA) {
     FX.explosion(ctx, BA.handR[0], BA.handR[1], 46, { t, t0: boom + 1 / FPS, seed: 59, size: 'blast' });
     FX.explosion(ctx, BA.handL[0], BA.handL[1], 38, { t, t0: boom + 2 / FPS, seed: 60, size: 'blast' });
   }
-  dustBurst(ctx, t, boom + 0.04, bx + 60, gy - 6, 130, { seed: 582, grow: 0.25, life: 1.0, alpha: 0.8 });
+  dustBurst(ctx, t, boom + 0.04, bx + 170, gy - 6, 95, { seed: 582, grow: 0.25, life: 1.0, alpha: 0.6 });
   groundRing(ctx, t, boom, palm[0] + 40, gy, 40, 520, { dur: 0.32, width: 18 });
   ctx.restore();
   V.front(ctx);
@@ -707,7 +707,7 @@ const WALL59 = { X: -12.85, Y: 1.35, Z: 8.6 };
 /** Levi's cyclone centre in street metres over S59 ([t, X, Y, Z]). */
 function cyclone59(T) {
   const { zipT, spinT, hitT, crashT, T1 } = T;
-  return [[zipT, 8.0, 7.2, 12.5], [spinT, 2.8, 3.0, 9.2], [spinT + 0.6, 0.9, 1.5, 7.9], [hitT - 0.35, -0.2, 1.15, 7.5],
+  return [[zipT, 7.4, 6.4, 12.0], [spinT, 2.8, 3.0, 9.2], [spinT + 0.6, 0.9, 1.5, 7.9], [hitT - 0.35, -0.2, 1.15, 7.5],
     [hitT, -1.35, 1.15, 7.5], [crashT, -2.1, 1.5, 7.8], [T1, 1.0, 3.6, 9.6]];
 }
 
@@ -740,7 +740,7 @@ function s59(g, t, F, P, S) {
   const cyP = w3(cyc[0], cyc[1], cyc[2]);
   let cv;
   const camHit = [770, 715, 1.85], wx = w3(WALL.X, 0, WALL.Z)[0];
-  if (t < hitT) cv = keyed([[T0, 1000, 560, 1.35], [spinT, 960, 620, 1.5], [spinT + 0.8, 850, 690, 1.7], [hitT, ...camHit]], t);
+  if (t < hitT) cv = keyed([[T0, 1010, 520, 1.35], [spinT, 960, 610, 1.5], [spinT + 0.8, 850, 690, 1.7], [hitT, ...camHit]], t);
   else if (t < crashT) cv = mixA(camHit, [dPos[0] + 300, 690, 1.7], outCubic(span(t, hitT + 0.02, hitT + 0.26)));
   else cv = mixA([wx + 300, 690, 1.7], [wx + 400, 690, 1.8], smooth(span(t, crashT, T1)));
   const cam = shaken(camAt(...cv), sumJ(jolt(t, zipT, 6, 0.1, 1), jolt(t, hitT, 16, 0.12, 2), jolt(t, crashT, 26, 0.16, 3)));
@@ -887,7 +887,7 @@ function s60(g, t, F, P, S) {
   const dX = WALL.X + 0.45, dZ = WALL.Z;
   const dPos = w3(dX, dY, dZ), dSc = s3(dZ);
   const gyD = w3(dX, 0, dZ)[1];
-  const cv = [lerp(dPos[0] + 330, dPos[0] + 360, span(t, T0, T1)), lerp(650, 455, smooth(span(t, flT + 0.05, T1 - 0.1))), lerp(1.95, 1.8, span(t, T0, T1))];
+  const cv = [lerp(dPos[0] + 330, dPos[0] + 360, span(t, T0, T1)), lerp(650, 480, outCubic(span(t, flT, flT + 0.55))) - 25 * span(t, flT + 0.55, T1), lerp(1.95, 1.8, span(t, T0, T1))];
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), sumJ(jolt(t, flT, 6, 0.12, 1), jolt(t, passT, 14, 0.14, 2))), t, seed: 1 });
   const cyP = w3(cyc[0], cyc[1], cyc[2]), cR = (1000 * R) / cyc[2], cH = (1000 * Hc) / cyc[2], lSc = s3(cyc[2]);
 
@@ -1115,11 +1115,11 @@ function s63(g, t, F, P, S) {
   const T0 = S.t0, T1 = S.t1;
   const clangT = cue(P, 'clang', 0) ?? T0 + 0.4, slashT = cue(P, 'slash', 0) ?? T0 + 0.8, boomT = cue(P, 'explode_m', 0) ?? T0 + 1.6, thudT = cue(P, 'thud', 0) ?? T0 + 2.0;
   const bo = boilOf(t);
-  const sc = 0.3, BX = 330, MX = 452;
+  const sc = 0.3, BX = 330, MX = 500;
   const close = reached(t, clangT) && !reached(t, boomT);
   let cv;
   if (!reached(t, clangT)) cv = mixA([640, 640, 1.38], [520, 672, 1.55], outCubic(span(t, T0, clangT)));
-  else if (close) cv = mixA([408, 642, 2.55], [398, 636, 2.72], smooth(span(t, clangT, boomT)));
+  else if (close) cv = mixA([432, 646, 2.45], [422, 640, 2.6], smooth(span(t, clangT, boomT)));
   else cv = mixA([560, 735, 1.3], [575, 742, 1.38], smooth(span(t, boomT, T1)));
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), sumJ(jolt(t, clangT, 10, 0.08, 1), jolt(t, slashT, 6, 0.08, 2), jolt(t, boomT, 26, 0.16, 3), jolt(t, thudT, 14, 0.12, 4))), t, seed: 5 });
   const gy = V.ground;
@@ -1133,7 +1133,7 @@ function s63(g, t, F, P, S) {
   const bBlock = pose('block');
   const bO = { x: BX, y: gy, scale: sc, facing: 1 };
   const bJ = joints('bakugo', bBlock, bO);
-  const pinHand = [bJ.head[0] + 70, bJ.head[1] - 95];          // his right gauntlet, pinned high on the wall
+  const pinHand = [bJ.head[0] + 30, bJ.head[1] - 150];         // his right gauntlet, pinned above his head
   let bp, bAt = [BX, gy], bAnchor = 'feet', bExpr = 'angry';
   const freeT = boomT - 0.42;
   if (t < clangT) {
@@ -1143,7 +1143,7 @@ function s63(g, t, F, P, S) {
     const jerk = bell(t, slashT + 0.02, 0.08, 0.3);                // his head snaps back from the passing blade
     bp = reach({ ...bBlock, head: (bBlock.head || 0) - 0.45 * jerk, lean: (bBlock.lean || 0) - 0.12 * jerk }, 'handR', pinHand, { who: 'bakugo', ...bO });
     if (t >= freeT) {
-      const mJ = joints('mikasa', pose('bladeStance', { lean: 0.3 }), { x: MX, y: gy, scale: sc, facing: -1 });
+      const mJ = joints('mikasa', pose('bladeStance', { lean: 0.15 }), { x: MX, y: gy, scale: sc, facing: -1 });
       const ribs = add(mixP(mJ.neck, mJ.pelvis, 0.6), [-12, 0]);
       bp = reach(bp, 'handL', mixP(add(bJ.pelvis, [10, -40]), ribs, outCubic(span(t, freeT, freeT + 0.2))), { who: 'bakugo', ...bO, palm: true });
       bp = { ...bp, handL: 'palm' };
@@ -1193,7 +1193,7 @@ function s63(g, t, F, P, S) {
     if (MA && MA.wireR) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], 1650, -600, { t, t0: T0 - 0.5, width: 2.4, seed: 63 });
   } else if (t < boomT) {
     // in close: the empty right handle drops, the left blade rises, sweeps past his face on the slash, rises again
-    const base = pose('bladeStance', { lean: 0.3 });
+    const base = pose('bladeStance', { lean: 0.15 });
     const mJ = joints('mikasa', base, { ...mO, x: MX, y: gy });
     const raised = add(mJ.shoulderL, [36, -92]), low = add(mJ.shoulderL, [-70, 62]), guard = add(mJ.shoulderL, [16, -104]);
     const hand = t < slashT - 0.09 ? mixP(mJ.wristL, raised, smooth(span(t, clangT, clangT + 0.2)))
@@ -1401,7 +1401,7 @@ function s65(g, t, F, P, S) {
   const bo = boilOf(t < tS ? t : tS + (ts - tS) * 4);
 
   // the attacks (street metres -> fighter plane), parameterised by the slowed time
-  const sL = span(ts, zipL, zipL + 1.6), sM = span(ts, zipM, zipM + 1.6), sN = span(ts, aft, aft + 1.3);
+  const sL = span(ts, zipL, zipL + 1.6), sM = span(ts, zipM, zipM + 1.6), sN = span(ts, aft, aft + 1.0);
   const lFrom = w3(PZ.levi[0], 0, PZ.levi[1]), lTo = w3(-1.15, 1.25, 8.45);
   const mFrom = w3(PZ.mika[0], 0, PZ.mika[1]), mTo = w3(1.3, 1.25, 8.45);
   const lamp = w3(PZ.lamp[0], PZ.lamp[2], PZ.lamp[1]), nTo = w3(0.6, 2.45, 8.6);
@@ -1428,17 +1428,23 @@ function s65(g, t, F, P, S) {
   else if (t < b(11)) { shot = 'mikasa'; const c = mixP(mTip, bHead, 0.4); cv = mixA([c[0] + 12, c[1] + 6, 3.5], [c[0] - 2, c[1] - 4, 3.8], span(t, b(8), b(11))); }
   else if (t < sil) { shot = 'naoya'; const c = mixP(nPalm, bHead, 0.5); cv = mixA([c[0] + 6, c[1] - 8, 3.1], [c[0], c[1] + 4, 3.45], span(t, b(11), sil)); }
   else cv = mixA([964, 584, 1.5], [964, 584, 1.53], span(t, sil, T1));
+  let LA = null, MA = null, NA = null, toS = (x, y) => [x, y], focus = [SW / 2, SH / 2];
+  if (shot === 'naoya') {
+    // the third close-up is its own set-up: from under Bakugo's chin, Naoya diving head first out of the sky
+    NA = s65NaoyaCU(ctx, ts, bo, span(t, b(11), sil));
+    focus = [720, 640];
+  } else {
   const cam = shaken(camAt(...cv), sumJ(jolt(t, zipL, 8, 0.1, 1), jolt(t, zipM, 8, 0.1, 2), jolt(t, aft, 6, 0.1, 3)));
   const V = city.view(ctx, 'wide_boulevard', { cam, t: ts, seed: 1 });
+  toS = (x, y) => V.toScreen(x, y);
 
   ctx.save();
   V.apply(ctx);
   const top = perchLamp(ctx);
   // Naoya behind the heroes (he comes down from behind), then the heroes, then Levi and Mikasa in front
-  let NA = null;
   if (ts < aft) NA = drawFighter(ctx, 'naoya', pose('crouch', { lookX: -0.4, lookY: 0.5 }), { x: top[0] + 4, y: top[1] - 6, scale: s3(PZ.lamp[1]), facing: -1, ...NAOYA, t: ts, boil: bo, wind: [0.6, -0.2], expression: 'smirk' });
   else {
-    for (const st of FX.afterimageSteps(ts, aft, aft + 1.3, 3, { fps: 24, ease: nEase, alpha: 0.5 })) {
+    for (const st of FX.afterimageSteps(ts, aft, aft + 1.0, 3, { fps: 24, ease: nEase, alpha: 0.5 })) {
       const at = nAtFn(st.u);
       const np = nPose(at, st.u);
       const o = { x: at[0], y: at[1], anchor: 'pelvis', scale: nScAt(st.u), facing: -1, ...NAOYA, t: ts, boil: bo, wind: [0.7, -0.6] };
@@ -1459,20 +1465,22 @@ function s65(g, t, F, P, S) {
     if (R && R.nozzle) FX.gasPuff(ctx, R.nozzle[0], R.nozzle[1], { t: ts, t0: zip + 0.02, dir: side > 0 ? 0.2 : Math.PI - 0.2, seed: seed + 1, size: 0.7, n: 10 });
     return R;
   };
-  const LA = atk('levi', zipL, lAt, lSc, lp, 1, -1, 651);
-  const MA = atk('mikasa', zipM, mAt, mSc, mp, -1, 1, 655);
+  LA = atk('levi', zipL, lAt, lSc, lp, 1, -1, 651);
+  MA = atk('mikasa', zipM, mAt, mSc, mp, -1, 1, 655);
   ctx.restore();
   V.front(ctx);
+  void DA; void BA;
+  if (shot === 'wide') focus = V.toScreen(...mixP(dHead, bHead, 0.5));
+  }
 
   // slow motion: drained colour, a cold cast, the letterbox, slow concentration lines; the glints stay white
   const drain = slow * lerp(0.55, 0.8, span(t, riser, sil)) + (t >= sil ? 0.15 * span(t, sil, sil + 0.3) : 0);
   desat(ctx, drain);
   wash(ctx, '#1A2440', 0.14 * slow);
-  const focus = shot === 'wide' ? V.toScreen(...mixP(dHead, bHead, 0.5)) : [SW / 2, SH / 2];
   K.concentrationLines(ctx, { cx: focus[0], cy: focus[1], n: 120, inner: shot === 'wide' ? 360 : 560, outer: 2400, color: PAPER, alpha: slow * lerp(0.12, 0.32, span(t, riser, sil)), seed: 65, boil: Math.floor(t * 4) });
   const gl = (A, key, i) => {
     if (!A || !A[key]) return;
-    const tip = V.toScreen(A[key][1][0], A[key][1][1]);
+    const tip = toS(A[key][1][0], A[key][1][1]);
     const z = cv[2], pulseG = 0.6 + 0.4 * Math.sin(t * 2.2 + i * 1.7);
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
@@ -1480,10 +1488,30 @@ function s65(g, t, F, P, S) {
     ctx.restore();
   };
   gl(LA, 'bladeR', 0); gl(LA, 'bladeL', 1); gl(MA, 'bladeR', 2); gl(MA, 'bladeL', 3);
-  if (NA && NA.handR) { const hp = V.toScreen(NA.handR[0], NA.handR[1]); glow(ctx, hp[0], hp[1], 60 * cv[2], '#BDEFFF', slow * (0.35 + 0.25 * Math.sin(t * 2.6))); }
+  if (NA && NA.handR) {
+    const hp = toS(NA.handR[0], NA.handR[1]), z = shot === 'naoya' ? 2.2 : cv[2];
+    glow(ctx, hp[0], hp[1], 60 * z, '#BDEFFF', slow * (0.4 + 0.25 * Math.sin(t * 2.6)));
+    if (shot === 'naoya') { ctx.save(); ctx.globalCompositeOperation = 'lighter'; K.twinkle(ctx, hp[0], hp[1], 46, { rot: 0.3 + t * 0.12, color: '#FFFFFF', glow: '#BDEFFF', alpha: 0.8 }); ctx.restore(); }
+  }
   if (t < tS + 0.3) ash(ctx, t, 66, 0.8 * (1 - slow));
   else FX.embers(ctx, { t: ts, seed: 66, n: 46, wind: 60, rise: 70, alpha: 0.75, ash: 0.4 });
   letterbox(ctx, slow * (t >= sil ? 1 : 0.85));
-  void DA;
   drawLines(g, t, P, S, {});
+}
+
+/** S65's close-up on Naoya's palm (screen space): he dives head first out of the dusk sky, two 24-fps afterimages up
+ *  the dive line, his palm creeping down at the tips of Bakugo's hair; Bakugo glares up at it. k 0..1 across the shot. */
+function s65NaoyaCU(ctx, ts, bo, k) {
+  const V = city.view(ctx, 'sky_between', { cam: camAt(1010 - 30 * k, 520 + 20 * k, 1.12), t: ts, seed: 2 });
+  V.front(ctx);
+  const sc = 0.66;
+  const at = [1225 - 30 * k, 262 + 28 * k];
+  const target = [lerp(808, 792, k), lerp(300, 342, k)];
+  const p = reach(pose('palmTouch', { air: 1, rot: 1.3 }), 'handR', target, { who: 'naoya', x: at[0], y: at[1], anchor: 'pelvis', scale: sc, facing: -1, palm: true });
+  const o = { x: at[0], y: at[1], anchor: 'pelvis', scale: sc, facing: -1, ...NAOYA, t: ts, boil: bo, wind: [0.9, -0.9] };
+  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 150, y: at[1] - 105 }, 0.22);
+  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 75, y: at[1] - 52 }, 0.36);
+  const NA = drawFighter(ctx, 'naoya', p, { ...o, expression: 'smirk' });
+  drawFace(ctx, 'bakugo', 700, 720, 250, { expression: 'angry', look: [0.55, -0.9], turn: 0.28, tilt: -0.14, t: ts, boil: bo, glowEyes: 0.85, sweat: 0.7, dirt: 0.45, wind: [-0.3, -0.4] });
+  return NA;
 }

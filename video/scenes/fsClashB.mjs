@@ -783,7 +783,7 @@ function s20(g, t, F, P, S) {
     : poseAt([[tm_, pose('land', { lookY: 0.4, handL: 'palm' })], [tm_ + 0.16, pose('land', { lookY: -0.7, headTurn: 0.6, handL: 'palm' })],
       [tl - 0.12, pose('stance', { lookY: -0.8, lookX: 0.6 })], [tl - 0.02, pose('apShot', { rot: aimUp }), outCubic],
       [tl + 0.3, pose('apShot', { rot: aimUp + 0.2, lean: -0.2 })], [T1, pose('stance', { lookY: -0.6, lookX: 0.7 })]], t);
-  const bFallY = falling ? lerp(8.5, 1.15, inCubic((t - T0) / Math.max(0.05, tm_ - T0))) : 0;
+  const bFallY = falling ? lerp(4.6, 1.15, inCubic((t - T0) / Math.max(0.05, tm_ - T0))) : 0;
   const bOpt = falling
     ? { x: P3(bx, bFallY, bz)[0], y: P3(bx, bFallY, bz)[1], anchor: 'pelvis' }
     : { x: G[0], y: P3(bx, hoverY, bz)[1] };
@@ -880,23 +880,25 @@ function s21(g, t, F, P, S) {
   for (let j = 0; j < 6; j++) strikes.push(T0 + 0.08 + 0.3 * j);
   ctx.save();
   V.apply(ctx);
-  const below = [edge.x0 - 260, edge.y + 260];
-  let pulse = 0;
+  const below = [edge.x0 - 230, edge.y + 170];
+  let pulse = 0, white = 0;
   strikes.forEach((ts, j) => {
     if (t < ts) return;
     const age = t - ts;
-    pulse = Math.max(pulse, Math.exp(-age / 0.12) * (j % 2 ? 0.7 : 1));
-    if (age > 0.35) return;
-    const x = below[0] + (H(103, j, 1) - 0.5) * 320;
+    if (j % 2) white = Math.max(white, Math.exp(-age / 0.1)); else pulse = Math.max(pulse, Math.exp(-age / 0.14));
+    if (age > 0.4) return;
+    const x = below[0] + (H(103, j, 1) - 0.5) * 300;
     if (j % 2 === 0) {
       const b = boilOf(t, 15);
-      K.lightning(ctx, x, edge.y + 330, x + (H(103, j, 2) - 0.5) * 160, edge.y + 70 + 60 * H(103, j, 3),
-        { seed: 105 + j * 7 + b, boil: b, width: 5, color: '#E9FFF1', glow: '#5CFF8A', branches: 2, alpha: 1 - age / 0.35 });
+      K.lightning(ctx, x, edge.y + 420, x + (H(103, j, 2) - 0.5) * 180, edge.y - 40 - 70 * H(103, j, 3),
+        { seed: 105 + j * 7 + b, boil: b, width: 8, color: '#E9FFF1', glow: '#5CFF8A', branches: 3, alpha: 1 - age / 0.4 });
     } else {
-      FX.metalSparks(ctx, x, edge.y + 300, { t, t0: ts, dir: -Math.PI / 2, n: 12, seed: 107 + j, speed: 900, spread: 0.7, size: 0.6, life: 0.4 });
+      FX.metalSparks(ctx, x, edge.y + 260, { t, t0: ts, dir: -Math.PI / 2, n: 18, seed: 107 + j, speed: 1300, spread: 0.6, size: 0.9, life: 0.45 });
+      if (age < 0.12) K.twinkle(ctx, x, edge.y + 120, 70 * (1 - age / 0.12), { rot: 0.4, color: '#FFFFFF', glow: '#DDEBFF', alpha: 1 - age / 0.12 });
     }
   });
-  glow(ctx, below[0], below[1], 520, '#5CFF8A', 0.1 + 0.32 * pulse);
+  glow(ctx, below[0], below[1], 640, '#5CFF8A', 0.16 + 0.42 * pulse);
+  glow(ctx, below[0], below[1] + 60, 420, '#E8F4FF', 0.3 * white);
 
   // Naoya, bored on the edge; the lean; gone
   const bored = pose('bored', { lookX: -0.7, lookY: 0.6, head: 0.25 });
@@ -934,7 +936,7 @@ function s21(g, t, F, P, S) {
 // whoosh Naoya crosses the street past him and stops at his back as the camera pushes in to the pair: "Too slow."
 // Bakugo's eyes go wide and he starts to turn.
 
-const ZIG = [[13.05, 13.6, 26], [13.05, 10.2, 18], [13.05, 6.6, 24], [13.05, 3.1, 17.5], [8.6, 0.55, 21], [2.05, 0.95, 12.35]];
+const ZIG = [[13.05, 10.5, 16.5], [13.05, 8.0, 12.2], [13.05, 6.6, 18.5], [13.05, 2.6, 12.4], [8.0, 0.55, 15], [2.05, 0.95, 12.35]];
 const NAOYA_SPOT = [2.05, 12.35];                             // where Naoya stops, behind Bakugo (X, Z)
 const TWO_SHOT = [[1172, 600, 2.55, 0], [1176, 590, 2.7, 0.01]];   // S22's closing two-shot; S23 starts on the second
 
@@ -947,8 +949,8 @@ function s22(g, t, F, P, S) {
   const say = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 2.2;
 
   // camera: riding down the facade with him, then a push in to the two-shot after the whoosh
-  const rideKeys = [[T0, 1565, 135, 1.85, -0.02], [starts[1], 1590, 220, 1.8, -0.02], [starts[2], 1600, 360, 1.75, -0.015],
-    [starts[3], 1500, 480, 1.6, -0.01], [wh, 1340, 590, 1.5, -0.005]];
+  const rideKeys = [[T0, 1860, 120, 1.8, -0.02], [starts[1], 1880, 190, 1.8, -0.02], [starts[2], 1860, 380, 1.72, -0.015],
+    [starts[3], 1740, 560, 1.6, -0.01], [wh, 1400, 640, 1.5, -0.005]];
   const [closeA, closeB] = TWO_SHOT;
   let cv;
   if (t < wh + 0.02) cv = keyed(rideKeys, t);
@@ -1387,11 +1389,12 @@ function s26(g, t, F, P, S) {
   const wh = cue(P, 'whoosh', 0) ?? T0 + 0.2, sm = cue(P, 'smash_s', 0) ?? T0 + 0.4, af = cue(P, 'afterimage', 0) ?? sm + 0.07;
   const gy = 930, sc = 0.3;
   const N0 = [1480, gy], N1 = [1235, gy + 70], ns1 = sc * 1.16;
-  const carX = 2010;
+  if (t >= af + 0.45) { s26Glance(g, t, P, S, { af, cut: af + 0.45, N1, ns1, bo }); return; }
+  const carX = 1890;
   const fs = fIn(t, sm);
   const tm = fs >= 0 && fs < 2 ? sm : t;
 
-  const cv = keyed([[T0, 1050, 715, 1.2, 0], [sm, 1330, 735, 1.24, 0], [sm + 0.4, 1460, 755, 1.12, 0], [T1, 1440, 765, 1.16, 0]], tm);
+  const cv = keyed([[T0, 1050, 715, 1.2, 0], [sm, 1340, 735, 1.24, 0], [sm + 0.4, 1500, 755, 1.1, 0], [T1, 1490, 765, 1.13, 0]], tm);
   const V = city.view(ctx, 'street_side', { cam: camAt(...cv), t, seed: SEED });
 
   // the kick: the heel reaches the afterimage's chest on the smash
@@ -1404,7 +1407,7 @@ function s26(g, t, F, P, S) {
   const dAt = (tt) => {
     if (tt <= sm) return keyed([[T0, kp[0] - 1250, kp[1] - 260], [wh, kp[0] - 560, kp[1] - 90], [sm, kp[0], kp[1]]], tt);
     const u = tt - sm;
-    const land = [N0[0] + 170, gy];
+    const land = [N0[0] + 120, gy];
     return [lerp(kp[0], land[0], outCubic(u / 0.35)), lerp(kp[1], land[1] - 140, outCubic(u / 0.35))];
   };
   const landed = tm > sm + 0.35;
@@ -1423,7 +1426,7 @@ function s26(g, t, F, P, S) {
   // the car the wave flattens (bounces, then lies crushed)
   const crush = reached(t, sm + 0.06) ? outCubic((t - sm - 0.06) / 0.14) * 0.9 : 0;
   const hop = reached(t, sm + 0.06) ? Math.max(0, Math.sin(clamp((t - sm - 0.06) / 0.3) * Math.PI)) * 30 : 0;
-  city.car(ctx, carX, gy - hop, 1.2, { dir: -1, color: '#5E4A7A', crush, t, seed: 191 });
+  city.car(ctx, carX, gy - hop, 1.1, { dir: -1, color: '#5E4A7A', crush, t, seed: 191 });
   glass(ctx, { t, t0: sm + 0.08, x: carX, y: gy - 170, n: 16, seed: 193, speed: 520, spread: 2.2, angle: -1.2, gravity: 1500, size: 8, life: 0.9 });
   dustBurst(ctx, t, sm + 0.08, carX - 60, gy - 10, 110, { seed: 195, grow: 0.25, life: 1.0, alpha: 0.85 });
   // the wave: rings and pressure arcs rolling right from the heel
@@ -1462,7 +1465,7 @@ function s26(g, t, F, P, S) {
       }
     }
     if (reached(t, af)) {
-      const NA = drawFighter(ctx, 'naoya', glare, { x: N1[0], y: N1[1], scale: ns1, facing: -1, t, boil: bo, wind: [-0.2, -0.3], sleeves: 'torn', dirt: 0.15,
+      const NA = drawFighter(ctx, 'naoya', glare, { x: N1[0], y: N1[1], scale: ns1, facing: 1, t, boil: bo, wind: [-0.2, -0.3], sleeves: 'torn', dirt: 0.15,
         expression: t < af + 0.3 ? 'shocked' : 'angry' });
       if (NA) {
         scraps(ctx, { t, t0: af, x: NA.forearmL ? NA.forearmL[0][0] : N1[0], y: NA.forearmL ? NA.forearmL[0][1] : N1[1] - 200, n: 8, seed: 201, speed: 320, angle: -0.5, spread: 1.8, size: 12, color: '#2B2A33', dark: '#1C1C22' });
@@ -1498,7 +1501,32 @@ function s26(g, t, F, P, S) {
     ctx.globalAlpha = 0.6;
     drawFighter(ctx, 'naoya', nStand, { x: N0[0], y: N0[1], scale: sc, facing: -1, silhouette: ink });
   });
-  drawLines(g, t, P, S, {}, { attackAt: { all: [960, 180] } });
+  drawLines(g, t, P, S, {}, { attackAt: { all: S26_ATTACK } });
+}
+
+const S26_ATTACK = [1290, 175];                               // the attack name sits top right, clear of Naoya's close-up
+
+/** S26's last beat: a close shot on Naoya lifting his shredded sleeve, annoyed, then his eyes sliding to Deku. */
+function s26Glance(g, t, P, S, { af, cut, N1, ns1, bo }) {
+  const { ctx } = g;
+  const T1 = S.t1;
+  const u = clamp((t - cut) / (T1 - cut));
+  const tw = fIn(t, cut + 0.28) >= 0 && fIn(t, cut + 0.28) < 3 ? 0.012 : 0;   // a twitch of anger
+  const V = city.view(ctx, 'street_side', { cam: camAt(N1[0] + 133 - 10 * u, N1[1] - 300 + 6 * u, 3.0 + 0.12 * u + tw, 0.02), t, seed: SEED });
+  wash(ctx, '#140C20', 0.3);
+  const look = t < T1 - 0.2 ? 0.15 : 0.85;
+  const p = pose('sleeves', { sR: 0.5, eR: 1.15, handR: 'open', lookY: t < T1 - 0.2 ? 0.7 : 0.1, lookX: look, head: 0.3 - 0.15 * smooth((t - (T1 - 0.2)) / 0.12) });
+  ctx.save();
+  V.apply(ctx);
+  const NA = drawFighter(ctx, 'naoya', p, { x: N1[0], y: N1[1], scale: ns1, facing: 1, t, boil: bo, wind: [-0.35, -0.25], sleeves: 'torn', dirt: 0.15, expression: 'angry' });
+  if (NA && NA.forearmR) {
+    const e = NA.forearmR[0];
+    scraps(ctx, { t, t0: cut - 0.2, x: e[0], y: e[1], n: 5, seed: 241, speed: 60, angle: -1.2, spread: 2.4, size: 5, color: '#2B2A33', dark: '#1C1C22' });
+  }
+  ctx.restore();
+  V.front(ctx);
+  ash(ctx, t, 44, 0.7, 30);
+  drawLines(g, t, P, S, {}, { attackAt: { all: S26_ATTACK } });
 }
 
 // ============================================================================================ S27

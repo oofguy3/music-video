@@ -424,7 +424,7 @@ const FALLING = (spin = 0) => ({ ...pose('knockdown'), rot: -1.05 - spin, sR: 1.
 /** Out cold in the crater: on his back, arms flung out. */
 const DEKU_DOWN = () => pose('lying', { sR: 0.15, eR: 0.3, sL: 2.75, eL: 0.35, hR: 0.25, kR: 0.5, hL: 0.05, kL: 0.15, handR: 'open', handL: 'open', expr: 'hurt' });
 /** Bakugo face-first: arms along the ground, no arm propping him up. */
-const BAKU_DOWN = () => pose('faceDown', { sR: 0.55, eR: 0.35, sL: 1.0, eL: 1.2, handR: 'open', handL: 'open', expr: 'hurt' });
+const BAKU_DOWN = () => pose('faceDown', { sR: 0.15, eR: 0.25, sL: 2.85, eL: 0.3, handR: 'open', handL: 'open', expr: 'hurt' });
 
 // ============================================================================================ S28
 // Cut on the afterimage cue (the first frame) from S27's orbit to the same trap, level and tighter: Levi perched on
@@ -826,7 +826,7 @@ function s30(g, t, F, P, S) {
 // thrown up (and raining back on the debris cue), scraps of his cape flying. The dust thins to show him out cold at
 // the bottom of the crater, his cape torn.
 
-const CR = { deku: [1000, 792], baku: [1235, 844] };      // the heroes' resting places in the crater view (feet anchor)
+const CR = { deku: [1000, 782], baku: [1040, 852] };      // the heroes' resting places in the crater view (feet anchor), heads left
 const FALL_I = [1008, 990];                                // where he hits the boulevard (wide_boulevard ground3(0.3, 6.2))
 const fallCam = (k) => camAt(lerp(975, 1000, k), lerp(600, 760, smooth(k)), lerp(1.0, 1.42, k * k));
 
@@ -1022,7 +1022,7 @@ function s33(g, t, F, P, S) {
   const fzT = cue(P, 'freeze', 0) ?? T0 + 0.8, shT = cue(P, 'shatter', 0) ?? T0 + 1.8, thudT = cue(P, 'thud', 0) ?? T0 + 2.4;
   const bo = boilOf(t);
   const frozen = reached(t, fzT), broken = reached(t, shT), landed = reached(t, thudT);
-  const cam = camAt(lerp(1080, 1110, smooth((t - T0) / 3.2)), 610, 1.12 + 0.05 * bell(t, fzT + 0.03, 0.04, 0.3) + 0.04 * smooth((t - shT) / 1.2));
+  const cam = camAt(lerp(1090, 1120, smooth((t - T0) / 3.2)), 615, 1.26 + 0.05 * bell(t, fzT + 0.03, 0.04, 0.3) + 0.04 * smooth((t - shT) / 1.2));
   const d = sumJ(jolt(t, fzT, 8, 0.1, 11), jolt(t, shT, 20, 0.14, 12), jolt(t, thudT, 16, 0.14, 13));
   const V = city.view(ctx, 'crater', { cam: shaken(cam, d), t, seed: SEED });
   const sD = V.scaleAt(CR.deku[1]), sB = V.scaleAt(CR.baku[1]);
@@ -1033,13 +1033,17 @@ function s33(g, t, F, P, S) {
   const fz = [1190, 470];
   const flyP = (tt) => { const k = clamp((tt - T0) / (fzT - T0)); return [lerp(-260, fz[0], 1 - (1 - k) ** 1.6), lerp(330, fz[1], smooth(k))]; };
   const flyPose = (tt) => { const k = smooth((tt - T0 - 0.5) / (fzT - T0 - 0.5)); return lerpPose(pose('blastFly'), pose('punchWind', { air: 1, lift: 0, rot: 0.55, expr: 'shout' }), k); };
-  const fallP = (tt) => { const k = clamp((tt - shT) / (thudT - shT)); return [lerp(fz[0], CR.baku[0] - 120, k), lerp(fz[1], CR.baku[1] - 40, k * k)]; };
+  const bDown = joints('bakugo', BAKU_DOWN(), { x: CR.baku[0], y: CR.baku[1], scale: sB, facing: -1 }).pelvis;   // where he ends up
+  const fallP = (tt) => { const k = clamp((tt - shT) / (thudT - shT)); return [lerp(fz[0], bDown[0], k), lerp(fz[1], bDown[1], k * k)]; };
 
   ctx.save();
   V.apply(ctx);
   // Deku at the bottom of the crater
   deku(ctx, DEKU_DOWN(), { x: CR.deku[0], y: CR.deku[1], scale: sD, ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
 
+  // the frozen cel goes under him (he stays readable through the glass); the shards come after him
+  const celU = celRect(poseBox('bakugo', flyPose(fzT), { x: fz[0], y: fz[1], anchor: 'pelvis', scale: sA }), 30);
+  if (frozen && !broken && celU) FX.celFrame(ctx, celU, { t, t0: fzT, seed: 33 });
   // Bakugo
   let BA = null;
   if (!frozen) {
@@ -1052,18 +1056,17 @@ function s33(g, t, F, P, S) {
     const bp = flyP(t);
     BA = drawFighter(ctx, 'bakugo', flyPose(t), { x: bp[0], y: bp[1], anchor: 'pelvis', scale: sA, dirt: 0.45, t, boil: bo, wind: [-1.5, 0.1], expression: 'shout', glowEyes: 0.2 });
   } else if (!broken) {
-    BA = drawFighter(ctx, 'bakugo', flyPose(fzT), { x: fz[0], y: fz[1], anchor: 'pelvis', scale: sA, dirt: 0.45, t: fzT, boil: boilOf(fzT), wind: [-1.5, 0.1], expression: 'shout', flat: true });
+    BA = drawFighter(ctx, 'bakugo', flyPose(fzT), { x: fz[0], y: fz[1], anchor: 'pelvis', scale: sA, dirt: 0.55, t: fzT, boil: boilOf(fzT), wind: [-1.5, 0.1], expression: 'shout', flat: true });
   } else if (!landed) {
     const k = clamp((t - shT) / (thudT - shT)), bp = fallP(t);
-    const tumble = { ...pose('knockdown'), rot: 1.2 + 4.2 * k, expr: 'hurt' };
-    BA = drawFighter(ctx, 'bakugo', k > 0.86 ? lerpPose(tumble, BAKU_DOWN(), (k - 0.86) / 0.14) : tumble, { x: bp[0], y: bp[1], anchor: 'pelvis', scale: lerp(sA, sB, k), dirt: 0.5, t, boil: bo, wind: [1.2, -0.8], expression: 'hurt' });
+    const tumble = { ...pose('knockdown'), rot: 1.0 + 3.6 * k, expr: 'hurt' };
+    BA = drawFighter(ctx, 'bakugo', k > 0.8 ? lerpPose(tumble, BAKU_DOWN(), smooth((k - 0.8) / 0.2)) : tumble, { x: bp[0], y: bp[1], anchor: 'pelvis', scale: lerp(sA, sB, k), facing: -1, dirt: 0.6, t, boil: bo, wind: [1.2, -0.8], expression: 'hurt' });
   } else {
-    BA = drawFighter(ctx, 'bakugo', BAKU_DOWN(), { x: CR.baku[0], y: CR.baku[1], scale: sB, dirt: 0.5, facing: -1, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+    BA = drawFighter(ctx, 'bakugo', BAKU_DOWN(), { x: bDown[0], y: bDown[1], anchor: 'pelvis', scale: sB, dirt: 0.6, facing: -1, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
   }
-  const celA = BA && frozen && !broken ? BA : null;
-  const celFz = frozen ? (celA ? celRect(celA, 30) : null) : null;
-  const cel = celFz || { x: fz[0] - 190, y: fz[1] - 170, w: 380, h: 330 };
-  if (frozen) FX.celFrame(ctx, cel, { t, t0: fzT, shatterT: shT, seed: 33, hit: [cel.x + cel.w - 30, cel.y + cel.h * 0.45] });
+  const cel = celRect(poseBox('bakugo', flyPose(fzT), { x: fz[0], y: fz[1], anchor: 'pelvis', scale: sA }), 30) || { x: fz[0] - 190, y: fz[1] - 170, w: 380, h: 330 };
+  if (frozen && !broken) glassGlare(ctx, cel, clamp((t - fzT) / 0.14));
+  if (broken) FX.celFrame(ctx, cel, { t, t0: fzT, shatterT: shT, seed: 33, hit: [cel.x + cel.w - 30, cel.y + cel.h * 0.45] });
 
   // Naoya: waiting at the rim; up to meet him in 24-fps steps; back down; the spinning kick; down again
   const touchPt = (() => { const J = joints('bakugo', flyPose(fzT), { x: fz[0], y: fz[1], anchor: 'pelvis', scale: sA }); return [J.head[0] + J.headR * 0.6, J.head[1] - J.headR * 0.2]; })();
@@ -1102,9 +1105,9 @@ function s33(g, t, F, P, S) {
 
   // the touch, the kick, the landing
   if (frozen && t < fzT + 0.35) { const k = (t - fzT) / 0.35; K.shockRing(ctx, touchPt[0], touchPt[1], 10 + 110 * outCubic(k), { width: 9 * (1 - k), color: '#CFF6FF', alpha: 1 - k, halo: 0.4 }); }
-  groundRing(ctx, t, thudT, CR.baku[0] - 120, CR.baku[1], 30, 420, { dur: 0.3, squash: 0.22, width: 14 });
-  dustBurst(ctx, t, thudT, CR.baku[0] - 130, CR.baku[1] - 10, 170, { seed: 341, life: 1.0, alpha: 0.85 });
-  K.debris(ctx, { seed: 342, t, t0: thudT, x: CR.baku[0] - 120, y: CR.baku[1] - 10, n: 9, speed: 700, spread: 2.2, angle: -Math.PI / 2, gravity: 2400, size: 12, colors: ROCK, ground: CR.baku[1] + 6 });
+  groundRing(ctx, t, thudT, bDown[0], CR.baku[1], 30, 420, { dur: 0.3, squash: 0.22, width: 14 });
+  dustBurst(ctx, t, thudT, bDown[0], CR.baku[1] - 10, 150, { seed: 341, life: 0.9, alpha: 0.8 });
+  K.debris(ctx, { seed: 342, t, t0: thudT, x: bDown[0], y: CR.baku[1] - 10, n: 9, speed: 700, spread: 2.2, angle: -Math.PI / 2, gravity: 2400, size: 12, colors: ROCK, ground: CR.baku[1] + 6 });
   ctx.restore();
   V.front(ctx);
 
@@ -1136,10 +1139,11 @@ function s34(g, t, F, P, S) {
   const T0 = S.t0, u = t - T0;
   const bo = boilOf(t);
   const k = smooth(u / Math.max(0.5, S.t1 - T0));
-  const camW = camAt(1000 + 40 * k, 610 - 10 * k, 1.1 + 0.1 * k);           // the camera on the unmirrored city
+  // the camera on the unmirrored city; the picture is mirrored so the low sun sits behind the trio, screen-right
+  const camW = camAt(SW - 1120 - 25 * k, 598 - 8 * k, 1.42 + 0.1 * k);
   ctx.save();
   ctx.translate(SW, 0); ctx.scale(-1, 1);
-  const V = city.view(ctx, 'crater', { cam: camW, t, seed: 1 });
+  const V = city.view(ctx, 'crater', { cam: camW, t, seed: SEED });
   ctx.restore();
   const camM = { ...camW, x: -camW.x, rot: -camW.rot };                    // the same camera in mirrored-world terms
   const M = (x) => SW - x;                                                  // unmirrored world x -> mirrored world x
@@ -1150,28 +1154,29 @@ function s34(g, t, F, P, S) {
   const heapS = piles[0] ? V.scaleAt(piles[0].y) : 0.15;
 
   // the sun's glare behind them
-  glow(ctx, sun[0], sun[1], 620, '#FFB070', 0.45);
-  glow(ctx, sun[0], sun[1], 210, '#FFF1D2', 0.6);
+  glow(ctx, sun[0], sun[1], 700, '#FFB070', 0.5);
+  glow(ctx, sun[0], sun[1], 240, '#FFF1D2', 0.65);
 
   ctx.save();
   city.applyCam(ctx, camM, 1);
-  // the heroes at the bottom of the crater (laid out as in S33)
-  const dK = [M(SW - CR.deku[0]) + 0, CR.deku[1]];
-  deku(ctx, DEKU_DOWN(), { x: dK[0] - 40, y: dK[1], scale: V.scaleAt(dK[1]), ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
-  drawFighter(ctx, 'bakugo', BAKU_DOWN(), { x: CR.baku[0] - 40, y: CR.baku[1], scale: V.scaleAt(CR.baku[1]), dirt: 0.5, facing: -1, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
-  // the trio, backlit: drawn, then darkened toward the sun, then a hot rim
-  const back = { light: [1, -0.35], t, boil: bo, wind: [-0.9, -0.15] };
+  // the heroes at the bottom of the crater, laid out as S33 left them (the crater's centre is mirrored: 927)
+  const dx = M(993) - 993;
+  deku(ctx, DEKU_DOWN(), { x: CR.deku[0] + dx, y: CR.deku[1], scale: V.scaleAt(CR.deku[1]), dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+  drawFighter(ctx, 'bakugo', BAKU_DOWN(), { x: CR.baku[0] + dx, y: CR.baku[1], scale: V.scaleAt(CR.baku[1]), dirt: 0.6, facing: -1, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+  // the trio on the far rim and the rubble heap, backlit: drawn, then darkened toward the sun (the rim light stays
+  // on their sun side)
+  const back = { light: [1, -0.35], t, boil: bo, wind: [-0.9, -0.15], facing: -1 };
   const trio = [
-    ['naoya', 'sleeves', [1250, 606], { ...NAO, expression: 'smirk' }],
-    ['mikasa', 'idle', [1385, 628], { expression: 'neutral', blades: 'ok' }],
-    ['levi', 'bladeStance', [heap[0] - 10, heap[1]], { expression: 'neutral', scale: heapS }],
+    ['naoya', pose('sleeves', { head: 0.2, lookY: 0.4 }), [1245, 592], { ...NAO, expression: 'smirk' }],
+    ['mikasa', pose('idle', { head: 0.15, lookY: 0.45, lookX: -0.3 }), [1372, 614], { expression: 'neutral', dirt: 0.45 }],
+    ['levi', pose('idle', { head: 0.25, lookY: 0.5 }), [heap[0] - 10, heap[1]], { expression: 'neutral', scale: heapS }],
   ];
   const anchors = {};
   for (const [who, ps, at, o] of trio) {
     const scale = o.scale || V.scaleAt(at[1]);
-    const opts = { x: at[0], y: at[1], scale, facing: -1, ...back, ...o, scale };
+    const opts = { ...back, ...o, x: at[0], y: at[1], scale };
     anchors[who] = drawFighter(ctx, who, ps, opts);
-    drawFighter(ctx, who, ps, { ...opts, silhouette: '#1C1230', alpha: 0.42 });
+    drawFighter(ctx, who, ps, { ...opts, silhouette: '#1C1230', alpha: 0.5 });
   }
   ctx.restore();
   ctx.save();
@@ -1179,7 +1184,7 @@ function s34(g, t, F, P, S) {
   V.front(ctx);
   ctx.restore();
   FX.embers(ctx, { t, seed: 36, n: 70, wind: -60, rise: 60, alpha: 0.9, ash: 0.45 });
-  const mh = anchors.mikasa ? (() => { const p = city.toScreen(camM, anchors.mikasa.head[0], anchors.mikasa.head[1]); return p; })() : null;
+  const mh = anchors.mikasa && finite(anchors.mikasa.head) ? city.toScreen(camM, anchors.mikasa.head[0], anchors.mikasa.head[1]) : null;
   drawLines(g, t, P, S, { mikasa: mh }, { side: { mikasa: -1 } });
 }
 
@@ -1214,10 +1219,10 @@ function gloveHand(ctx, W, ang, s, curl, { t = 0, seed = 1, twitch = 0 } = {}) {
   };
   const kz = 10 + 22 * curl;                                 // the knuckles rise as the fist forms
   const fingers = [
-    { y: 31, x: 100, len: [42, 25, 21], w: 21, spread: 0.13, lead: 0.12 },
-    { y: 10, x: 104, len: [46, 29, 22], w: 22, spread: 0.03, lead: 0.0 },
-    { y: -11, x: 101, len: [43, 27, 21], w: 21, spread: -0.07, lead: -0.08 },
-    { y: -30, x: 93, len: [35, 21, 18], w: 19, spread: -0.17, lead: -0.16 },
+    { y: 30, x: 100, len: [40, 24, 20], w: 27, spread: 0.1, lead: 0.12 },
+    { y: 10, x: 104, len: [44, 27, 21], w: 28, spread: 0.02, lead: 0.0 },
+    { y: -10, x: 101, len: [41, 25, 20], w: 27, spread: -0.06, lead: -0.08 },
+    { y: -29, x: 94, len: [33, 20, 17], w: 24, spread: -0.14, lead: -0.16 },
   ];
   const segs = [];
   fingers.forEach((f, i) => {
@@ -1230,14 +1235,14 @@ function gloveHand(ctx, W, ang, s, curl, { t = 0, seed = 1, twitch = 0 } = {}) {
       phi += flex[k];
       const L = f.len[k], hx = Math.cos(phi) * L;
       const N = [J[0] + hx * Math.cos(yaw), J[1] + hx * Math.sin(yaw), Math.max(-30, J[2] - Math.sin(phi) * L)];
-      segs.push({ a: P3(...J), b: P3(...N), z: (J[2] + N[2]) / 2 - k * 2, w: (f.w - k * 2) * u, tip: k === 2 });
+      segs.push({ a: P3(...J), b: P3(...N), z: (J[2] + N[2]) / 2 - k * 2, w: (f.w - k * 1.5) * u, tip: k === 2 });
       J = N;
     }
   });
   segs.sort((p, q) => p.z - q.z);
   for (const sg of segs) capsule(sg.a, sg.b, sg.w, sg.z < kz - 18 ? GS : GL);
   // the back of the hand
-  const back = [P3(-6, 34, 12), P3(20, 42, 15), P3(92, 42, kz + 2), P3(106, 20, kz + 4), P3(108, -4, kz + 4), P3(98, -38, kz + 1), P3(40, -38, 13), P3(-6, -30, 10)];
+  const back = [P3(-6, 34, 12), P3(26, 50, 13), P3(50, 50, 13), P3(92, 44, kz + 2), P3(106, 20, kz + 4), P3(108, -4, kz + 4), P3(99, -40, kz + 1), P3(40, -40, 13), P3(-6, -30, 10)];
   ctx.lineJoin = 'round';
   ctx.beginPath(); back.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]))); ctx.closePath();
   ctx.fillStyle = GL; ctx.fill();
@@ -1261,15 +1266,14 @@ function gloveHand(ctx, W, ang, s, curl, { t = 0, seed = 1, twitch = 0 } = {}) {
   ctx.strokeStyle = '#3E4650'; ctx.lineWidth = 2 * u; ctx.lineCap = 'round';
   for (let i = 0; i < 3; i++) { const a = P3(86 + 6 * i, 24 - 20 * i, kz + 8), b = P3(96 + 6 * i, 14 - 20 * i, kz + 8); ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke(); }
   // the thumb: beside the hand, then wrapped over the folded fingers
-  const ct = smooth((curl - 0.45) / 0.55);
-  const t0p = [18, 40, 10], yaw0 = lerp(0.75, -0.2, ct), pit0 = lerp(0.12, 0.5, ct);
-  const T1 = [t0p[0] + Math.cos(yaw0) * 36, t0p[1] + Math.sin(yaw0) * 36, t0p[2] + 10 * ct];
-  const yaw1 = yaw0 - lerp(0.15, 1.05, ct);
-  const T2 = [T1[0] + Math.cos(yaw1) * 30 * Math.cos(pit0), T1[1] + Math.sin(yaw1) * 30 * Math.cos(pit0), T1[2] + 6 * ct - Math.sin(pit0) * 14];
-  const T3 = [T2[0] + Math.cos(yaw1 - 0.3 * ct) * 22, T2[1] + Math.sin(yaw1 - 0.3 * ct) * 22, T2[2] - 4];
-  capsule(P3(...t0p), P3(...T1), 24 * u, GL);
-  capsule(P3(...T1), P3(...T2), 22 * u, GL);
-  capsule(P3(...T2), P3(...T3), 20 * u, GL);
+  // the thumb: out beside the index finger, then folded across the front of the fist
+  const ct = smooth((curl - 0.4) / 0.6);
+  const B0 = [lerp(44, 60, ct), lerp(47, 44, ct), lerp(11, kz - 4, ct)];
+  const y1 = lerp(0.5, -0.35, ct), y2 = lerp(0.32, -0.95, ct), L1 = lerp(31, 42, ct), L2 = lerp(25, 26, ct);
+  const T1 = [B0[0] + Math.cos(y1) * L1, B0[1] + Math.sin(y1) * L1, lerp(9, kz - 16, ct)];
+  const T2 = [T1[0] + Math.cos(y2) * L2, T1[1] + Math.sin(y2) * L2, lerp(6, kz - 24, ct)];
+  capsule(P3(...B0), P3(...T1), 29 * u, GL);
+  capsule(P3(...T1), P3(...T2), 26 * u, GL);
   return { knuckles: P3(100, 0, kz + 8), plate: [P3(96, 30, kz + 8), P3(96, -29, kz + 8)], wrist: P3(0, 0, 10), tipZ: segs.length };
 }
 
@@ -1303,12 +1307,14 @@ function s35(g, t, F, P, S) {
   // the furrows the fingertips drag through the grit
   const W = [700, 760], ang = -0.42, s = 380;
   const tipsFrom = [[100 + 88, 31 + 12], [104 + 97, 10 + 3], [101 + 91, -11 - 6], [93 + 74, -30 - 12]];
-  ctx.strokeStyle = 'rgba(150,120,135,0.55)'; ctx.lineCap = 'round';
+  ctx.lineCap = 'round';
   const uu = s / 100;
   for (const [X, Y] of tipsFrom) {
     const a = [W[0] + Math.cos(ang) * uu * X + Math.sin(ang) * uu * Y, W[1] + Math.sin(ang) * uu * X - Math.cos(ang) * uu * Y];
     const b = [W[0] + Math.cos(ang) * uu * (X - 70 * c) + Math.sin(ang) * uu * Y, W[1] + Math.sin(ang) * uu * (X - 70 * c) - Math.cos(ang) * uu * Y];
-    ctx.lineWidth = 16; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    if (dist(a, b) < 4) continue;
+    ctx.strokeStyle = 'rgba(18,10,26,0.42)'; ctx.lineWidth = 11; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+    ctx.strokeStyle = 'rgba(232,196,190,0.3)'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(a[0] - 3, a[1] - 6); ctx.lineTo(b[0] - 3, b[1] - 6); ctx.stroke();
   }
   // the shadow of the hand and arm, long, away from the low sun
   ctx.fillStyle = 'rgba(10,6,18,0.45)';
