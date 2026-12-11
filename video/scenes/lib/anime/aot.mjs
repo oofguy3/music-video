@@ -236,9 +236,12 @@ function gear(K) {
     const s = M.sec(22);
     G['reel' + sd] = { ...bodyPt(M, 22, sg * (s.w + 18), 8), sg };
   }
-  const sc = M.sec(70), zb = -(sc.db + 26);
-  const a = bodyPt(M, 70, -sc.w * 0.92, zb), b = bodyPt(M, 70, sc.w * 0.92, zb), m = bodyPt(M, 70, 0, zb);
-  G.tank = { a: a.p, b: b.p, m, r: 25 };
+  // two gas tanks angled at the back of the hips: tops in by the spine, bottoms out over the hips
+  for (const [sd, sg] of [['R', -1], ['L', 1]]) {
+    const top = bodyPt(M, 96, sg * 24, -(M.sec(96).db + 22)), bot = bodyPt(M, -16, sg * (M.sec(-16).w + 4), -(M.sec(-16).db + 18));
+    G['tank' + sd] = { a: top.p, b: bot.p, depth: top.depth + bot.depth, top, r: 22 };
+  }
+  G.vent = bodyPt(M, 34, 0, -(M.sec(34).db + 30));
   K._gear = G;
   return G;
 }
@@ -268,18 +271,24 @@ function teamGear(K) {
     });
     K.anchors['wire' + sd] = ax2(rl.p, U, rr * 0.7, L, rl.sg * wd * 0.2 * c);
   }
-  // the gas cylinder across the small of the back, with brass bands and a vent nozzle
-  const T = G.tank, ta = T.a, tb = T.b, tr = T.r;
-  const d = Math.hypot(tb[0] - ta[0], tb[1] - ta[1]) > 1 ? nrm([tb[0] - ta[0], tb[1] - ta[1]]) : T.m.lat, w = [-d[1], d[0]];
-  K.part(K.group(-0.7, 'tank'), capsulePts(ta, tb, tr, 6), {
-    fill: C.metal, shade: C.metalShade, sh: 8, rimW: 3,
-    details: (R2) => {
-      for (const u of [0.22, 0.78]) { const q = mid(ta, tb, u); R2.ink([ax2(q, w, -tr * 1.02, d, 0), ax2(q, w, tr * 1.02, d, 0)], R2.ow * 0.9, 0.05, 0.05, C.brass); }
-      R2.ink([ax2(mid(ta, tb, 0.08), w, -tr * 0.5, d, 0), ax2(mid(ta, tb, 0.92), w, -tr * 0.5, d, 0)], R2.iw * 0.9, 0.3, 0.3, C.metalHi);
-    },
-  });
-  const back = [-T.m.lat[0] * Math.sin(T.m.th), -T.m.lat[1] * Math.sin(T.m.th)], down = [-T.m.up[0], -T.m.up[1]];
-  const nb = ax2(T.m.p, down, tr * 0.7, back, tr * 0.3), nt = ax2(nb, down, 16, back, 26);
+  // the two gas tanks (the nearer one drawn last), brass bands, a valve cap on top
+  const nearR = G.tankR.depth >= G.tankL.depth;
+  for (const sd of ['R', 'L']) {
+    const T = G['tank' + sd], ta = T.a, tb = T.b, tr = T.r;
+    const d = Math.hypot(tb[0] - ta[0], tb[1] - ta[1]) > 1 ? nrm([tb[0] - ta[0], tb[1] - ta[1]]) : [-T.top.up[0], -T.top.up[1]], w = [-d[1], d[0]];
+    const z = -0.7 + ((sd === 'R') === nearR ? 0.004 : -0.004);
+    K.part(K.group(z, 'tank' + sd), capsulePts(ta, tb, tr, 6), {
+      fill: C.metal, shade: C.metalShade, sh: 7, rimW: 3,
+      details: (R2) => {
+        for (const u of [0.3, 0.74]) { const q = mid(ta, tb, u); R2.ink([ax2(q, w, -tr * 1.02, d, 0), ax2(q, w, tr * 1.02, d, 0)], R2.ow * 0.85, 0.05, 0.05, C.brass); }
+        R2.ink([ax2(mid(ta, tb, 0.06), w, -tr * 0.5, d, 0), ax2(mid(ta, tb, 0.94), w, -tr * 0.5, d, 0)], R2.iw * 0.9, 0.3, 0.3, C.metalHi);
+      },
+    });
+    K.part(K.group(z + 0.001, 'valve' + sd), capsulePts(ax2(ta, d, -tr * 0.6, w, 0), ax2(ta, d, -tr * 1.25, w, 0), tr * 0.42, 3), { fill: C.brass, shade: C.brassShade, sh: 3, rimW: 1.5 });
+  }
+  const V = G.vent, tr = 22;
+  const back = [-V.lat[0] * Math.sin(V.th), -V.lat[1] * Math.sin(V.th)], down = [-V.up[0], -V.up[1]];
+  const nb = ax2(V.p, down, tr * 0.4, back, 0), nt = ax2(nb, down, 18, back, 24);
   const nd = nrm([nt[0] - nb[0], nt[1] - nb[1]]), nw = [-nd[1], nd[0]];
   K.part(K.group(-0.72, 'nozzle'), [ax2(nb, nw, -9, nd, 0), ax2(nt, nw, -6, nd, 0), ax2(nt, nw, 6, nd, 0), ax2(nb, nw, 9, nd, 0)], { fill: C.metalShade, shade: C.metalDark, sh: 3, rimW: 1.5 });
   K.anchors.nozzle = nt;
@@ -450,16 +459,19 @@ function holster(K, side, LL) {
   const { C, p } = K;
   const { FT, lv } = LL;
   const out = side === 'R' ? -1 : 1;
-  const vc = lerp(out * 62, -12, lv);
-  const g = K.group(p['zl' + side] + (side === 'R' ? 0.012 : -0.012), 'holster' + side);
-  const box = [FT(20, vc - 17, 1), FT(20, vc + 17, 1), FT(194, vc + 14), FT(214, vc + 3, 1), FT(204, vc - 15)];
+  const vc = lerp(out * 64, -14, lv);
+  const g = K.group(p['zl' + side] + (side === 'R' ? 0.012 : -0.012), 'bladeBox' + side);
+  // a box case for spare blades: square top with a lid band and blade hilts, the bottom slightly tapered
+  const box = [FT(26, vc - 22, 1), FT(26, vc + 22, 1), FT(200, vc + 18, 1), FT(212, vc + 12, 1), FT(212, vc - 15, 1), FT(200, vc - 20, 1)];
   K.part(g, box, {
-    fill: C.holster, shade: C.holsterShade, sh: 6, rimW: 2.5,
+    fill: C.holster, shade: C.holsterShade, sh: 7, rimW: 2.5,
     details: (R2) => {
-      for (const dv of [-9, 0, 9]) R2.blob([FT(4, vc + dv - 4), FT(4, vc + dv + 4), FT(22, vc + dv + 4), FT(22, vc + dv - 4)], C.brass);
-      R2.ink([FT(30, vc - 12), FT(30, vc + 12)], R2.fw * 1.3, 0.1, 0.1, C.brassShade);
-      R2.ink([FT(40, vc + 2), FT(190, vc + 2)], R2.fw, 0.3, 0.3, C.holsterShade);
-      R2.blob([FT(196, vc - 12), FT(196, vc + 12), FT(212, vc + 3)], C.brass);
+      for (const dv of [-12, -4, 4, 12]) R2.blob([FT(10, vc + dv - 3.2), FT(10, vc + dv + 3.2), FT(28, vc + dv + 3.2), FT(28, vc + dv - 3.2)], C.steelShade);
+      const lid = R2.blob([FT(26, vc - 23), FT(26, vc + 23), FT(48, vc + 22.5), FT(48, vc - 22.5)], C.metal);
+      if (lid) R2.stroke(lid, R2.fw * 1.2);
+      R2.ink([FT(60, vc), FT(192, vc - 1)], R2.fw * 1.1, 0.3, 0.3, C.holsterShade);
+      R2.ink([FT(64, vc - 15), FT(188, vc - 13)], R2.fw, 0.3, 0.3, C.brassShade);
+      R2.blob([FT(194, vc - 17), FT(194, vc + 16), FT(210, vc + 11), FT(210, vc - 14)], C.metal);
     },
   });
 }

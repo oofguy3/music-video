@@ -64,6 +64,8 @@ import {
   duotone, HAND_KINDS, clothSheet, scuffs,
 } from './rig.mjs';
 import './heroes.mjs';
+import './aot.mjs';
+import './naoya.mjs';
 
 export { POSES, lerpPose, duotone, registerDesign, registerProp, DESIGNS, HAND_KINDS, clothSheet, scuffs };
 

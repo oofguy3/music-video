@@ -70,6 +70,8 @@ function bounds(cam, p = 1, m = 90) {
 }
 const toFighter = (cam, p, x, y) => { const [sx, sy] = toScreen(cam, x, y, p); return toWorld(cam, sx, sy, 1); };
 function layer(c, cam, p, fn) { c.save(); applyCam(c, cam, p); fn(bounds(cam, p)); c.restore(); }
+/** Draw directly (the sky layers: cheaper to redraw than to blit a cached buffer when the camera moves). */
+function drawNow(ctx, fn) { ctx.save(); try { fn(ctx); } finally { ctx.restore(); } }
 
 // ---------------------------------------------------------------------------------------- layer cache
 
@@ -131,20 +133,37 @@ function chunk(c, x, y, r, seed, dark = PAL.concreteDark, lit = PAL.concrete) {
 
 // -------------------------------------------------------------------------------------- sky and clouds
 
+const SKY_RGB = PAL.sky.map(([u, hex]) => [u, parseInt(hex.slice(1), 16)]);
+function skyAt(u) {
+  u = clamp(u);
+  let i = 1;
+  while (i < SKY_RGB.length - 1 && u > SKY_RGB[i][0]) i++;
+  const [ua, A] = SKY_RGB[i - 1], [ub, B] = SKY_RGB[i], k = clamp((u - ua) / (ub - ua));
+  const ch = (sh) => Math.round(lerp((A >> sh) & 255, (B >> sh) & 255, k));
+  return `rgb(${ch(16)},${ch(8)},${ch(0)})`;
+}
+/** The dusk sky over the bounds b in flat 4 px bands (a full-frame gradient costs 3x more), top colour above, horizon colour below. */
 function skyFill(c, b, horizon, span = 1150) {
-  const g = c.createLinearGradient(0, horizon - span, 0, horizon);
-  for (const [u, col] of PAL.sky) g.addColorStop(u, col);
-  c.fillStyle = g;
-  c.fillRect(b.x0, b.y0, b.x1 - b.x0, b.y1 - b.y0);
+  const top = horizon - span, w = b.x1 - b.x0, T = c.getTransform();
+  if (Math.abs(T.b) > 1e-9 || Math.abs(T.c) > 1e-9) {          // rotated: one gradient (bands cost 3x more when not axis-aligned)
+    const g = c.createLinearGradient(0, top, 0, horizon);
+    for (const [u, col] of PAL.sky) g.addColorStop(u, col);
+    c.fillStyle = g; c.fillRect(b.x0, b.y0, w, b.y1 - b.y0);
+    return;
+  }
+  c.fillStyle = skyAt(0); if (b.y0 < top) c.fillRect(b.x0, b.y0, w, top - b.y0 + 1);
+  c.fillStyle = skyAt(1); if (b.y1 > horizon) c.fillRect(b.x0, horizon - 1, w, b.y1 - horizon + 1);
+  const y1 = Math.min(b.y1, horizon);
+  for (let y = Math.floor(Math.max(b.y0, top) / 4) * 4; y < y1; y += 4) { c.fillStyle = skyAt((y + 2 - top) / span); c.fillRect(b.x0, y, w, 5); }
 }
 /** The low sun at (x, y), disc radius R: layered glows, a white-gold disc and thin cloud streaks across it. */
 export function sunDisc(c, x, y, R = 48) {
   c.save();
   c.globalCompositeOperation = 'lighter';
-  const g = c.createRadialGradient(x, y, 0, x, y, R * 17);
-  g.addColorStop(0, 'rgba(255,236,190,0.95)'); g.addColorStop(0.07, 'rgba(255,200,120,0.6)'); g.addColorStop(0.2, 'rgba(255,150,70,0.34)');
-  g.addColorStop(0.5, 'rgba(255,110,50,0.12)'); g.addColorStop(1, 'rgba(255,100,40,0)');
-  c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 17, 0, TAU); c.fill();
+  for (const [k, gg, a] of [[15, 100, 0.06], [10, 120, 0.07], [6.5, 150, 0.09]]) { c.fillStyle = `rgba(255,${gg},60,${a})`; c.beginPath(); c.arc(x, y, R * k, 0, TAU); c.fill(); }
+  const g = c.createRadialGradient(x, y, 0, x, y, R * 4.5);
+  g.addColorStop(0, 'rgba(255,236,190,0.95)'); g.addColorStop(0.2, 'rgba(255,200,120,0.55)'); g.addColorStop(0.5, 'rgba(255,150,70,0.22)'); g.addColorStop(1, 'rgba(255,120,50,0)');
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, R * 6, 0, TAU); c.fill();
   c.globalCompositeOperation = 'source-over';
   c.fillStyle = PAL.sunRim; c.beginPath(); c.arc(x, y, R * 1.1, 0, TAU); c.fill();
   c.fillStyle = PAL.sun; c.beginPath(); c.arc(x, y, R, 0, TAU); c.fill();
@@ -540,7 +559,7 @@ function world(seed) {
   const lamps = [];
   for (let z = 15, i = 0; z < 300; z += 31, i++) { lamps.push({ X: -12.4, Z: z, side: -1, bend: i === 1 ? 1 : 0 }); lamps.push({ X: 12.4, Z: z + 14, side: 1, bend: i === 3 ? 0.6 : 0 }); }
   const chunks = [];
-  for (let i = 0; i < 70; i++) {
+  for (let i = 0; i < 54; i++) {
     const r = H(seed, i, 61);
     const X = r < 0.35 ? -13 + 4.5 * H(seed, i, 62) : r < 0.6 ? 7 + 6 * H(seed, i, 62) : -9 + 18 * H(seed, i, 62);
     const Z = r < 0.35 ? 18 + 28 * H(seed, i, 63) : 6 + 90 * H(seed, i, 63) ** 1.6;
@@ -725,16 +744,23 @@ function drawStreet(c, C, W, b, { crater = null, piles = [] } = {}) {
     c.fillStyle = '#5A4E6A'; c.beginPath(); poly3(c, C, pts.map(([x, y, z]) => [x, y, z - 0.12])); c.fill();
     c.fillStyle = '#17111F'; c.beginPath(); poly3(c, C, pts); c.fill();
   }
-  c.lineCap = 'round'; c.lineJoin = 'round';
-  for (const K of W.cracks) {
-    for (let i = 0; i < K.P.length - 1; i++) {
-      const [x0, z0] = K.P[i], [x1, z1] = K.P[i + 1];
-      if (Math.max(z0, z1) < zn) continue;
-      const za = Math.max(z0, zn), zb = Math.max(z1, zn), a = P3(C, x0, 0, za), e = P3(C, x1, 0, zb), zm = (za + zb) / 2 - C.Z0;
-      c.strokeStyle = PAL.lip; c.lineWidth = Math.max(0.8, (C.f * K.w * 0.6) / zm); c.beginPath(); c.moveTo(a[0], a[1] + 1.5); c.lineTo(e[0], e[1] + 1.5); c.stroke();
-      c.strokeStyle = PAL.crack; c.lineWidth = Math.max(0.8, (C.f * K.w) / zm); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(e[0], e[1]); c.stroke();
+  const crackPath = (dy, k) => {
+    c.beginPath();
+    for (const K of W.cracks) {
+      const Q = K.P.filter((q) => q[1] >= zn).map(([x, z]) => { const p = P3(C, x, 0, z); return [p[0], p[1] + dy, Math.max(0.45, (C.f * K.w * k) / (z - C.Z0) / 2)]; });
+      if (Q.length < 2) continue;
+      const Lf = [], Rt = [];
+      for (let i = 0; i < Q.length; i++) {
+        const a = Q[Math.max(0, i - 1)], e = Q[Math.min(Q.length - 1, i + 1)], tx = e[0] - a[0], ty = e[1] - a[1], l = Math.hypot(tx, ty) || 1;
+        const w = i === 0 || i === Q.length - 1 ? 0.3 : Q[i][2];
+        Lf.push([Q[i][0] - (ty / l) * w, Q[i][1] + (tx / l) * w]); Rt.push([Q[i][0] + (ty / l) * w, Q[i][1] - (tx / l) * w]);
+      }
+      poly(c, [...Lf, ...Rt.reverse()]);
     }
-  }
+    c.fill();
+  };
+  c.fillStyle = PAL.lip; crackPath(1.5, 0.7);
+  c.fillStyle = PAL.crack; crackPath(0, 1);
   if (crater) drawCrater(c, C, crater);
   // sunlight through the gaps on the left, across the street
   c.globalCompositeOperation = 'lighter';
@@ -775,7 +801,7 @@ function drawStreet(c, C, W, b, { crater = null, piles = [] } = {}) {
   } });
   for (const K of W.chunks) props.push({ Z: K.Z, draw: () => {
     const p = P3(C, K.X, K.r * 0.4, K.Z), r = (C.f * K.r) / Math.max(0.5, K.Z - C.Z0);
-    if (r > 0.8 && inB(b, p[0] - r, p[1] - r, p[0] + r, p[1] + r)) chunk(c, p[0], p[1], r, K.k * 7 + 3, '#2E2542', H(K.k, 1, 1) < 0.5 ? '#5A4E6C' : '#7A5E6A');
+    if (r > 1.6 && inB(b, p[0] - r, p[1] - r, p[0] + r, p[1] + r)) chunk(c, p[0], p[1], r, K.k * 7 + 3, '#2E2542', H(K.k, 1, 1) < 0.5 ? '#5A4E6C' : '#7A5E6A');
   } });
   for (const Pl of piles) props.push({ Z: Pl.Z, draw: () => {
     const a = P3(C, Pl.X - Pl.w / 2, 0, Pl.Z), e = P3(C, Pl.X + Pl.w / 2, 0, Pl.Z), hp = (C.f * Pl.h) / Math.max(0.5, Pl.Z - C.Z0);
@@ -787,13 +813,13 @@ function drawStreet(c, C, W, b, { crater = null, piles = [] } = {}) {
   // god rays from the sun through the gap
   const sun = [C.cx + C.f * SUN_KX, C.hy - C.f * SUN_KE];
   c.globalCompositeOperation = 'lighter';
+  c.fillStyle = 'rgba(255,160,96,0.075)';
+  c.beginPath();
   for (let i = 0; i < 4; i++) {
-    const a0 = 0.32 + i * 0.12, a1 = a0 + 0.035 + 0.03 * H(3, i, 1), L = 2600;
-    const gr = c.createLinearGradient(sun[0], sun[1], sun[0] + Math.cos(a0) * 1400, sun[1] + Math.sin(a0) * 1400);
-    gr.addColorStop(0, 'rgba(255,170,100,0.14)'); gr.addColorStop(1, 'rgba(255,140,80,0)');
-    c.fillStyle = gr;
-    c.beginPath(); c.moveTo(sun[0], sun[1]); c.lineTo(sun[0] + Math.cos(a0) * L, sun[1] + Math.sin(a0) * L); c.lineTo(sun[0] + Math.cos(a1) * L, sun[1] + Math.sin(a1) * L); c.closePath(); c.fill();
+    const a0 = 0.3 + i * 0.11, a1 = a0 + 0.03 + 0.03 * H(3, i, 1), L = 1700;
+    c.moveTo(sun[0], sun[1]); c.lineTo(sun[0] + Math.cos(a0) * L, sun[1] + Math.sin(a0) * L); c.lineTo(sun[0] + Math.cos(a1) * L, sun[1] + Math.sin(a1) * L); c.closePath();
   }
+  c.fill();
   c.globalCompositeOperation = 'source-over';
 }
 
@@ -875,7 +901,7 @@ function streetView(ctx, name, o, kind) {
   const crater = kind === 'crater' ? { X: 0.3, Z: 9, r: 3.8, seed: seed * 5 + 1 } : null;
   const piles = kind === 'crater' ? [{ X: -6.4, Z: 11.5, w: 4.2, h: 1.5, seed: seed + 1 }, { X: 5.6, Z: 8.4, w: 3.6, h: 1.9, seed: seed + 2 }] : [];
   const smoky = kind === 'smoke';
-  cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
+  drawNow(ctx, (c) => {
     farLayers(c, cam, seed, { horizon: C.hy + 40, sun, sunR: 44, clouds: [[260, C.hy - 300, 700, 60, 's', 1], [1500, C.hy - 360, 760, 70, 'c', 2], [1040, C.hy - 210, 520, 46, 's', 3]],
       far: FAR(seed, C.hy + 10, [140, 420], { sunClear: [sun[0], sun[1], 90] }), mid: MID(seed, C.hy + 40, [160, 380], { sunClear: [sun[0], sun[1], 70] }), p: [0.03, 0.08, 0.16] });
   });
@@ -1016,7 +1042,7 @@ function facadeRow(c, b, seed, fires) {
 function viewStreetSide(ctx, name, o) {
   const { cam, t, seed } = o;
   const sun = [380, 420];
-  cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
+  drawNow(ctx, (c) => {
     farLayers(c, cam, seed, { horizon: 650, sun, clouds: [[300, 250, 760, 50, 's', 1], [1300, 190, 900, 110, 'c', 2], [800, 330, 600, 40, 's', 3]],
       far: FAR(seed, 700, [200, 520], { sunClear: [sun[0], sun[1], 90] }), p: [0.01, 0.05] });
   });
@@ -1106,7 +1132,7 @@ function facadeStores(cam, seed) {
 function viewRooftops(ctx, name, o) {
   const { cam, t, seed } = o;
   const sun = [420, 560];
-  cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
+  drawNow(ctx, (c) => {
     farLayers(c, cam, seed, { horizon: 700, sun, sunR: 52, clouds: [[620, 300, 900, 50, 's', 1], [1450, 250, 800, 120, 'c', 2], [1200, 480, 600, 30, 's', 3], [250, 150, 600, 90, 'c', 4]],
       far: FAR(seed, 760, [90, 330], { sunClear: [sun[0], sun[1], 80] }), mid: MID(seed, 900, [150, 520], { sunClear: [sun[0], sun[1], 70], slot: 230 }), p: [0.02, 0.06, 0.18] });
   });
@@ -1150,7 +1176,7 @@ function viewRooftops(ctx, name, o) {
 function viewSkyBetween(ctx, name, o) {
   const { cam, t, seed } = o;
   const sun = [640, 640];
-  cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
+  drawNow(ctx, (c) => {
     farLayers(c, cam, seed, { horizon: 760, sun, sunR: 46, clouds: [[700, 400, 900, 50, 's', 1], [1500, 300, 1000, 130, 'c', 2], [200, 200, 700, 100, 'c', 3], [1100, 560, 600, 30, 's', 4]],
       far: FAR(seed, 900, [150, 380], { sunClear: [sun[0], sun[1], 80] }), p: [0.02, 0.06] });
   });
@@ -1194,7 +1220,7 @@ function viewSkyBetween(ctx, name, o) {
 function viewHighSky(ctx, name, o) {
   const { cam, t, seed, part = null } = o;
   const sun = [380, 830];
-  cachedRun(ctx, `${name}|A|${seed}|${camKey(cam)}`, (c) => {
+  drawNow(ctx, (c) => {
     farLayers(c, cam, seed, { horizon: 900, sun, sunR: 50, clouds: [[700, 760, 1100, 40, 's', 1], [1500, 700, 900, 30, 's', 2], [300, 620, 800, 26, 's', 5]], p: [0.02] });
     layer(c, cam, 0.06, (b) => skyline(c, b, FAR(seed, 960, [30, 110], { slot: 40, win: null, sunClear: [sun[0], sun[1], 60], fill: '#6A4278', haze: '#B86A7E' })));
   });
