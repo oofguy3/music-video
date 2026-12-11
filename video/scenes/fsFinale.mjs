@@ -1,7 +1,7 @@
 // fsFinale: shots S66-S74 of "Deku & Bakugo vs Levi, Mikasa & Naoya" (treatments/fight-vs.md): the finale.
 //   S66 Slow motion, back to back: a two-shot of the heroes, faces turned out and eyes cut back to each other,
-//       the three closing in high above ("Kacchan!" / "I KNOW!"), a heartbeat in the vignette; then the wide
-//       pincer on the boulevard (S67's framing) with Deku's eyes flaring.
+//       the three closing in high above ("Kacchan!" / "I KNOW!"), a heartbeat in the vignette. It opens in S65's
+//       grey and the colour floods back as Deku calls out; then the wide pincer (S67's framing), his eyes flaring.
 //   S67 BLACKWHIP bursts out of Deku: one lash binds Levi (whip 1), another Mikasa (whip 2), the surge
 //       (crackle_big) runs green lightning down both; Bakugo crouches under Naoya's 24-fps descent.
 //   S68 HOWITZER IMPACT: Bakugo rockets up on two pops, spins inside a building tornado of fire (explode_m),
@@ -17,7 +17,8 @@
 //   S73 The dust cloud rolls over the city in silence and wind; in the street two silhouettes still stand:
 //       Bakugo swaying, battered Naoya behind him.
 //   S74 The last second: a heartbeat; Naoya stutters forward for one final touch; Bakugo, without turning, snaps
-//       a tiny pop into his face; a beat of silence; Naoya topples (thud).
+//       a tiny pop into his face (a snap zoom onto the two heads); a beat of silence; Naoya topples (thud) as the
+//       dust settles into the golden light the outro opens in.
 // Pure: every frame is a function of (t, P, S); randomness from seeded hashes; all words come from drawLines.
 
 import { drawFighter, drawFace, pose, lerpPose, reach, joints, duotone } from './lib/anime/fighters.mjs';
@@ -62,7 +63,6 @@ const camAt = (x, y, zoom = 1, rot = 0) => ({ x: x - SW / 2, y: y - SH / 2, zoom
 const mixP = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
 const add = (a, d, k = 1) => [a[0] + d[0] * k, a[1] + d[1] * k];
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
-const unit = (a, b) => { const d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
 const bell = (t, t0, a, b) => (t < t0 ? smooth((t - (t0 - a)) / a) : 1 - smooth((t - t0) / b));
 /** Fast-in ease that never stalls: part linear, part quadratic. */
 const ease2 = (u) => { u = clamp(u); return 0.35 * u + 0.65 * u * u; };
