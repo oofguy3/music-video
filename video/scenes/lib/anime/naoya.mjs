@@ -22,7 +22,7 @@ const pth = (R, pts) => { const p = new Path2D(); crClosed(p, R.wob(pts)); retur
 // ================================================================================================ palette (placeholder)
 const NAO_C = {
   skin: '#F0D3BF', skinShade: '#C79C8F', skinRim: '#FFE9D6', skinDeep: '#A3736A',
-  hair: '#7A6656', hairShade: '#4E4036', hairHi: '#A8927E', hairRim: '#C9B39C', hairLine: '#2A211B', brow: '#3A2E26',
+  hair: '#F2DA8C', hairShade: '#BE9F52', hairHi: '#FFF4C8', hairRim: '#FFF8DE', hairLine: '#5A4518', brow: '#2A2316',
   eye: '#6A5546', eyeDark: '#3A2C22', eyeLight: '#B8A08A', eyeLine: '#1A120C', eyeGlow: '#F2E6D8',
   haori: '#22232B', haoriShade: '#121318', haoriFold: '#1A1B22', haoriLining: '#3A3644', haoriTrim: '#3C3D49',
   kimono: '#2F2E38', kimonoShade: '#1C1B22', collar: '#E6E1D6', collarShade: '#B2AC9F',

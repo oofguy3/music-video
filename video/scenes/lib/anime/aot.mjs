@@ -215,9 +215,9 @@ const TEAM_C = {
 const KES_C = {
   ...TEAM_C,
   skin: '#F1D6C2', skinShade: '#C8A093', skinRim: '#FFEAD8', skinDeep: '#A57A70', underEye: '#D7B3A7',
-  hair: '#E2E5EB', hairShade: '#A3AAB7', hairHi: '#FFFFFF', hairRim: '#FFF2E0', hairLine: '#6A707D', brow: '#4A4F5A',
+  hair: '#17181C', hairShade: '#060709', hairHi: '#3D4350', hairRim: '#596170', hairLine: '#000000', brow: '#101114',
   eye: '#5E87AA', eyeDark: '#29415B', eyeLight: '#AACBE4', eyeLine: '#131E2A', eyeGlow: '#DDF2FF',
-  cape: '#7C2130', capeShade: '#4D121C', capeInner: '#2A0A10', capeFold: '#661A28',
+  cape: '#2F4A35', capeShade: '#1B2E20', capeInner: '#101C13', capeFold: '#28402D',
 };
 
 const WREN_C = {
@@ -545,16 +545,16 @@ function teamBust(K, KB) {
 }
 
 // ================================================================================================ LEVI slot
-// silver-white hair swept up and back into a crest, short sides, one loose forelock
+// black hair: a sleek top with a middle part, falling into a fringe over the brow; short sides and back
 const KES_CREST = [
   // th (deg from straight up, + toward screen-right), len, w, tilt, bend, hook, droop, back
-  [-150, 0.36, 0.34, -0.3, 0.2, 0.4, 0.4, 1], [-128, 0.44, 0.4, -0.45, 0.3, 0.6, 0.2, 1], [-104, 0.52, 0.44, -0.55, 0.25, 0.7, 0.05, 1],
-  [-80, 0.6, 0.46, -0.6, 0.3, 0.8, 0, 0], [-56, 0.7, 0.5, -0.62, 0.35, 0.9, 0, 0], [-34, 0.78, 0.52, -0.6, 0.35, 0.95, 0, 0],
-  [-12, 0.84, 0.54, -0.58, 0.32, 1.0, 0, 0], [10, 0.8, 0.52, -0.62, 0.3, 1.0, 0, 0], [32, 0.68, 0.48, -0.7, 0.28, 0.95, 0, 0],
-  [54, 0.5, 0.44, -0.8, 0.3, 0.8, 0, 0], [76, 0.36, 0.38, -0.7, 0.25, 0.6, 0.05, 0], [100, 0.28, 0.32, -0.4, 0.2, 0.4, 0.2, 0],
-  [126, 0.26, 0.3, -0.2, 0.15, 0.3, 0.35, 1], [152, 0.28, 0.3, -0.1, 0.1, 0.2, 0.45, 1],
+  [-150, 0.1, 0.34, 0.0, 0.1, 0.1, 0.5, 1], [-126, 0.12, 0.38, 0.0, 0.1, 0.1, 0.45, 1], [-104, 0.16, 0.42, 0.05, 0.12, 0.15, 0.42, 1],
+  [-82, 0.22, 0.46, 0.1, 0.14, 0.2, 0.4, 0], [-58, 0.26, 0.5, 0.12, 0.14, 0.2, 0.32, 0], [-34, 0.28, 0.52, 0.1, 0.12, 0.15, 0.22, 0],
+  [-12, 0.26, 0.52, 0.05, 0.1, 0.1, 0.14, 0], [12, 0.26, 0.52, -0.05, -0.1, -0.1, 0.14, 0], [34, 0.28, 0.52, -0.1, -0.12, -0.15, 0.22, 0],
+  [58, 0.26, 0.5, -0.12, -0.14, -0.2, 0.32, 0], [82, 0.22, 0.46, -0.1, -0.14, -0.2, 0.4, 0], [104, 0.16, 0.42, -0.05, -0.12, -0.15, 0.42, 1],
+  [126, 0.12, 0.38, 0.0, -0.1, -0.1, 0.45, 1], [150, 0.1, 0.34, 0.0, -0.1, -0.1, 0.5, 1],
 ].map(([th, len, w, tilt, bend, hook, droop, back], i) => ({
-  th: th + 3 * hsgn(41, i, 1), len: len * (0.92 + 0.16 * hash01(41, i, 2)), w, tilt, bend, hook: -hook, droop, back: !!back, pow: 0.8, rr: 0.86, yawK: 0.25,
+  th: th + 2 * hsgn(41, i, 1), len: len * 0.7 * (0.94 + 0.12 * hash01(41, i, 2)), w: w * 1.15, tilt, bend, hook, droop, back: !!back, pow: 0.6, rr: 0.9, yawK: 0.25,
 }));
 
 const KES = {
@@ -587,17 +587,29 @@ const KES = {
     tired: { open: 0.44, slant: 0, low: 0.3, iris: 0.92, brow: { y: 0.05, tilt: -0.1 }, mouth: { type: 'line', w: 0.08, curve: -0.1 }, sweat: 0.35 },
   },
   hair: {
-    vol: 0.1, sideburn: 0.24, napeY: 0.5, nape: 0.06,
+    vol: 0.08, sideburn: 0.16, napeY: 0.42, nape: 0.04,
     hairline: [[-82, -0.04], [-66, -0.36], [-44, -0.54], [-20, -0.64], [0, -0.66], [20, -0.64], [44, -0.54], [66, -0.36], [82, -0.04]],
     bangs: [
-      { x: -0.66, y: -0.6, len: 0.36, w: 0.26, dx: -0.12, bend: -0.2, hook: -0.4, lift: 0.14 },
-      { x: 0.16, y: -0.74, len: 0.64, w: 0.17, dx: 0.16, bend: 0.5, hook: 0.7, pow: 0.9, lift: 0.1 },
-      { x: 0.7, y: -0.56, len: 0.32, w: 0.24, dx: 0.12, bend: 0.3, hook: 0.5, lift: 0.14 },
+      // the middle part: two curtains falling over the brow, with a gap at the centre
+      { x: -0.14, y: -0.74, len: 0.62, w: 0.4, dx: -0.36, bend: -0.4, hook: -0.2, lift: 0.05, pow: 0.7 },
+      { x: -0.46, y: -0.64, len: 0.56, w: 0.38, dx: -0.22, bend: -0.3, hook: -0.15, lift: 0.07, pow: 0.7 },
+      { x: -0.76, y: -0.44, len: 0.48, w: 0.3, dx: -0.06, bend: -0.2, hook: -0.1, lift: 0.1, pow: 0.75 },
+      { x: 0.14, y: -0.74, len: 0.6, w: 0.4, dx: 0.36, bend: 0.4, hook: 0.2, lift: 0.05, pow: 0.7 },
+      { x: 0.46, y: -0.64, len: 0.54, w: 0.38, dx: 0.22, bend: 0.3, hook: 0.15, lift: 0.07, pow: 0.7 },
+      { x: 0.76, y: -0.44, len: 0.46, w: 0.3, dx: 0.06, bend: 0.2, hook: 0.1, lift: 0.1, pow: 0.75 },
     ],
     clumps: KES_CREST,
-    side: [{ a: 86, y: -0.12, len: 0.3, w: 0.15, da: 4, bend: 0.2, hook: 0.3 }],
+    side: [{ a: 86, y: -0.14, len: 0.2, w: 0.14, da: 4, bend: 0.2, hook: 0.25 }],
   },
-  hairTop: 0.62,
+  hairTop: 0.34,
+  // the middle part: a thin gap at the centre of the fringe, showing the forehead
+  hairDetails: (KH, R2) => {
+    const { C, S } = KH;
+    if (Math.abs(KH.psi || 0) > 0.6) return;
+    R2.blob([S(-0.02, -0.98), S(0.02, -0.98), S(0.16, -0.36), S(0.12, -0.14), S(-0.12, -0.14), S(-0.16, -0.36)], C.skin);
+    R2.ink([S(0.02, -0.98), S(0.09, -0.66), S(0.16, -0.36)], KH.hfw * 0.9, 0.2, 0.4);
+    R2.ink([S(-0.02, -0.98), S(-0.09, -0.66), S(-0.16, -0.36)], KH.hfw * 0.9, 0.2, 0.4);
+  },
   torso: teamTorso,
   arm: teamArm,
   hand: (K) => ({ fill: K.C.glove, shade: K.C.gloveShade, line: K.C.gloveLine }),
