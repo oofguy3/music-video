@@ -456,19 +456,19 @@ function s77(g, t, F, P, S) {
   const V = city.view(ctx, 'crater', { cam: camAt(lerp(692, 680, k), lerp(787, 782, k), lerp(3.35, 3.6, k)), t, seed: CITY });
   const sB = V.scaleAt(BKP[1]);
   const tw = clamp((t - tl) / 0.12) * (1 - smooth(seg(t, tl + 0.25, tl + 0.6)));     // the twitch on his line
-  const lip = [668, 806];                           // the crater's near lip, just behind his head and hand
+  const lip = [652, 790];                           // the crater's near lip, just behind his head and hand
 
   ctx.save();
   V.apply(ctx);
-  // the trickle off the lip, landing round his head and hand
-  K.debris(ctx, { seed: 77, t, t0: td, x: lip[0], y: lip[1], n: 9, speed: 120, spread: 1.1, angle: Math.PI * 0.58, gravity: 600, size: 4.2,
-    colors: ['#8A7480', '#4E4252'], ground: NYP[1] + 3, lineW: 1, spin: 6 });
-  K.debris(ctx, { seed: 78, t, t0: td + 0.2, x: lip[0] + 30, y: lip[1] - 3, n: 6, speed: 100, spread: 0.9, angle: Math.PI * 0.55, gravity: 600, size: 3,
-    colors: ['#9A8490', '#5A4C5E'], ground: NYP[1] + 5, lineW: 0.8, spin: 7 });
-  const dd = t - (td + 0.3);
-  if (dd > 0 && dd < 1.2) K.dustCloud(ctx, lip[0] + 8, NYP[1] - 2, 6 + 8 * outCubic(dd / 1.2), { seed: 77, t, grow: 0.4 + dd, alpha: 0.7 * (1 - dd / 1.2), fill: '#D2AE8E', shade: '#8E6E72', puffs: 6, lineW: 0.8 });
   chunks(ctx, NYP[0] - 430, NYP[1] + 10, 5, { n: 4, spread: 9, seed: 13 });
   const NA = naoyaDown(ctx, t, V, { twitch: tw });
+  // the trickle off the lip, in front of him: pebbles bouncing down round his head and outstretched hand
+  K.debris(ctx, { seed: 77, t, t0: td, x: lip[0], y: lip[1], n: 9, speed: 110, spread: 1.3, angle: Math.PI * 0.55, gravity: 520, size: 4.6,
+    colors: ['#8A7480', '#4E4252'], ground: NYP[1] + 7, lineW: 1, spin: 6 });
+  K.debris(ctx, { seed: 78, t, t0: td + 0.2, x: lip[0] + 34, y: lip[1] - 2, n: 6, speed: 90, spread: 1.0, angle: Math.PI * 0.52, gravity: 520, size: 3.2,
+    colors: ['#9A8490', '#5A4C5E'], ground: NYP[1] + 9, lineW: 0.8, spin: 7 });
+  const dd = t - (td + 0.3);
+  if (dd > 0 && dd < 1.2) K.dustCloud(ctx, lip[0] + 6, NYP[1] + 6, 6 + 9 * outCubic(dd / 1.2), { seed: 77, t, grow: 0.4 + dd, alpha: 0.7 * (1 - dd / 1.2), fill: '#D2AE8E', shade: '#8E6E72', puffs: 6, lineW: 0.8 });
   // Bakugo's boots in the foreground, still swaying, in his own shadow so Naoya stays the subject
   const sw = bkSway(t);
   shadow(ctx, BKP[0] + 6 * sw, BKP[1] + 2, 70 * sB / 0.37, 12 * sB / 0.37, 0.4);
