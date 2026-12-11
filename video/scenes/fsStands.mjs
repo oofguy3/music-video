@@ -375,7 +375,7 @@ const headOf = (V, A) => (A && A.head ? (V ? V.toScreen(A.head[0], A.head[1]) : 
 // second afterimage cue it cuts back to the street: Deku lands reeling, Naoya hops over him toward Bakugo and, on the
 // third, blinks around him; Bakugo doesn't flinch.
 
-const ST = { baku: 250, deku: 760, sc: 0.3 };                // street_side plane positions (S57-S58)
+const ST = { baku: 250, deku: 760, dekuKneel: 712, naoyaEnd: 525, sc: 0.3 };   // street_side plane positions (S57-S58)
 
 function s57(g, t, F, P, S) {
   const T0 = S.t0;
@@ -534,7 +534,7 @@ function s57Turn(g, t, P, S, a1, a2) {
   ctx.save();
   V.apply(ctx);
   // Deku lands from the uppercut, staggers back and drops to a knee
-  const dx = lerp(735, 690, outCubic(span(t, a1, a1 + 0.3)));
+  const dx = lerp(740, ST.dekuKneel, outCubic(span(t, a1, a1 + 0.3)));
   const dp = poseAt([[a1, pose('knockdown')], [a1 + 0.16, pose('stagger'), outCubic], [a1 + 0.6, pose('kneel', { head: 0.25 })]], t);
   dustBurst(ctx, t, a1 + 0.12, dx - 20, gy - 6, 60, { seed: 571, life: 0.9, alpha: 0.75 });
   const DA = drawFighter(ctx, 'deku', dp, { x: dx, y: gy, scale: sc, facing: 1, ...DEKU_A, t, boil: bo, wind: [-0.5, -0.1], expression: 'hurt', sweat: 0.5 });
@@ -547,8 +547,8 @@ function s57Turn(g, t, P, S, a1, a2) {
 
   // Naoya: hops over Deku toward Bakugo, then blinks around him at 24 fps
   const dash = pose('dash');
-  const hopP = [[945, gy], [720, gy - 360], [470, gy]];
-  const loop = [[470, gy], [110, gy], [150, gy - 250], [330, gy - 340], [520, gy - 120], [600, gy]];
+  const hopP = [[945, gy], [700, gy - 380], [455, gy]];
+  const loop = [[455, gy], [105, gy], [140, gy - 250], [320, gy - 340], [480, gy - 130], [ST.naoyaEnd, gy]];
   const along = (pts, s) => {
     const n = pts.length - 1, x = clamp(s) * n, i = Math.min(n - 1, Math.floor(x));
     return mixP(pts[i], pts[i + 1], x - i);
@@ -603,18 +603,22 @@ function s58(g, t, F, P, S) {
   const bo = boilOf(t);
   const sc = ST.sc, bx = ST.baku;
   const lineT = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 0.2;
-  let cv = mixA([395, 724, 2.1], [365, 714, 2.42], smooth(span(t, T0, frz)));
-  if (t >= boom) cv = mixA([365, 714, 2.42], [470, 700, 1.9], outCubic(span(t, boom, boom + 0.35)));
+  let cv = mixA([440, 726, 2.05], [400, 716, 2.36], smooth(span(t, T0, frz)));
+  if (t >= boom) cv = mixA([400, 716, 2.36], [500, 700, 1.9], outCubic(span(t, boom, boom + 0.35)));
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), sumJ(jolt(t, frz, 8, 0.08, 1), jolt(t, boom, 30, 0.18, 2))), t, seed: 3 });
   const gy = V.ground;
   const frozen = t >= frz && t < boom;
 
   ctx.save();
   V.apply(ctx);
-  // Bakugo: waiting, then arms spread in invitation; flat inside the cel while frozen; recoils grinning after
+  // Deku, still on one knee where S57 left him
+  const DK = drawFighter(ctx, 'deku', pose('kneel', { head: 0.25 }), { x: ST.dekuKneel, y: gy, scale: sc, facing: 1, ...DEKU_A, t, boil: bo, wind: [-0.4, -0.1], expression: 'hurt', sweat: 0.5 });
+  cowl(ctx, DK, t, { seed: 6, level: 0.3, alpha: 0.6 });
+  // Bakugo: waiting, then arms spread low, chest open; flat inside the cel while frozen; recoils grinning after
   const tb = frozen ? frz : t;
-  let bp = poseAt([[T0, pose('stance')], [lineT, pose('stance')], [lineT + 0.3, pose('trapGrin')]], tb);
-  if (t >= boom) bp = lerpPose(pose('trapGrin'), pose('trapGrin', { lean: -0.25, head: -0.1 }), bell(t, boom + 0.08, 0.08, 0.5));
+  const invite = pose('trapGrin', { sL: -0.25, eL: 0.5 });
+  let bp = poseAt([[T0, pose('stance')], [lineT, pose('stance')], [lineT + 0.3, invite]], tb);
+  if (t >= boom) bp = lerpPose(invite, pose('trapGrin', { sL: -0.25, eL: 0.5, lean: -0.25, head: -0.1 }), bell(t, boom + 0.08, 0.08, 0.5));
   const bxNow = bx - 14 * outCubic(span(t, boom, boom + 0.2));
   const BA = drawFighter(ctx, 'bakugo', bp, {
     x: bxNow, y: gy, scale: sc, facing: 1, ...BAKU, t: frozen ? frz : t, boil: frozen ? boilOf(frz) : bo, wind: [-0.5, -0.15],
@@ -624,14 +628,14 @@ function s58(g, t, F, P, S) {
   if (BA && !frozen && t < boom) { palmSparks(ctx, t, BA.handR[0], BA.handR[1], 22, { seed: 3 }); palmSparks(ctx, t, BA.handL[0], BA.handL[1], 18, { seed: 4, alpha: 0.7 }); }
 
   // Naoya: steps in and lays his palm on Bakugo's chest; then is blown away
-  const touchAt = [chest[0] + 205, gy];
+  const touchAt = [chest[0] + 140, gy];
   const nO = (at, facing) => ({ x: at[0], y: at[1], scale: sc, facing, ...NAOYA, t, boil: bo, wind: [1.0, -0.2] });
   const touch = (at) => reach(pose('palmTouch'), 'handR', chest, { who: 'naoya', x: at[0], y: at[1], scale: sc, facing: -1, palm: true });
   let NA = null;
   if (t < boom) {
     const tA = T0 + 0.3, tB = frz - 1 / FPS;
     for (const st of FX.afterimageSteps(t, tA, tB, 3, { fps: 24, ease: (v) => 1 - (1 - v) ** 2, alpha: 0.55 })) {
-      const at = [lerp(600, touchAt[0], st.u), gy];
+      const at = [lerp(ST.naoyaEnd, touchAt[0], st.u), gy];
       const p = st.u < 0.55 ? pose('dash', { lean: 0.3 }) : lerpPose(pose('dash', { lean: 0.3 }), touch(at), (st.u - 0.55) / 0.45);
       if (st.ghost) ghost(ctx, 'naoya', p, nO(at, -1), st.alpha * 0.8);
       else NA = drawFighter(ctx, 'naoya', p, { ...nO(at, -1), expression: t >= frz + 0.1 ? 'shocked' : 'smirk' });
@@ -651,14 +655,14 @@ function s58(g, t, F, P, S) {
   }
 
   // the cel: snaps on at the touch, cracks from the palm on the blast, shatters on the shatter cue
-  const box = { x: bx - 175, y: gy - 345, w: 350, h: 360 };
+  const box = { x: bx - 150, y: gy - 335, w: 300, h: 350 };
   const palm = [chest[0] + 6, chest[1]];
   FX.celFrame(ctx, box, { t, t0: frz, shatterT: shat, seed: 58, hit: palm });
   if (t >= boom && t < shat) crackStar(ctx, palm[0], palm[1], 260, outCubic(span(t, boom, shat + 0.02)), { seed: 581, n: 11, color: PAPER, width: 4 });
   if (t >= boom && t < shat) crackStar(ctx, palm[0], palm[1], 240, outCubic(span(t, boom, shat + 0.02)), { seed: 581, n: 11, color: INK, width: 1.6 });
 
   // the trap goes off: the big blast at the palm, smaller ones from his hands
-  FX.explosion(ctx, palm[0] + 40, palm[1] - 10, 120, { t, t0: boom, seed: 58, size: 'big', ground: gy });
+  FX.explosion(ctx, palm[0] + 62, palm[1] - 12, 105, { t, t0: boom, seed: 58, size: 'big', ground: gy });
   if (BA) {
     FX.explosion(ctx, BA.handR[0], BA.handR[1], 46, { t, t0: boom + 1 / FPS, seed: 59, size: 'blast' });
     FX.explosion(ctx, BA.handL[0], BA.handL[1], 38, { t, t0: boom + 2 / FPS, seed: 60, size: 'blast' });
@@ -696,11 +700,14 @@ function s58(g, t, F, P, S) {
 // frames of ink and paper): the cape is shredded, scraps fly, and he is thrown across the street; on the crash he
 // smashes into the left-hand facade, the camera whip-panning after him. The cyclone swings back up for another pass.
 
-/** Levi's cyclone centre in street metres over S59-S60 ([t, X, Y, Z]). */
+/** Where Deku hits the left-hand facade (street metres; S59-S60). */
+const WALL59 = { X: -12.85, Y: 1.35, Z: 8.6 };
+
+/** Levi's cyclone centre in street metres over S59 ([t, X, Y, Z]). */
 function cyclone59(T) {
   const { zipT, spinT, hitT, crashT, T1 } = T;
-  return [[zipT, 9.0, 8.5, 15], [spinT, 3.0, 3.2, 10.5], [spinT + 0.6, 0.6, 1.5, 9.3], [hitT - 0.35, -1.0, 1.15, 9.0],
-    [hitT, -2.5, 1.15, 9.1], [crashT, -4.0, 1.4, 9.6], [T1, 0.5, 3.4, 11.5]];
+  return [[zipT, 8.0, 7.2, 12.5], [spinT, 2.8, 3.0, 9.2], [spinT + 0.6, 0.9, 1.5, 7.9], [hitT - 0.35, -0.2, 1.15, 7.5],
+    [hitT, -1.35, 1.15, 7.5], [crashT, -2.1, 1.5, 7.8], [T1, 1.0, 3.6, 9.6]];
 }
 
 function s59(g, t, F, P, S) {
@@ -711,7 +718,7 @@ function s59(g, t, F, P, S) {
   const R = 1.35, Hc = 2.3;                                     // cyclone radius and height (m)
   const cyc = keyed(cyclone59({ zipT, spinT, hitT, crashT, T1 }), t);
   // Deku in street metres
-  const D0 = { X: -2.4, Z: 9.0 }, D1 = { X: -3.3, Z: 9.1 }, WALL = { X: -12.85, Y: 1.35, Z: 10.2 };
+  const D0 = { X: -2.0, Z: 7.4 }, D1 = { X: -2.75, Z: 7.5 }, WALL = WALL59;
   let dX, dY, dZ, dp, dExpr = 'determined', dRot = 0;
   const dodgeA = spinT + 0.65, dodgeB = dodgeA + 0.3;
   if (t < hitT) {
@@ -720,23 +727,21 @@ function s59(g, t, F, P, S) {
     dp = poseAt([[T0, pose('stance', { lookY: -0.5 })], [spinT, pose('block', { lookY: -0.4 })], [dodgeA + 0.05, pose('dodge')], [dodgeB, pose('block')]], t);
   } else if (t < crashT) {
     const k = span(t, hitT, crashT), e = 1 - (1 - k) ** 1.5;
-    dX = lerp(D1.X, WALL.X, e); dZ = lerp(D1.Z, WALL.Z, e); dY = lerp(0.4, WALL.Y, k) + 1.1 * Math.sin(Math.PI * k);
+    dX = lerp(D1.X, WALL.X, e); dZ = lerp(D1.Z, WALL.Z, e); dY = lerp(0.9, WALL.Y, k) + 1.0 * Math.sin(Math.PI * k);   // pelvis height
     dp = pose('knockdown'); dRot = -5.2 * e; dExpr = 'hurt';
   } else {
     const k = smooth(span(t, crashT + 0.1, crashT + 0.55));
-    dX = WALL.X + 0.2 * k; dZ = WALL.Z; dY = WALL.Y * (1 - k);
+    dX = WALL.X + 0.2 * k; dZ = WALL.Z; dY = 0.5 * (1 - k);                                                  // feet height
     dp = lerpPose(pose('hit', { rot: -0.2 }), pose('kneel', { head: 0.3, lookY: 0.3 }), k); dExpr = 'hurt';
   }
   const dPos = w3(dX, dY, dZ), dSc = s3(dZ);
   // camera: frame the drop, push in on the grind, whip-pan after Deku, settle on the wall
   const cyP = w3(cyc[0], cyc[1], cyc[2]);
   let cv;
-  if (t < hitT + 0.04) cv = keyed([[T0, 990, 520, 1.25], [spinT, 900, 590, 1.4], [spinT + 0.8, 790, 650, 1.6], [hitT, 735, 690, 1.75]], t);
-  else {
-    const k = smooth(span(t, hitT + 0.04, crashT + 0.06));
-    const lead = [lerp(735, dPos[0] + 330, k), lerp(690, 640, k), lerp(1.75, 1.6, k)];
-    cv = t < crashT + 0.06 ? lead : mixA([dPos[0] + 330, 640, 1.6], [w3(WALL.X, 0, WALL.Z)[0] + 360, 655, 1.72], smooth(span(t, crashT + 0.06, T1)));
-  }
+  const camHit = [770, 715, 1.85], wx = w3(WALL.X, 0, WALL.Z)[0];
+  if (t < hitT) cv = keyed([[T0, 1000, 560, 1.35], [spinT, 960, 620, 1.5], [spinT + 0.8, 850, 690, 1.7], [hitT, ...camHit]], t);
+  else if (t < crashT) cv = mixA(camHit, [dPos[0] + 300, 690, 1.7], outCubic(span(t, hitT + 0.02, hitT + 0.26)));
+  else cv = mixA([wx + 300, 690, 1.7], [wx + 400, 690, 1.8], smooth(span(t, crashT, T1)));
   const cam = shaken(camAt(...cv), sumJ(jolt(t, zipT, 6, 0.1, 1), jolt(t, hitT, 16, 0.12, 2), jolt(t, crashT, 26, 0.16, 3)));
   const V = city.view(ctx, 'wide_boulevard', { cam, t, seed: 1 });
   const cR = (1000 * R) / cyc[2], cH = (1000 * Hc) / cyc[2], lSc = s3(cyc[2]);
@@ -775,7 +780,7 @@ function s59(g, t, F, P, S) {
   const dOpt = { x: dPos[0], y: dPos[1], scale: dSc, facing: 1, t, boil: bo, wind: [-0.7, -0.3], expression: dExpr };
   const costume = t >= hitT ? DEKU_B : DEKU_A;
   const dPose = dRot ? { ...dp, rot: (dp.rot || 0) + dRot } : dp;
-  const DA = drawFighter(ctx, 'deku', dPose, { ...dOpt, ...costume, anchor: t >= hitT && t < crashT ? 'pelvis' : 'feet' });
+  const DA = drawFighter(ctx, 'deku', dPose, { ...dOpt, ...costume, anchor: t >= hitT && t < crashT ? 'pelvis' : 'feet', sweat: 0.4 });
   cowl(ctx, DA, t, { seed: 7, level: t < hitT ? 0.45 : 0.25, alpha: t < hitT ? 1 : 0.6 });
   if (spinning) FX.spinCyclone(ctx, cyP[0], cyP[1], cR, cH, { t, t0: spinT, seed: 7, part: 'front', speed: 2.8 });
 
@@ -803,7 +808,7 @@ function s59(g, t, F, P, S) {
   // the crash: dust, rubble and glass off the facade
   if (t >= crashT) {
     const wp = w3(WALL.X + 0.3, WALL.Y, WALL.Z), ws = s3(WALL.Z) / 0.2;
-    dustBurst(ctx, t, crashT, wp[0] + 30, wp[1] + 10, 120 * ws, { seed: 596, grow: 0.3, life: 1.1, alpha: 0.85, flat: 0.25 });
+    dustBurst(ctx, t, crashT, wp[0] + 90 * ws, wp[1] + 40 * ws, 85 * ws, { seed: 596, grow: 0.3, life: 1.0, alpha: 0.7, flat: 0.3 });
     K.debris(ctx, { seed: 597, t, t0: crashT, x: wp[0] + 10, y: wp[1], n: 14, speed: 820, spread: 1.6, angle: -0.5, gravity: 2600, size: 11 * ws, colors: ROCK, ground: w3(WALL.X, 0, WALL.Z)[1] });
     glass(ctx, { t, t0: crashT + 0.02, x: wp[0], y: wp[1] - 70 * ws, n: 14, seed: 598, speed: 520, angle: -0.6, spread: 1.4, size: 9 * ws, gravity: 1800, life: 1.4 });
   }

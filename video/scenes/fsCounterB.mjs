@@ -327,7 +327,7 @@ function skid(ctx, x0, x1, y, w, alpha = 0.7) {
 
 const S51 = { xM: 2150, xB: 760, gy: 930, sc: 0.3 };
 const SPEAR_TIP = { R: [-135, -215], L: [-159, -209] };   // Mikasa's launcher tips (spearAim, scale 0.3, facing -1)
-const GAUNT = { R: [86, -236], L: [124, -222] };          // where the spears bite (Bakugo's block, scale 0.3, facing 1)
+const GAUNT = { R: [80, -250], L: [124, -206] };          // where the spears bite (Bakugo's block, scale 0.3, facing 1)
 // the crater (world x W and height h above the facade sidewalk in rig units at the facade's 0.18 scale); S51-S52
 const CRATER = { W: -985, h: 700, r: 112 };
 const craterLayer = () => [960 + FAC * (CRATER.W - 960), ssGround(FAC) - 4 - CRATER.h * 0.3 * FAC];
@@ -368,7 +368,7 @@ function s51Aim(g, t, P, S, spears, cutB) {
   const [s1, s2] = spears;
   const k = smooth((t - T0) / (cutB - T0));
   const d = sumJ(jolt(t, s1.t0, 14, 0.12, 3), jolt(t, s2.t0, 14, 0.12, 4));
-  const V = city.view(ctx, 'street_side', { cam: shaken(camAt(S51.xM - 40 - 60 * k, 770 + 6 * k, 2.1 + 0.3 * inOut(k), -0.035 - 0.02 * k), d), t, seed: CITY });
+  const V = city.view(ctx, 'street_side', { cam: shaken(camAt(S51.xM - 50 - 50 * k, 778, 2.35 + 0.35 * inOut(k), -0.035 - 0.02 * k), d), t, seed: CITY });
 
   // up again: from a crouch into the aim (anticipation hold), a kick of recoil on each launch
   const aim = pose('spearAim');
@@ -389,7 +389,7 @@ function s51Aim(g, t, P, S, spears, cutB) {
     if (dt < -1e-6) continue;
     // back-blast out of the tube's rear, the muzzle flash, the spear itself
     const fa = MA && MA['forearm' + s.side];
-    if (fa && okP(fa[0])) FX.gasPuff(ctx, fa[0][0] + 6, fa[0][1], { t, t0: s.t0, dir: -0.35, seed: s.seed, size: 0.9, n: 10 });
+    if (fa && okP(fa[0])) FX.gasPuff(ctx, fa[0][0] + 22, fa[0][1] + 10, { t, t0: s.t0, dir: 0.35, seed: s.seed, size: 0.5, n: 8, dur: 0.5 });
     glow(ctx, s.from[0], s.from[1], 120, '#FFB13B', 0.9 * Math.exp(-dt / 0.07));
     const fs = fIn(t, s.t0);
     if (fs >= 0 && fs < 3) K.twinkle(ctx, s.from[0] - 10, s.from[1], 58 * (1 - fs / 4), { rot: 0.4, color: '#FFFFFF', glow: '#FFD08A' });
@@ -425,7 +425,8 @@ function s51Blast(g, t, P, S, spears, cutB, b1, b2) {
   const BA = drawFighter(ctx, 'bakugo', bp, { ...place, ...opts, expression: t < b1 ? 'shocked' : 'hurt', sweat: t < b1 ? 0.7 : 0 });
   // smoke streaming off him as he is hurled
   if (flying && BA) smokeWisps(ctx, [BA.chest, BA.head, BA.handR], t, { seed: 4, size: 22, rise: 60, drift: 160, rate: 1.6, alpha: 0.6 });
-  for (const s of spears) spearFx(ctx, t, s);
+  spearFx(ctx, t, spears[1]);
+  spearFx(ctx, t, spears[0]);
   // the second blast swells into a huge one square on him
   FX.explosion(ctx, chestB2[0], chestB2[1], 210, { t, t0: b2, seed: 11, size: 'huge', ground: S51.gy });
   // ground dust under the blasts
@@ -452,7 +453,7 @@ function s51Wall(g, t, P, S, cutC, crash) {
   const bo = boilOf(t);
   const CL = craterLayer();
   const after = Math.max(0, t - crash);
-  const cam0 = camOn(CL[0] + 70 - 30 * smooth(after / 0.8), CL[1] - 20, FAC, 2.45 + 0.12 * smooth(after / 0.8), -0.03);
+  const cam0 = camOn(CL[0] + 60 - 30 * smooth(after / 0.8), CL[1] - 10, FAC, 2.95 + 0.15 * smooth(after / 0.8), -0.03);
   const d = jolt(t, crash, 26, 0.2, 9);
   const V = city.view(ctx, 'street_side', { cam: shaken(cam0, d), t, seed: CITY });
   const z6 = zAt(V.cam, FAC);
@@ -461,6 +462,11 @@ function s51Wall(g, t, P, S, cutC, crash) {
   const sIn = 0.3 * FAC * z6;                       // his scale on screen, embedded
 
   wallCrater(ctx, C[0], C[1], Cr, { t, t0: crash, seed: 5, part: 'back' });
+  // the dust bursts out round the rim, behind him
+  for (let i = 0; i < 5; i++) {
+    const a = -Math.PI / 2 + (i - 2) * 0.9;
+    dustBurst(ctx, t, crash, C[0] + Math.cos(a) * Cr * 0.95, C[1] + Math.sin(a) * Cr * 1.15, 0.55 * Cr, { seed: 9 + i, grow: 0.22, life: 0.9, alpha: 0.75, flat: 0.15 });
+  }
   let BA = null;
   if (t < crash) {
     // in flight: from off screen right, shrinking toward the wall (he is flying away from us), smoke trailing
@@ -482,8 +488,7 @@ function s51Wall(g, t, P, S, cutC, crash) {
     wallCrater(ctx, C[0], C[1], Cr, { t, t0: crash, seed: 5, part: 'front' });
     if (BA) smokeWisps(ctx, [BA.head, BA.chest, BA.handR, BA.handL], t, { seed: 6, size: 9 * z6, rise: 90 * z6, drift: 20 * z6, alpha: 0.55 });
     K.debris(ctx, { seed: 8, t, t0: crash, x: C[0], y: C[1], n: 22, speed: 520 * z6, spread: 2.8, angle: -Math.PI / 2 + 0.3, gravity: 1300 * z6, size: 10 * z6, colors: CONCRETE, ground: walk });
-    dustBurst(ctx, t, crash, C[0] + 0.3 * Cr, C[1] + 0.1 * Cr, 1.25 * Cr, { seed: 9, grow: 0.25, life: 1.0, alpha: 0.85, flat: 0.2 });
-    dustBurst(ctx, t, crash + 0.08, C[0], walk, 0.9 * Cr, { seed: 10, grow: 0.3, life: 0.75, alpha: 0.7, flat: 0.55 });
+    dustBurst(ctx, t, crash + 0.06, C[0] + 0.2 * Cr, walk, 0.6 * Cr, { seed: 15, grow: 0.3, life: 0.75, alpha: 0.6, flat: 0.55 });
   }
   V.front(ctx);
   FX.impactFlash(ctx, { t, t0: crash, color: '#FFF0D8', dur: 0.14, alpha: 0.5 });
@@ -535,8 +540,8 @@ function s52(g, t, F, P, S) {
   // his pose: embedded -> pushing off -> dropping -> a stagger landing -> swaying and laughing, arms out to pop
   const u = t - tOut;
   const laugh = 0.5 + 0.5 * Math.sin((t - lineT) * 17);
-  const swayP = (s) => pose('sway', { rot: 0.05 * s, lean: -0.22 - 0.06 * s, head: -0.38 + 0.1 * laugh, neck: -0.25, headTurn: 0.35, lookY: -0.4, sR: 0.55, eR: 0.5, sL: 0.7, eL: 0.6 });
-  const pop = pose('trapGrin', { lean: -0.2, head: -0.35, neck: -0.2, headTurn: 0.3 });
+  const swayP = (s) => pose('sway', { rot: 0.05 * s, lean: -0.16 - 0.06 * s, head: -0.2 + 0.1 * laugh, neck: -0.12, headTurn: 0.22, lookY: -0.15, lookX: 0.2, sR: 0.55, eR: 0.5, sL: 0.7, eL: 0.6 });
+  const pop = pose('trapGrin', { lean: -0.16, head: -0.18, neck: -0.1, headTurn: 0.2, lookY: -0.1 });
   let bp;
   if (u < 0) bp = pose('hit', { turn: 0.12, head: 0.45, neck: 0.3, lean: 0.2, sR: 2.3, sL: 2.1 });
   else {
@@ -552,12 +557,12 @@ function s52(g, t, F, P, S) {
   city.applyCam(ctx, V.cam, B.p);
   const BA = drawFighter(ctx, 'bakugo', bp, { x: lx, y: ly, scale: 0.3 * B.p, facing: 1, ...BAKU, t, boil: bo, wind: [0.35, -0.45], expression: expr, sweat: 0.4 });
   if (BA) {
-    smokeWisps(ctx, [BA.shoulderR, BA.shoulderL, BA.head, BA.forearmR && BA.forearmR[1]], t, { seed: 14, size: 34 * B.p, rise: 260 * B.p, drift: 70 * B.p, rate: 0.9, alpha: 0.5 });
+    smokeWisps(ctx, [BA.shoulderL, BA.forearmR && BA.forearmR[1], BA.forearmL && BA.forearmL[1]], t, { seed: 14, size: 16 * B.p, rise: 220 * B.p, drift: 90 * B.p, rate: 0.9, n: 3, alpha: 0.32 });
     // the palm pops: both hands on `spark`, then one hand on each off-beat as he laughs
     const pops = [[tSpark, 'R', 1], [tSpark, 'L', 1], [tSpark + 0.6, 'R', 0.6], [tSpark + 1.2, 'L', 0.6], [tSpark + 1.8, 'R', 0.6]];
     pops.forEach(([pt, sd, s], i) => {
       const h = BA['hand' + sd];
-      if (okP(h)) FX.explosion(ctx, h[0], h[1], 90 * B.p * s, { t, t0: pt, seed: 30 + i, size: 'pop' });
+      if (okP(h)) FX.explosion(ctx, h[0], h[1], 55 * B.p * s, { t, t0: pt, seed: 30 + i, size: 'pop', smoke: false, debris: false });
     });
     // the cracked gauntlet spits sparks now and then
     const fa = BA.forearmR;
@@ -613,7 +618,7 @@ function s53(g, t, F, P, S) {
   let cv;
   if (t < cut2) {
     const flip = t < eC1 ? -1 : t < eC2 ? 1 : -1;
-    cv = [(xD + xM) / 2 + 10, 795, 2.0 + 0.16 * smooth((t - T0) / (cut2 - T0)), 0.025 * flip];
+    cv = [(xD + xM) / 2 + 10, 790, 2.2 + 0.16 * smooth((t - T0) / (cut2 - T0)), 0.025 * flip];
   } else if (t < cut3) cv = [brk[0] + 20, brk[1] + 10, 3.3 + 0.25 * smooth((t - cut2) / (cut3 - cut2)), 0.06];
   else { const u = smooth((t - cut3) / (T1 - cut3)); cv = [(xD + xM) / 2, 800 - 10 * u, 1.85 - 0.18 * u, -0.03 + 0.02 * u]; }
   const d = sumJ(jolt(t, eC1, 10, 0.1, 3), jolt(t, eC2, 10, 0.1, 4), jolt(t, eSnap, 16, 0.12, 5), jolt(t, eKick, 26, 0.18, 6));
@@ -700,10 +705,17 @@ function s53(g, t, F, P, S) {
   }
   // the blade trails: the two cuts (misses), the spin smear, and the kick's arc
   if (MA) {
-    FX.slashArc(ctx, xM - 120, gy - 230, 150, -0.6, Math.PI + 0.5, { t, t0: eS1 - 0.05, width: 26, life: 0.28 });
-    FX.slashArc(ctx, xM - 60, gy - 300, 170, -0.3, Math.PI + 0.9, { t, t0: eS2 - 0.05, width: 28, life: 0.3 });
-    FX.slashArc(ctx, xM, gy - 170, 120, Math.PI * 1.1, -0.3, { t, t0: spinA, width: 34, life: 0.22, color: '#FFE4E6', edge: '#C8202E' });
-    FX.slashArc(ctx, xM - 40, gy - 200, 150, 0.2, -Math.PI + 0.4, { t, t0: eKick - 0.06, width: 30, life: 0.26 });
+    // the two cuts sweep flat across head height and stop short of him: clear misses
+    FX.slashArc(ctx, xM - 60, gy - 100, 160, -0.9, -2.4, { t, t0: eS1 - 0.05, width: 22, life: 0.28 });
+    FX.slashArc(ctx, xM - 40, gy - 180, 150, -0.4, -2.9, { t, t0: eS2 - 0.05, width: 24, life: 0.3 });
+    // the spin: a full turn of smear round her, scarf-red at the edge
+    FX.slashArc(ctx, xM + 10, gy - 170, 105, 0.3, 0.3 - 5.4, { t, t0: spinA, width: 18, life: 0.2, sweep: 0.12, edge: '#E0404C' });
+  }
+  if (DA && t > eKick - 0.1 && t < eKick + 0.3) {
+    // the kick's arc: from high behind her, over, down onto his jaw
+    const hip = [xM + 45, gy - 146], jaw = add(DA.head, [12, 24]);
+    const a1 = Math.atan2(jaw[1] - hip[1], jaw[0] - hip[0]), rr = Math.max(60, dist(hip, jaw));
+    FX.slashArc(ctx, hip[0], hip[1], rr, a1 + 2.3, a1, { t, t0: eKick - 0.06, width: 26, life: 0.26 });
   }
   // contacts: sparks on each clang, the snap, the kick
   for (const [et, sd] of [[eC1, 1], [eC2, 2]]) {
@@ -852,31 +864,14 @@ function s54Face(g, t, P, S, tOut, cutB) {
   }
   const rise = outCubic((t - cutB) / 0.16);
   const punch = reached(t, brats) ? 28 * outBack(clamp((t - brats) / 0.14)) : 0;
-  const r = 300 + 16 * u + punch;
-  const fx = 1185 - 25 * u, fy = lerp(760, 560, rise) - punch * 0.4;
+  const r = 282 + 14 * u + punch;
+  const fx = 1185 - 25 * u, fy = lerp(790, 596, rise) - punch * 0.4;
   const expr = t >= brats - 0.04 && t < brats + 0.62 ? 'shout' : 'angry';
   const wob = Math.sin(t * 9) * 0.04;
   const f = drawFace(ctx, 'naoya', fx, fy, r, {
     expression: expr, turn: -0.28, look: [-0.55, 0.06], tilt: 0.07 + wob, t, boil: bo,
-    wind: [0.25 + 0.2 * Math.sin(t * 6.1), -0.95], dirt: 0.55, sweat: 0.25,
+    wind: [0.55 + 0.25 * Math.sin(t * 6.1), -0.55 + 0.15 * Math.sin(t * 4.3)], dirt: 0.55, sweat: 0.25,
   });
-  // stray locks knocked loose: a few blond strands sticking up off the crown
-  if (f && Number.isFinite(f.top)) {
-    ctx.save();
-    ctx.lineCap = 'round';
-    for (let i = 0; i < 6; i++) {
-      const x0 = f.center[0] + (H(9, i, 1) - 0.55) * r * 1.3, y0 = f.top + r * (0.1 + 0.12 * H(9, i, 2));
-      const ang = -Math.PI / 2 + (H(9, i, 3) - 0.5) * 1.6 + 0.06 * Math.sin(t * 7 + i);
-      const len = r * (0.25 + 0.22 * H(9, i, 4));
-      const x1 = x0 + Math.cos(ang) * len, y1 = y0 + Math.sin(ang) * len;
-      const mx = (x0 + x1) / 2 + (H(9, i, 5) - 0.5) * len * 0.5, my = (y0 + y1) / 2;
-      for (const [w, c] of [[r * 0.05, INK], [r * 0.028, i % 2 ? '#F1D98A' : '#D9BC66']]) {
-        ctx.strokeStyle = c; ctx.lineWidth = w;
-        ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(mx, my, x1, y1); ctx.stroke();
-      }
-    }
-    ctx.restore();
-  }
   ash(ctx, t, 37, 0.7);
   drawLines(g, t, P, S, { naoya: f ? [f.mouth[0] - 0.4 * r, f.mouth[1]] : null }, { sayAt: { naoya: [560, 300] } });
 }
@@ -919,7 +914,7 @@ function s55Kneel(g, t, P, S, c1, c2, tg, cutB) {
   const bo = boilOf(t);
   const k = inOut((t - T0) / (cutB - T0));
   const d = sumJ(jolt(t, c1, 7, 0.08, 3), jolt(t, c2, 7, 0.08, 4), jolt(t, tg, 9, 0.14, 5));
-  const V = city.view(ctx, 'street_side', { cam: shaken(camAt(S55.x - 30 + 20 * k, 840 - 10 * k, 2.55 + 0.4 * k, 0.025), d), t, seed: CITY });
+  const V = city.view(ctx, 'street_side', { cam: shaken(camAt(S55.x - 20 + 20 * k, 845 - 5 * k, 2.95 + 0.45 * k, 0.025), d), t, seed: CITY });
   const lp = s55Pose(t, T0, c1, c2, tg, cutB + 0.2);
   const dip = (tc) => (t >= tc - 0.06 && t < tc + 0.04 ? 6 : 0);
   const gust = t > tg ? 1.2 * Math.exp(-(t - tg) / 0.5) : 0;
@@ -972,9 +967,6 @@ function s55Face(g, t, P, S, c1, c2, tg, cutB) {
   const u = smooth((t - cutB) / (T1 - cutB));
   city.view(ctx, 'street_side', { cam: camAt(S55.x + 120 - 40 * u, 700, 1.5 + 0.06 * u, 0.02), t, seed: CITY });
   wash(ctx, '#1A1030', 0.22);
-  // the fresh blades crossing low in the foreground, catching the sun
-  bladePiece(ctx, [1500 - 30 * u, 1140], [880 - 30 * u, 820], 24, { glint: t > cutB + 0.5 && t < cutB + 0.75 });
-  bladePiece(ctx, [1650 - 30 * u, 1110], [1980 - 30 * u, 740], 22);
   // a last wisp of the test burst drifting through
   FX.gasPuff(ctx, 1650, 900, { t, t0: tg, dir: -2.6, seed: 9, size: 2.2, n: 10, dur: 1.4 });
   const r = 292 + 14 * u;
@@ -982,6 +974,9 @@ function s55Face(g, t, P, S, c1, c2, tg, cutB) {
     expression: 'focused', turn: -0.3, look: [-0.55, -0.08], tilt: -0.03, t, boil: bo,
     wind: [0.7 + 0.25 * Math.sin(t * 6.3), -0.15], dirt: 0.4,
   });
+  // the fresh blades held low across the foreground, catching the sun
+  bladePiece(ctx, [1560 - 30 * u, 1150], [900 - 30 * u, 900], 24, { glint: t > cutB + 0.5 && t < cutB + 0.75 });
+  bladePiece(ctx, [1700 - 30 * u, 1130], [1990 - 30 * u, 820], 22);
   ash(ctx, t, 39, 0.65);
   drawLines(g, t, P, S, { levi: f ? [f.mouth[0] - 0.45 * r, f.mouth[1]] : null }, { sayAt: { levi: [560, 330] } });
 }
@@ -1002,7 +997,7 @@ function s56(g, t, F, P, S) {
   const bo = boilOf(t);
   const tz = cue(P, 'zip', 0) ?? T0, tl = cue(P, 'land', 0) ?? T0 + 0.8, tr = cue(P, 'riser', 0) ?? T0 + 2.4;
   const pushA = smooth((t - tl) / (tr - tl)), pushB = inOut((t - tr) / (T1 - tr));
-  const cam = { x: 170 + 40 * pushA + 50 * pushB, y: 70 - 30 * pushA - 40 * pushB, zoom: 1.0 + 0.08 * pushA + 0.3 * pushB, rot: -0.02 + 0.015 * pushB };
+  const cam = { x: 280 + 30 * pushA + 60 * pushB, y: -120 - 10 * pushA - 30 * pushB, zoom: 1.0 + 0.06 * pushA + 0.24 * pushB, rot: -0.02 + 0.015 * pushB };
   const d = jolt(t, tl, 10, 0.14, 3);
   const camS = shaken(cam, d);
   const V = city.view(ctx, 'rooftops', { cam: camS, t, seed: CITY });
@@ -1063,9 +1058,9 @@ function s56(g, t, F, P, S) {
   ctx.save();
   city.applyCam(ctx, camS, FORE);
   const hp = { turn: 0.8, headTurn: 0.85, head: -0.42, neck: -0.25, lookY: -0.8, lookX: 0.5, lean: -0.08 };
-  const DA = drawFighter(ctx, 'deku', pose('stance', hp), { x: 330, y: 1800, scale: 0.95, facing: 1, ...DEKU, t, boil: bo, wind: [0.6, -0.2], expression: 'determined', colors: DARK, glowEyes: 0.6 });
+  const DA = drawFighter(ctx, 'deku', pose('stance', hp), { x: 800, y: 1450, scale: 0.95, facing: 1, ...DEKU, t, boil: bo, wind: [0.6, -0.2], expression: 'determined', colors: DARK, glowEyes: 0.6 });
   cowl(ctx, DA, t, { level: 0.5, seed: 12 });
-  const BA = drawFighter(ctx, 'bakugo', pose('stance', { ...hp, sR: 0.4, eR: 1.4 }), { x: 760, y: 1860, scale: 1.0, facing: 1, ...BAKU, t, boil: bo, wind: [0.6, -0.2], expression: 'grin', colors: DARK });
+  const BA = drawFighter(ctx, 'bakugo', pose('stance', { ...hp, sR: 0.4, eR: 1.4 }), { x: 1120, y: 1555, scale: 1.0, facing: 1, ...BAKU, t, boil: bo, wind: [0.6, -0.2], expression: 'grin', colors: DARK });
   if (BA && okP(BA.handR)) for (let i = 0; i < 6; i++) FX.explosion(ctx, BA.handR[0] + 10, BA.handR[1] - 6, 26, { t, t0: T0 + 0.3 + i * 0.75, seed: 90 + i, size: 'pop', debris: false });
   ctx.restore();
 

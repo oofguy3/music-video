@@ -354,7 +354,7 @@ function facadeHole(ctx, V, X, Y0, Y1, Z0, Z1, { t, t0, seed = 1, pane = '#8FA7B
     ctx.stroke();
   } else {
     // what is left of the pane, then the hole: teeth of glass inset from each edge by hashed depths
-    ctx.fillStyle = 'rgba(190,215,232,0.85)';
+    ctx.fillStyle = 'rgba(96,118,150,0.7)';
     ctx.fill();
     const hole = [];
     const m = 6;
@@ -370,9 +370,14 @@ function facadeHole(ctx, V, X, Y0, Y1, Z0, Z1, { t, t0, seed = 1, pane = '#8FA7B
     gr.addColorStop(0, '#2A1A2A'); gr.addColorStop(1, '#09060F');
     ctx.fillStyle = gr;
     ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+    ctx.strokeStyle = 'rgba(225,240,255,0.8)';
     ctx.lineWidth = Math.max(1, span * 0.006);
     ctx.stroke();
+    // scorch round the hole
+    const sg = ctx.createRadialGradient(c[0], c[1], span * 0.2, c[0], c[1], span * 0.75);
+    sg.addColorStop(0, 'rgba(20,12,24,0.5)'); sg.addColorStop(1, 'rgba(20,12,24,0)');
+    ctx.fillStyle = sg;
+    ctx.fillRect(c[0] - span, c[1] - span, span * 2, span * 2);
     // cracks across the wall
     if (cracks > 0) {
       ctx.strokeStyle = INK;
@@ -755,20 +760,21 @@ function s20(g, t, F, P, S) {
   const tg = cue(P, 'glass', 0) ?? T0 + 1.2, tc = cue(P, 'crash', 0) ?? tg + 0.03;
   const [bx, bz] = S20.B;
 
-  // camera: close and low on the stop, a snap back to the wide on the big blast, then easing onto the window
-  const close0 = [1215, 600, 2.15, 0.02], close1 = [1255, 575, 2.05, 0.015], wide0 = [1480, 480, 1.18, 0], wide1 = [1510, 455, 1.24, -0.01];
+  // camera: close and low on the stop, a snap back on the big blast to hold him and the window together
+  const close0 = [1215, 600, 2.15, 0.02], close1 = [1250, 580, 2.05, 0.015], wide0 = [1500, 548, 1.45, 0], wide1 = [1528, 530, 1.52, -0.01];
   const f2 = tl + 2 / FPS;
   let cv;
   if (t < f2) cv = mixA(close0, close1, smooth((t - T0) / (tl - T0)));
-  else if (t < f2 + 0.34) cv = mixA(close1, wide0, outCubic((t - f2) / 0.34));
-  else cv = mixA(wide0, wide1, smooth((t - f2 - 0.34) / Math.max(0.1, T1 - f2 - 0.34)));
+  else if (t < f2 + 0.3) cv = mixA(close1, wide0, outCubic((t - f2) / 0.3));
+  else cv = mixA(wide0, wide1, smooth((t - f2 - 0.3) / Math.max(0.1, T1 - f2 - 0.3)));
   const d = sumJ(jolt(t, tm_, 10, 0.12, 61), jolt(t, tc, 6, 0.1, 62));
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), d), t, seed: SEED });
   const P3 = (X, Y, Z) => V.project(X, Y, Z);
   const S3 = (X, Z) => V.scaleAt(V.project(X, 0, Z)[1]);
   const G = P3(bx, 0, bz), sb = S3(bx, bz);
+  const mpp = sb / 0.15;                                     // px per (S20) unit at his depth
 
-  // Bakugo: the fall, the stop, the hover and shout, the double palm thrust
+  // Bakugo: the fall, the stop, the hover and the shout, the double palm thrust up at her
   const hoverY = 0.3 + 0.05 * Math.sin(t * 9);
   const falling = !reached(t, tm_);
   const aimUp = -0.95;
@@ -787,16 +793,17 @@ function s20(g, t, F, P, S) {
   const [WX, WY0, WY1, WZ0, WZ1] = S20.W;
   const win = [WX - 0.4, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2];
   const mPath = (tt) => {
-    if (tt < tl) return keyed([[tl - 0.36, 9.6, 8.6, 14.6], [tl - 0.16, 6.8, 4.6, 13.2], [tl, 5.6, 3.2, 12.6]], tt);
-    return keyed([[tl, 5.6, 3.2, 12.6], [tl + 0.14, 7.9, 4.5, 13.6], [tg, win[0], win[1], win[2]]], tt);
+    if (tt < tl) return keyed([[tl - 0.36, 9.6, 8.6, 14.6], [tl - 0.16, 6.8, 4.6, 13.2], [tl, 5.8, 3.5, 12.7]], tt);
+    return keyed([[tl, 5.8, 3.5, 12.7], [tl + 0.14, 8.0, 4.6, 13.7], [tg, win[0], win[1], win[2]]], tt);
   };
   const mIn = t >= tl - 0.36 && t < tg + 1 / FPS;
   const m3 = mPath(t);
   const mPose = t < tl ? poseAt([[tl - 0.36, pose('slashA', { air: 1, lift: 60, rot: -0.4 })], [tl - 0.05, pose('slashB', { air: 1, lift: 60, rot: -0.2 })]], t)
     : lerpPose(pose('bladeBlock', { air: 1, lift: 60, rot: 0.3 }), pose('bladeBlock', { air: 1, lift: 60, rot: 0.9 }), smooth((t - tl) / (tg - tl)));
 
-  const blast = [4.4, 2.0, 12.4];
-  const Bp = P3(...blast), rBlast = 2.6 * S3(blast[0], blast[2]) * 1000 / 1.8;
+  // the point-blank blast blooms between his palms and her crossed blades
+  const blast = [4.75, 2.6, 12.45];
+  const Bp = P3(...blast), rBlast = 1.75 * S3(blast[0], blast[2]) * 1000 / 1.8;
 
   ctx.save();
   V.apply(ctx);
@@ -806,34 +813,30 @@ function s20(g, t, F, P, S) {
   if (!falling) {
     const dt = t - tm_;
     ctx.fillStyle = 'rgba(12,8,22,0.5)';
-    ctx.beginPath(); ctx.ellipse(G[0], G[1], 70 * sb / 0.15, 15 * sb / 0.15, 0, 0, TAU); ctx.fill();
-    K.groundCracks(ctx, G[0], G[1], 190 * sb / 0.15, { seed: 73, n: 9, grow: outCubic(dt / 0.14), squash: 0.24, color: '#0E0918', lip: 'rgba(255,186,140,0.55)', width: 4 });
+    ctx.beginPath(); ctx.ellipse(G[0], G[1], 70 * mpp, 15 * mpp, 0, 0, TAU); ctx.fill();
+    K.groundCracks(ctx, G[0], G[1], 190 * mpp, { seed: 73, n: 9, grow: outCubic(dt / 0.14), squash: 0.24, color: '#0E0918', lip: 'rgba(255,186,140,0.55)', width: 4 });
   }
-  groundRing(ctx, t, tm_, G[0], G[1], 20, 260, { dur: 0.32, width: 14, squash: 0.22 });
-  dustBurst(ctx, t, tm_, G[0] - 60, G[1] - 4, 70, { seed: 75, life: 1.2, alpha: 0.8 });
-  dustBurst(ctx, t, tm_, G[0] + 70, G[1] - 4, 64, { seed: 77, life: 1.2, alpha: 0.8 });
-  FX.explosion(ctx, G[0] + 6, G[1] - 8, 92, { t, t0: tm_, size: 'blast', seed: 79, flat: 0.6, ground: G[1] });
+  groundRing(ctx, t, tm_, G[0], G[1], 20 * mpp, 260 * mpp, { dur: 0.32, width: 14, squash: 0.22 });
+  dustBurst(ctx, t, tm_, G[0] - 60 * mpp, G[1] - 4, 56 * mpp, { seed: 75, life: 1.0, alpha: 0.75 });
+  dustBurst(ctx, t, tm_, G[0] + 70 * mpp, G[1] - 4, 50 * mpp, { seed: 77, life: 1.0, alpha: 0.75 });
+  FX.explosion(ctx, G[0] + 6, G[1] - 6, 58 * mpp, { t, t0: tm_, size: 'blast', seed: 79, flat: 0.7, ground: G[1], rise: 1.4 });
   // the hover pops under his low palm
-  if (!falling && t < tl) {
-    popTrail(ctx, t, tm_ + 0.18, tl - 0.05, () => [[G[0] - 4, G[1] - 6]], { every: 0.15, r: 22, seed: 81, smoke: false });
-  }
+  if (!falling && t < tl) popTrail(ctx, t, tm_ + 0.18, tl - 0.05, () => [[G[0] - 4, G[1] - 6]], { every: 0.15, r: 20 * mpp, seed: 81, smoke: false });
+  // the big blast behind both of them: they stand out as silhouettes against it
+  FX.explosion(ctx, Bp[0], Bp[1], rBlast, { t, t0: tl, size: 'big', seed: 83, debris: 6, ground: G[1], rise: 1.6 });
 
   const BA = drawFighter(ctx, 'bakugo', bPose, { ...bOpt, scale: sb, facing: 1, t, boil: bo, wind: falling ? [0.2, -1] : [-0.6, -0.4], dirt: 0.4, expression: bExpr });
-
-  // the point-blank blast
-  FX.explosion(ctx, Bp[0], Bp[1], rBlast, { t, t0: tl, size: 'big', seed: 83, debris: 6, ground: G[1] });
-  // Mikasa
-  let MA = null;
   if (mIn) {
     const mp = P3(...m3), ms = S3(m3[0], m3[2]);
-    MA = drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: ms, facing: -1, t, boil: bo, wind: t < tl ? [0.8, -0.6] : [-0.6, 0.5],
+    if (t >= tl) smokeTrail(ctx, t, tl + 0.05, tg, (tt) => P3(...mPath(tt)), { every: 0.04, seed: 85, r0: 8 * mpp, r1: 26 * mpp, life: 0.45, alpha: 0.6 });
+    drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: ms, facing: -1, t, boil: bo, wind: t < tl ? [0.8, -0.6] : [-0.6, 0.5],
       dirt: t < tl ? 0.2 : 0.45, expression: t < tl ? 'shout' : 'hurt' });
-    if (t >= tl) smokeTrail(ctx, t, tl + 0.05, tg, (tt) => P3(...mPath(tt)), { every: 0.04, seed: 85, r0: 8, r1: 26, life: 0.45, alpha: 0.6 });
+    if (t >= tl && t < tl + 0.2) FX.metalSparks(ctx, mp[0] - 10, mp[1] - ms * 520, { t, t0: tl, dir: -2.4, n: 14, seed: 86, speed: 500, size: 0.5, spread: 1.6 });
   }
   // the crash: glass out over the street, dust and chips out of the hole
   const wc = P3(WX, (WY0 + WY1) / 2, (WZ0 + WZ1) / 2);
   glass(ctx, { t, t0: tg, x: wc[0], y: wc[1], n: 26, seed: 87, speed: 520, spread: 2.0, angle: Math.PI * 0.92, gravity: 900, size: 7, life: 1.2 });
-  dustBurst(ctx, t, tc, wc[0] - 10, wc[1], 38, { seed: 89, grow: 0.25, life: 0.9, alpha: 0.85, flat: 0.1 });
+  dustBurst(ctx, t, tc, wc[0] - 10, wc[1], 40, { seed: 89, grow: 0.25, life: 0.9, alpha: 0.85, flat: 0.1 });
   K.debris(ctx, { seed: 91, t, t0: tc, x: wc[0], y: wc[1], n: 10, speed: 320, spread: 1.6, angle: Math.PI * 0.95, gravity: 1200, size: 6, colors: ROCK });
   ctx.restore();
   V.front(ctx);
@@ -842,12 +845,12 @@ function s20(g, t, F, P, S) {
   const fb = fIn(t, tl);
   if (fb >= 2 && fb < 8) K.concentrationLines(ctx, { cx: bs[0], cy: bs[1], n: 120, inner: 300, outer: 2400, color: PAPER, alpha: 0.4 * (1 - (fb - 2) / 6), seed: 93, boil: fb });
   FX.impactFlash(ctx, { t, t0: tm_, color: '#FFE6B0', dur: 0.12, alpha: 0.3 });
-  FX.impactFlash(ctx, { t, t0: tl + 2 / FPS, color: '#FFE6B0', dur: 0.22, alpha: 0.7 });
+  FX.impactFlash(ctx, { t, t0: tl + 2 / FPS, color: '#FFE6B0', dur: 0.22, alpha: 0.6 });
   ash(ctx, t, 26, 0.8);
   impactBW(ctx, t, tl, { at: bs, seed: 95, frames: 2, neg: [true, false], inner: 220 }, (ink, paper) => {
     V.apply(ctx);
     ctx.fillStyle = paper;
-    ctx.beginPath(); ctx.arc(Bp[0], Bp[1], rBlast * 0.9, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(Bp[0], Bp[1], rBlast * 1.1, 0, TAU); ctx.fill();
     drawFighter(ctx, 'bakugo', bPose, { ...bOpt, scale: sb, facing: 1, silhouette: ink });
     const mp = P3(...m3);
     drawFighter(ctx, 'mikasa', mPose, { x: mp[0], y: mp[1], anchor: 'pelvis', scale: S3(m3[0], m3[2]), facing: -1, silhouette: ink });

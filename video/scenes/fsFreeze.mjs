@@ -18,7 +18,7 @@
 import { drawFighter, drawFace, pose, lerpPose, reach, joints, duotone } from './lib/anime/fighters.mjs';
 import * as FX from './lib/anime/fx.mjs';
 import * as city from './lib/anime/city.mjs';
-import { SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, boilOf, reached, cue, shake, wash, drawLines } from './lib/anime/shotkit.mjs';
+import { SW, SH, FPS, clamp, lerp, smooth, outCubic, inCubic, boilOf, reached, cue, shake, wash, letterbox, drawLines } from './lib/anime/shotkit.mjs';
 import * as K from './lib/amkit.mjs';
 
 export const meta = { type: 'fight', budgetMs: 300 };
@@ -37,8 +37,9 @@ const SG = (a, b, c) => H(a, b, c) * 2 - 1;
 const DUST = { fill: '#BCA19B', shade: '#6F5B6B' };
 const ROCK = ['#6C5C70', '#4A3E52', '#857487'];
 const GHOST = duotone('#16323E', '#DDFBFF');                  // Naoya's afterimages
-const HERO = { hood: 'down', mask: 'down' };
-const NAO = { sleeves: 'torn' };                              // the sleeve Deku's kick shredded in S26
+const HERO = { hood: 'down', mask: 'down', cape: 'torn' };   // Deku as fsClashB leaves him (cape torn since S15)
+const NAO = { sleeves: 'torn', dirt: 0.15 };                 // the sleeve Deku's kick shredded in S26
+const SEED = 1;                                               // one city seed for every shot (as fsClashB)
 
 const fr = (t) => Math.floor(t * FPS + 0.5);
 /** Frames since an event (0 on the event's own frame; negative before). */
@@ -49,7 +50,8 @@ const camAt = (x, y, zoom = 1, rot = 0) => ({ x: x - SW / 2, y: y - SH / 2, zoom
 const dist = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 const add = (a, d, k = 1) => [a[0] + d[0] * k, a[1] + d[1] * k];
 const mixP = (a, b, u) => [lerp(a[0], b[0], u), lerp(a[1], b[1], u)];
-const bell = (t, t0, a, b) => (t < t0 ? smooth((t - (t0 - a)) / a) : 1 - smooth((t - t0) / b));
+const unit = (a, b) => { const d = dist(a, b) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+const bell =(t, t0, a, b) => (t < t0 ? smooth((t - (t0 - a)) / a) : 1 - smooth((t - t0) / b));
 const scr = (V, p) => (p ? V.toScreen(p[0], p[1]) : null);
 const finite = (p) => p && Number.isFinite(p[0]) && Number.isFinite(p[1]);
 
@@ -146,12 +148,51 @@ function naoyaStepped(ctx, t, tA, tB, stateAt, o, { n = 3, alpha = 0.62, frames 
       if (tj < tA - 1e-6 || tj > tB + 1e-6) continue;
       const st = stateAt(tj);
       const a = alpha * (1 - j / (n + 1));
-      drawFighter(ctx, 'naoya', st.pose, { ...o, x: st.p[0], y: st.p[1], anchor: 'pelvis', t, colors: GHOST, alpha: a * 0.85 });
-      if (frames) filmFrame(ctx, st.p[0], st.p[1] - o.scale * 110, o.scale * 640, o.scale * 820, a * 0.6);
+      drawFighter(ctx, 'naoya', st.pose, { ...o, x: st.p[0], y: st.p[1], anchor: o.anchor || 'pelvis', t, colors: GHOST, alpha: a * 0.85 });
+      if (frames) filmFrame(ctx, st.p[0], st.p[1] - o.scale * (o.anchor === 'feet' ? 470 : 110), o.scale * 640, o.scale * 820, a * 0.6);
     }
   }
   const st = stateAt(tq);
-  return drawFighter(ctx, 'naoya', st.pose, { ...o, x: st.p[0], y: st.p[1], anchor: 'pelvis', t, expression: expression ?? st.expr });
+  return drawFighter(ctx, 'naoya', st.pose, { ...o, x: st.p[0], y: st.p[1], anchor: o.anchor || 'pelvis', t, expression: expression ?? st.expr });
+}
+
+/** Deku's torn right sleeve (from S15, as fsClashB draws it): a ragged slit along the upper arm, black under-suit. */
+function sleeveTear(ctx, A, k = 1, seed = 5) {
+  if (!A || !A.forearmR || !A.shoulderR || k <= 0.01) return;
+  const s = A.shoulderR, e = A.forearmR[0];
+  const L = dist(s, e);
+  if (L < 4) return;
+  const d = unit(s, e), nr = [-d[1], d[0]];
+  const a = mixP(s, e, 0.18), b = mixP(s, e, 0.95);
+  const w = L * 0.13 * k, m = 10;
+  const edge = (side, sd) => {
+    const pts = [];
+    for (let i = 0; i <= m; i++) {
+      const u = i / m, p = mixP(a, b, u);
+      const wob = Math.sin(u * Math.PI) ** 0.7 * w * (0.55 + 0.6 * H(seed, i, sd)) * side;
+      pts.push([p[0] + nr[0] * wob + d[0] * (H(seed, i, sd + 5) - 0.5) * L * 0.03, p[1] + nr[1] * wob + d[1] * (H(seed, i, sd + 5) - 0.5) * L * 0.03]);
+    }
+    return pts;
+  };
+  const top = edge(1, 1), bot = edge(-1, 2).reverse();
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  [...top, ...bot].forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+  ctx.closePath();
+  ctx.fillStyle = '#141A17';
+  ctx.fill();
+  ctx.lineWidth = Math.max(1.2, L * 0.035);
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Deku: drawFighter with his look since S15 (hood and guard down, cape torn, right sleeve torn). */
+function deku(ctx, ps, o) {
+  const A = drawFighter(ctx, 'deku', ps, { ...HERO, ...o });
+  if (!o.silhouette && !o.colors) sleeveTear(ctx, A, 1, 5);
+  return A;
 }
 
 /** Scraps of torn fabric flying off (x, y) from t0. */
@@ -360,12 +401,13 @@ const DEKU_DOWN = () => pose('lying', { sR: 0.25, eR: 0.25, sL: 0.9, eL: 0.35, h
 const BAKU_DOWN = () => pose('faceDown', { sR: 0.55, eR: 0.35, sL: 1.0, eL: 1.2, handR: 'open', handL: 'open', expr: 'hurt' });
 
 // ============================================================================================ S28
-// Medium-wide on the boulevard, the trap from S27: Levi crouched on a wrecked car, Mikasa with her blades out.
-// On the afterimage cue (the first frame) Naoya crosses the gap in 24-fps stutters and is suddenly face to face
-// with Deku; the camera snaps in. On the crackle: a close two-shot of their faces, Danger Sense screaming in white
-// jagged bolts across the whole frame, the first two frames a negative.
+// Cut on the afterimage cue (the first frame) from S27's orbit to the same trap, level and tighter: Levi perched on
+// the wrecked car (left), Mikasa blades out (right, behind), Deku in the middle, the letterbox still in. Naoya
+// crosses the gap in 24-fps stutters and is suddenly face to face with Deku; the camera snaps in. On the crackle:
+// a close two-shot, Naoya looming down into Deku's face, Danger Sense screaming in white jagged bolts across the
+// whole frame behind them; the first two frames are a negative.
 
-const S28 = { deku: [-1.25, 6.75], nFrom: [3.4, 12.5], nTo: [0.05, 6.55], levi: [-5.7, 12.5], mikasa: [4.4, 10.2] };
+const S28 = { deku: [0, 12], nFrom: [2.48, 10.68], nTo: [0.66, 11.45], car: [-4.26, 11.02], mikasa: [3.69, 14.05] };   // S27's last layout
 
 function s28(g, t, F, P, S) {
   const aftT = cue(P, 'afterimage', 0) ?? S.t0, senseT = cue(P, 'crackle', 0) ?? S.t0 + 0.4;
@@ -377,37 +419,34 @@ function s28Street(g, t, P, S, aftT, senseT) {
   const { ctx } = g;
   const bo = boilOf(t);
   const arriveT = aftT + 0.25;
-  const snap = outCubic(clamp((t - arriveT + 0.05) / 0.18));
-  const cam = camAt(lerp(860, 885, snap), lerp(770, 735, snap), lerp(1.3, 1.62, snap));
-  const V = city.view(ctx, 'wide_boulevard', { cam: shaken(cam, jolt(t, arriveT, 7, 0.1, 3)), t, seed: 1 });
+  const snap = outCubic(clamp((t - arriveT + 0.04) / 0.16));
+  const cam = camAt(lerp(925, 990, snap), lerp(688, 676, snap), lerp(1.95, 2.5, snap));
+  const V = city.view(ctx, 'wide_boulevard', { cam: shaken(cam, jolt(t, arriveT, 7, 0.1, 3)), t, seed: SEED });
   const G = (p) => V.ground3(p[0], p[1]);
-  const dF = G(S28.deku), lF = G(S28.levi), mF = G(S28.mikasa), n0 = G(S28.nFrom), n1 = G(S28.nTo);
-  const sD = V.scaleAt(dF[1]), sN = V.scaleAt(n1[1]);
-  const wind = [-0.7, -0.1];
+  const dF = G(S28.deku), cF = G(S28.car), mF = G(S28.mikasa), n0 = G(S28.nFrom), n1 = G(S28.nTo);
+  const sD = V.scaleAt(dF[1]), sC = V.scaleAt(cF[1]);
+  const wind = [-0.5, -0.15];
 
   ctx.save();
   V.apply(ctx);
-  // the trap: Levi crouched on a wrecked car (left), Mikasa blades out (right)
-  const sL = V.scaleAt(lF[1]), carS = sL * 5.2;
-  city.car(ctx, lF[0], lF[1], carS, { dir: 1, color: '#5E3A4A', crush: 0.2, seed: 3 });
-  drawFighter(ctx, 'levi', 'perch', { x: lF[0] + 20 * carS, y: lF[1] - 100 * carS, scale: sL, facing: 1, t, boil: bo, wind, expression: 'neutral' });
-  drawFighter(ctx, 'mikasa', 'bladeStance', { x: mF[0], y: mF[1], scale: V.scaleAt(mF[1]), facing: -1, t, boil: bo, wind, expression: 'determined' });
+  // farthest first: Mikasa, Deku, the car with Levi on its roof, Naoya
+  drawFighter(ctx, 'mikasa', pose('bladeStance', { lookX: 0.6 }), { x: mF[0], y: mF[1], scale: V.scaleAt(mF[1]), facing: -1, t, boil: bo, wind, dirt: 0.45, expression: 'determined' });
+  const DA = deku(ctx, pose('stance', { turn: 0.35, headTurn: 0.45, lookX: 0.6 }), { x: dF[0], y: dF[1], scale: sD, dirt: 0.45, sweat: 0.8, glowEyes: 0.8, t, boil: bo, wind,
+    expression: t < arriveT ? 'determined' : 'shocked' });
+  cowl(ctx, DA, t, { level: 0.68, seed: 28 });
+  city.car(ctx, cF[0], cF[1], sC * 4.7, { dir: 1, color: '#6E3A44', crush: 0.12, t, seed: 225 });
+  const roof = V.project(S28.car[0], 1.45 * (1 - 0.55 * 0.12 / 0.9), S28.car[1]);
+  drawFighter(ctx, 'levi', pose('perch', { lookX: 0.7, headTurn: 0.75 }), { x: roof[0], y: roof[1], scale: sC, facing: 1, t, boil: bo, wind: [-0.45, -0.15], expression: 'annoyed' });
 
-  // Deku in his guard, Full Cowl crackling; his eyes go wide as Naoya lands in front of him
-  const DA = drawFighter(ctx, 'deku', 'stance', { x: dF[0], y: dF[1], scale: sD, ...HERO, dirt: 0.32, t, boil: bo, wind, expression: t < arriveT ? 'determined' : 'shocked' });
-  cowl(ctx, DA, t, { level: 0.5, seed: 28 });
-
-  // Naoya: gone from his stroll in 24-fps steps, suddenly right in front of Deku
-  const nPelvis = (p, s) => [p[0], p[1] - 470 * s];
+  // Naoya: gone from where he stood in 24-fps steps, suddenly right in front of Deku
   const stateAt = (tt) => {
     const u = clamp((tt - aftT) / (arriveT - aftT));
-    const e = u ** 0.8, p = mixP(n0, n1, e), s = lerp(V.scaleAt(n0[1]), sN, e);
-    const hop = Math.sin(Math.PI * e) * 60 * s / 0.3;
-    return { p: [p[0], nPelvis(p, s)[1] - hop], s, pose: u < 0.9 ? pose('dash') : pose('sleeves', { lean: 0.28, head: 0.2, neck: 0.1, headTurn: 0.75 }), expr: 'smirk' };
+    const e = u ** 0.8, p = mixP(n0, n1, e), s = V.scaleAt(p[1]);
+    const hop = Math.sin(Math.PI * e) * 140 * s;
+    return { p: [p[0], p[1] - hop], pose: u < 0.85 ? pose('dash') : pose('sleeves', { lean: 0.3, head: 0.25, neck: 0.12, headTurn: 0.75, lookY: 0.3 }), expr: 'smirk' };
   };
-  const nState = stateAt(clamp(q24(t), aftT, arriveT));
-  const NA = naoyaStepped(ctx, t, aftT, arriveT, (tt) => stateAt(tt), { scale: nState.s, facing: -1, boil: bo, wind: [-1.0, -0.2], ...NAO }, { n: 4, alpha: 0.7 });
-  dustBurst(ctx, t, arriveT, n1[0] - 10, n1[1], 90 * sN / 0.3, { seed: 281, life: 0.7, alpha: 0.75 });
+  naoyaStepped(ctx, t, aftT, arriveT, stateAt, { scale: V.scaleAt(n1[1]), anchor: 'feet', facing: -1, boil: bo, wind: [-1.0, -0.2], ...NAO }, { n: 4, alpha: 0.7 });
+  dustBurst(ctx, t, arriveT, n1[0] - 6, n1[1], 70 * sD / 0.15, { seed: 281, life: 0.7, alpha: 0.75 });
   ctx.restore();
   V.front(ctx);
 
@@ -417,7 +456,7 @@ function s28Street(g, t, P, S, aftT, senseT) {
   K.speedStreaks(ctx, { angle: ang, n: 24, color: '#DDFBFF', alpha: 0.4 * bell(t, aftT + 0.1, 0.05, 0.2), seed: 28, t, speed: 3000, w: SW, h: SH, thick: 4 });
   if (fIn(t, aftT) === 0) wash(ctx, '#CFF6FF', 0.2);
   ash(ctx, t, 28, 0.8);
-  void DA; void NA;
+  letterbox(ctx, 0.5);
 }
 
 function s28Close(g, t, P, S, senseT) {
@@ -427,41 +466,40 @@ function s28Close(g, t, P, S, senseT) {
   const push = smooth(u / len);
   // a subjective beat: a dark violet field streaking out from Deku's eyes
   FX.speedBackground(ctx, { t, angle: Math.PI, colors: ['#0C0818', '#25123A', '#5C1D45'], speed: 1300, seed: 7, lines: 0.7 });
-  const dk = { x: 600, y: 650, r: 275 }, nk = { x: 1395, y: 570, r: 335 };
-  const eyeAt = [dk.x + 95, dk.y - 40];
-  const z = 1 + 0.08 * push, d = jolt(t, senseT, 16, 0.09, 5);
+  const dk = { x: 530, y: 700, r: 250 }, nk = { x: 1440, y: 470, r: 300 };
+  const eyeAt = [dk.x + 80, dk.y - 45];
+  const z = 1 + 0.07 * push, d = jolt(t, senseT, 16, 0.09, 5);
   const view = (c) => { c.translate(eyeAt[0] + d[0], eyeAt[1] + d[1]); c.scale(z, z); c.translate(-eyeAt[0], -eyeAt[1]); };
-  K.concentrationLines(ctx, { cx: eyeAt[0], cy: eyeAt[1], n: 110, inner: 520, outer: 2400, color: '#F2E9FF', alpha: 0.28, seed: 9, boil: Math.floor(t * 15) });
+  K.concentrationLines(ctx, { cx: eyeAt[0], cy: eyeAt[1], n: 110, inner: 520, outer: 2400, color: '#F2E9FF', alpha: 0.22, seed: 9, boil: Math.floor(t * 15) });
+  // Danger Sense everywhere: jagged bolts across the whole frame, behind the faces
+  senseBolts(ctx, eyeAt[0] + 60, eyeAt[1] - 80, { t, t0: senseT, dur: 1.05, n: 24, inner: 330, outer: 2200, seed: 12 });
 
   ctx.save();
   view(ctx);
-  const fd = { ...HERO, turn: 0.55, look: [1, -0.05], tilt: 0.04, expression: 'shocked', sweat: 0.9, dirt: 0.32, t, boil: bo, wind: [-0.6, -0.2], glowEyes: 0.25 };
-  const DF = drawFace(ctx, 'deku', dk.x, dk.y, dk.r, fd);
-  FX.cowlLightning(ctx, { x: dk.x - dk.r * 0.9, y: dk.y - dk.r * 1.5, w: dk.r * 1.9, h: dk.r * 2.5 }, { t, seed: 30, level: 0.6, width: 0.6 });
-  FX.dangerSense(ctx, dk.x + 10, dk.y - dk.r * 0.45, dk.r * 1.0, { t, t0: senseT, n: 10, seed: 4, dur: 1.0 });
-  // Naoya leaning in, nearer the camera: smug, unhurried
-  const lean = 0.06 * smooth(u / 0.8);
-  const fn = { turn: -0.55, look: [-1, 0.12], tilt: -0.1 - lean, expression: 'smirk', t, boil: bo, wind: [-0.4, -0.1] };
-  const NF = drawFace(ctx, 'naoya', nk.x - 40 * smooth(u / 1.0), nk.y + 10 * smooth(u / 1.0), nk.r, fn);
+  const halo = [];
+  for (let i = 0; i < 9; i++) { const a = Math.PI * (0.95 + 1.1 * i / 8); halo.push([dk.x + Math.cos(a) * dk.r * 1.25, dk.y - dk.r * 0.35 + Math.sin(a) * dk.r * 1.25]); }
+  FX.cowlLightning(ctx, halo, { t, seed: 30, level: 0.7, width: 0.8 });
+  const fd = { ...HERO, turn: 0.5, look: [0.9, -0.35], tilt: 0.06, expression: 'shocked', sweat: 0.9, dirt: 0.45, t, boil: bo, wind: [-0.6, -0.2], glowEyes: 0.35 };
+  drawFace(ctx, 'deku', dk.x, dk.y, dk.r, fd);
+  FX.dangerSense(ctx, dk.x + 10, dk.y - dk.r * 0.5, dk.r * 1.05, { t, t0: senseT, n: 10, seed: 4, dur: 1.0 });
+  // Naoya leaning down into his face, nearer the camera: smug, unhurried
+  const lean = smooth(u / 1.0);
+  const fn = { turn: -0.5, look: [-1, 0.4], tilt: -0.2 - 0.05 * lean, expression: 'smirk', t, boil: bo, wind: [-0.4, -0.1] };
+  const nx = nk.x - 30 * lean, ny = nk.y + 15 * lean;
+  drawFace(ctx, 'naoya', nx, ny, nk.r, fn);
   ctx.restore();
 
-  // Danger Sense everywhere: bolts across the whole frame (they ring out over the faces)
-  senseBolts(ctx, eyeAt[0], eyeAt[1] - 60, { t, t0: senseT, dur: 0.95, n: 22, inner: 330, outer: 2000, seed: 12 });
-  if (DF && DF.eyeR) {
-    const ge = 0.6 + 0.4 * Math.sin(t * 31) ** 2;
-    glow(ctx, eyeAt[0], eyeAt[1], 120 * ge, '#5CFF8A', 0.35 * bell(t, senseT + 0.05, 0.05, 0.6));
-  }
+  glow(ctx, eyeAt[0], eyeAt[1], 130 * (0.6 + 0.4 * Math.sin(t * 31) ** 2), '#5CFF8A', 0.35 * bell(t, senseT + 0.05, 0.05, 0.6));
   ash(ctx, t, 29, 0.6, 30);
   // frames 0-1: the negative flash of the threat
   impactBW(ctx, t, senseT, { at: eyeAt, seed: 31, frames: 2, neg: [true, true], inner: 300, n: 44 }, (ink) => {
+    senseBolts(ctx, eyeAt[0] + 60, eyeAt[1] - 80, { t, t0: senseT, dur: 1.05, n: 24, inner: 330, outer: 2200, seed: 12, color: ink, ink: INK, width: 0.8 });
     ctx.save();
     view(ctx);
     drawFace(ctx, 'deku', dk.x, dk.y, dk.r, { ...fd, silhouette: ink });
-    drawFace(ctx, 'naoya', nk.x, nk.y, nk.r, { ...fn, silhouette: ink });
+    drawFace(ctx, 'naoya', nx, ny, nk.r, { ...fn, silhouette: ink });
     ctx.restore();
-    senseBolts(ctx, eyeAt[0], eyeAt[1] - 60, { t, t0: senseT, dur: 0.95, n: 22, inner: 330, outer: 2000, seed: 12, color: ink, ink: INK, width: 0.8 });
   });
-  void NF;
 }
 
 // ============================================================================================ S29
