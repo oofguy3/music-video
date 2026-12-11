@@ -49,7 +49,7 @@ const log = (...a) => console.error('[joins]', ...a);
 
 /** One line describing an error, with the first place in scenes/ it came from. */
 function describeError(e) {
-  const msg = String((e && e.message) || e).split('\n')[0];
+  const msg = String((e && e.message) || e).split('\n')[0].replaceAll(`file://${VIDEO}/`, '').replaceAll(`${VIDEO}/`, '');
   const name = e && e.name && e.name !== 'Error' && !msg.startsWith(e.name) ? `${e.name}: ` : '';
   const at = String((e && e.stack) || '').match(/video\/(scenes\/[\w./-]+\.mjs):(\d+)/);
   return `${name}${msg}${at ? ` (${at[1]}:${at[2]})` : ''}`;
@@ -194,7 +194,11 @@ function renderJobs(jobs, { workers, init, onResult }) {
       child.stdout.resume();
       child.stderr.setEncoding('utf8');
       child.stderr.on('data', (d) => { p.err = (p.err + d).slice(-16384); });
-      child.on('error', (e) => fail(new Error(`renderer process: ${e.message}`)));
+      child.on('error', (e) => {
+        // could not start at all: give up; otherwise (a send to a process that just died) 'close' sorts it out
+        if (!child.pid) fail(new Error(`cannot start a renderer process: ${e.message}`));
+        else child.kill('SIGKILL');
+      });
       child.on('message', (m) => {
         if (m.type === 'ready') { clearTimeout(p.timer); p.ready = true; dispatch(p); }
         else if (m.type === 'fatal') fail(new Error(`the renderer could not start: ${m.error}`));
