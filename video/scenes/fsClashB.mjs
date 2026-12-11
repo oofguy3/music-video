@@ -859,96 +859,84 @@ function s20(g, t, F, P, S) {
 }
 
 // ============================================================================================ S21
-// A rooftop edge high over the boulevard (the parapet is drawn in screen space over the wide_boulevard view): Naoya,
-// slouched and bored, looks down the street where tiny Deku and Levi trade blows (sparks, green crackle). "Boring."
-// He leans, and on the afterimage cue he is gone in 24-fps steps off the edge; ghosts and film frames hang a moment.
+// Naoya's rooftop (rooftops view): he stands slouched on the left end of the main ledge over the drop, looking down to
+// where Deku and Levi are clashing in the street; their light flickers up past the edge in the rhythm of the exchange
+// (green Full Cowl crackle, white blade sparks). "Boring." He leans out over the edge, and on the afterimage cue he is
+// gone in 24-fps steps down over it; ghosts and film frames hang a moment and grit puffs off the ledge.
 
 function s21(g, t, F, P, S) {
   const { ctx } = g;
   const T0 = S.t0, T1 = S.t1, bo = boilOf(t);
   const aT = cue(P, 'afterimage', 0) ?? T0 + 0.8;
   const k = smooth(clamp((t - T0) / (T1 - T0)));
-  const cv = [lerp(985, 1000, k), lerp(545, 556, k), lerp(1.5, 1.62, k), -0.012];
-  const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), jolt(t, aT, 7, 0.1, 101)), t, seed: SEED });
-  const P3 = (X, Y, Z) => V.project(X, Y, Z);
-  const S3 = (X, Z) => V.scaleAt(V.project(X, 0, Z)[1]);
+  const cv = [lerp(1125, 1100, k), lerp(500, 516, k), lerp(1.55, 1.7, k), lerp(-0.01, -0.025, k)];
+  const V = city.view(ctx, 'rooftops', { cam: shaken(camAt(...cv), jolt(t, aT, 7, 0.1, 101)), t, seed: SEED });
+  const sc = V.scale || 0.36;
+  const edge = (V.ledges && V.ledges.find((l) => l.name === 'main')) || { x0: 1000, x1: 2700, y: 668 };
+  const nx = edge.x0 + 70, ny = edge.y;
 
-  // far below: Deku and Levi, a strike every 0.3 s
+  // the exchange below the edge: a strike every 0.3 s lights the drop green or white
+  const strikes = [];
+  for (let j = 0; j < 6; j++) strikes.push(T0 + 0.08 + 0.3 * j);
   ctx.save();
   V.apply(ctx);
-  const dP = P3(-0.75, 0, 27), lP = P3(0.55, 0, 27.3), ds = S3(-0.75, 27), ls = S3(0.55, 27.3);
-  const j = Math.floor((t - T0 + 0.25) / 0.3), ph = (t - T0 + 0.25) / 0.3 - j;
-  const hitT = T0 - 0.25 + j * 0.3 + 0.06;
-  const dk = [pose('punch'), pose('kick'), pose('block')][((j % 3) + 3) % 3], dw = pose('stance');
-  const lv = [pose('slashA'), pose('slashB'), pose('bladeBlock')][((j % 3) + 3) % 3], lw = pose('bladeStance');
-  const strike = ph < 0.25 ? outCubic(ph / 0.25) : 1 - smooth((ph - 0.5) / 0.5) * 0.6;
-  const DA = drawFighter(ctx, 'deku', lerpPose(dw, dk, strike), { x: dP[0] + 6 * strike, y: dP[1], scale: ds, facing: 1, ...DEKU, t, boil: bo, wind: [-0.5, -0.1], dirt: 0.4 });
-  cowl(ctx, DA, t, { level: 0.45, seed: 103, width: 0.6 });
-  drawFighter(ctx, 'levi', lerpPose(lw, lv, strike), { x: lP[0] - 6 * strike, y: lP[1], scale: ls, facing: -1, t, boil: bo, wind: [-0.5, -0.1] });
-  const mid = [(dP[0] + lP[0]) / 2, dP[1] - ds * 560];
-  FX.metalSparks(ctx, mid[0], mid[1], { t, t0: hitT, dir: -1.6, n: 8, seed: 105 + j, speed: 160, spread: 2.2, size: 0.25, life: 0.3 });
+  const below = [edge.x0 - 260, edge.y + 260];
+  let pulse = 0;
+  strikes.forEach((ts, j) => {
+    if (t < ts) return;
+    const age = t - ts;
+    pulse = Math.max(pulse, Math.exp(-age / 0.12) * (j % 2 ? 0.7 : 1));
+    if (age > 0.35) return;
+    const x = below[0] + (H(103, j, 1) - 0.5) * 320;
+    if (j % 2 === 0) {
+      const b = boilOf(t, 15);
+      K.lightning(ctx, x, edge.y + 330, x + (H(103, j, 2) - 0.5) * 160, edge.y + 70 + 60 * H(103, j, 3),
+        { seed: 105 + j * 7 + b, boil: b, width: 5, color: '#E9FFF1', glow: '#5CFF8A', branches: 2, alpha: 1 - age / 0.35 });
+    } else {
+      FX.metalSparks(ctx, x, edge.y + 300, { t, t0: ts, dir: -Math.PI / 2, n: 12, seed: 107 + j, speed: 900, spread: 0.7, size: 0.6, life: 0.4 });
+    }
+  });
+  glow(ctx, below[0], below[1], 520, '#5CFF8A', 0.1 + 0.32 * pulse);
+
+  // Naoya, bored on the edge; the lean; gone
+  const bored = pose('bored', { lookX: -0.7, lookY: 0.6, head: 0.25 });
+  const lean = pose('dash', { lookX: -0.6, lookY: 0.6, head: 0.2 });
+  const wind = [-0.55 - 0.15 * Math.sin(t * 2.1), -0.1];
+  let head = null;
+  if (!reached(t, aT)) {
+    const p = t < aT - 0.24 ? bored : lerpPose(bored, lean, smooth((t - (aT - 0.24)) / 0.24));
+    const NA = drawFighter(ctx, 'naoya', p, { x: nx, y: ny, scale: sc, facing: -1, t, boil: bo, wind, expression: t < aT - 0.3 ? 'bored' : 'smirk' });
+    head = NA ? NA.head : null;
+  } else {
+    head = joints('naoya', lean, { x: nx, y: ny, scale: sc, facing: -1 }).head;
+    const path = [[nx, ny, 'feet'], [nx - 90, ny + 10, 'feet'], [nx - 200, ny + 140, 'pelvis'], [nx - 330, ny + 300, 'pelvis']];
+    const ghosts = path.map(([x, y, anchor], i) => ({
+      t0: aT + i / 24, x, y, p: i < 2 ? lean : pose('dash', { rot: 0.5 + 0.3 * i }),
+      o: { anchor, scale: sc, facing: -1, t: aT, boil: bo, wind: [0.9, -0.4] },
+    }));
+    ghostTrail(ctx, t, ghosts, { fade: 0.42, a0: 0.8, rich: 2 });
+    dustBurst(ctx, t, aT, nx - 10, ny - 4, 46, { seed: 109, grow: 0.2, life: 0.7, alpha: 0.7, flat: 0.6 });
+  }
   ctx.restore();
   V.front(ctx);
 
-  // the parapet: concrete coping with a warm rim on top, its face falling away out of frame
-  const pA = [640, 884], pB = [1960, 808];
-  const yAt = (x) => lerp(pA[1], pB[1], (x - pA[0]) / (pB[0] - pA[0]));
-  ctx.save();
-  ctx.beginPath();
-  ctx.moveTo(pA[0], pA[1]); ctx.lineTo(pB[0], pB[1]); ctx.lineTo(pB[0], SH + 20); ctx.lineTo(pA[0] - 120, SH + 20); ctx.closePath();
-  const pg = ctx.createLinearGradient(0, 800, 0, SH);
-  pg.addColorStop(0, '#3A2E4E'); pg.addColorStop(1, '#17121F');
-  ctx.fillStyle = pg; ctx.fill();
-  ctx.beginPath();
-  ctx.moveTo(pA[0] - 6, pA[1] - 2); ctx.lineTo(pB[0], pB[1] - 2); ctx.lineTo(pB[0], pB[1] + 36); ctx.lineTo(pA[0] - 14, pA[1] + 40); ctx.closePath();
-  ctx.fillStyle = '#4C3D5E'; ctx.fill();
-  ctx.lineWidth = 6; ctx.strokeStyle = INK; ctx.lineJoin = 'round'; ctx.stroke();
-  ctx.strokeStyle = '#F2A26A'; ctx.lineWidth = 4;
-  ctx.beginPath(); ctx.moveTo(pA[0] - 2, pA[1] + 1); ctx.lineTo(pB[0], pB[1] + 1); ctx.stroke();
-  ctx.strokeStyle = 'rgba(10,6,16,0.6)'; ctx.lineWidth = 3;
-  for (let i = 0; i < 6; i++) {
-    const x = 760 + i * 210 + 40 * H(107, i, 1);
-    ctx.beginPath(); ctx.moveTo(x, yAt(x) + 40); ctx.lineTo(x + 12 * (H(107, i, 2) - 0.5), SH + 10); ctx.stroke();
-  }
-  ctx.restore();
-
-  // Naoya, bored on the edge; the lean; gone
-  const nx = 1480, ny = yAt(1480) + 2, ns = 0.58;
-  const bored = pose('bored', { lookX: -0.7, lookY: 0.6, headTurn: -0.1, head: 0.25 });
-  const lean = pose('dash', { lookX: -0.6, lookY: 0.5 });
-  const wind = [-0.55 - 0.15 * Math.sin(t * 2.1), -0.1];
-  let NA = null;
-  if (!reached(t, aT)) {
-    const p = t < aT - 0.24 ? bored : lerpPose(bored, lean, smooth((t - (aT - 0.24)) / 0.24));
-    NA = drawFighter(ctx, 'naoya', p, { x: nx, y: ny, scale: ns, facing: -1, t, boil: bo, wind, expression: t < aT - 0.3 ? 'bored' : 'smirk' });
-  } else {
-    const path = [[nx, ny], [1230, 960], [940, 1110], [640, 1290]];
-    const ghosts = [];
-    for (let i = 0; i < 4; i++) {
-      const tk = aT + i / 24;
-      const pp = path[i];
-      ghosts.push({ t0: tk, x: pp[0], y: pp[1], p: i === 0 ? lean : pose('dash', { rot: 0.5 }), o: { scale: ns * (1 + 0.12 * i), facing: -1, t: tk, boil: bo, wind: [0.9, -0.3] } });
-    }
-    ghostTrail(ctx, t, ghosts, { fade: 0.4, a0: 0.75, rich: 2 });
-    dustBurst(ctx, t, aT, nx - 20, ny - 6, 60, { seed: 109, grow: 0.2, life: 0.7, alpha: 0.7, flat: 0.6 });
-  }
-  if (fIn(t, aT) >= 0 && fIn(t, aT) < 9) {
-    FX.filmStrip(ctx, { t, seed: 111, y: 640, speed: 3200, frames: 5, h: 150, angle: -0.08, alpha: 0.55 * (1 - fIn(t, aT) / 9), dir: -1 });
-  }
-  if (fIn(t, aT) === 0) wash(ctx, '#CFF6FF', 0.18);
+  const fa = fIn(t, aT);
+  if (fa >= 0 && fa < 7) FX.filmStrip(ctx, { t, seed: 111, y: 700, speed: 3200, frames: 6, h: 120, angle: -0.08, alpha: 0.4 * (1 - fa / 7), dir: -1 });
+  if (fa === 0) wash(ctx, '#CFF6FF', 0.16);
   ash(ctx, t, 28, 0.8);
-  drawLines(g, t, P, S, { naoya: NA ? NA.head : null }, { side: { naoya: -1 } });
+  drawLines(g, t, P, S, { naoya: head ? V.toScreen(head[0], head[1]) : null }, { side: { naoya: -1 } });
 }
 
 // ============================================================================================ S22
-// The wide boulevard. Naoya comes down the right-hand facade in a zig-zag of 24-fps steps, one leg per afterimage cue
-// (each a short stepped dash, a crouch planted on the wall, its ghost left hanging in a film frame), lands in the
-// street and on the whoosh crosses it past Bakugo, who has just landed and is grinning up at the window he blew Mikasa
-// through, to stop at his back. The camera pushes in to the two of them: "Too slow." Bakugo's eyes go wide and he
-// starts to turn.
+// The boulevard. The camera rides down the right-hand facade with Naoya's zig-zag of 24-fps steps, one leg per
+// afterimage cue (a short stepped dash, then a crouch planted on the wall, each step leaving a ghost in a film frame),
+// down to the street, where Bakugo has just landed and is grinning up at the window he blew Mikasa through. On the
+// whoosh Naoya crosses the street past him and stops at his back as the camera pushes in to the pair: "Too slow."
+// Bakugo's eyes go wide and he starts to turn.
 
 const ZIG = [[13.05, 13.6, 26], [13.05, 10.2, 18], [13.05, 6.6, 24], [13.05, 3.1, 17.5], [8.6, 0.55, 21], [2.05, 0.95, 12.35]];
 const NAOYA_SPOT = [2.05, 12.35];                             // where Naoya stops, behind Bakugo (X, Z)
+const TWO_SHOT = [[1172, 600, 2.55, 0], [1176, 590, 2.7, 0.01]];   // S22's closing two-shot; S23 starts on the second
 
 function s22(g, t, F, P, S) {
   const { ctx } = g;
@@ -958,14 +946,16 @@ function s22(g, t, F, P, S) {
   const wh = starts[4];
   const say = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 2.2;
 
-  // camera: the wide on the facade and street, then a push in to the two-shot after the whoosh
-  const wideKeys = [[T0, 1430, 360, 1.0, -0.01], [starts[2], 1440, 420, 1.04, -0.01], [wh, 1385, 520, 1.08, -0.005]];
-  const closeA = [1172, 648, 2.55, 0], closeB = [1176, 645, 2.7, 0.01];
+  // camera: riding down the facade with him, then a push in to the two-shot after the whoosh
+  const rideKeys = [[T0, 1565, 135, 1.85, -0.02], [starts[1], 1590, 220, 1.8, -0.02], [starts[2], 1600, 360, 1.75, -0.015],
+    [starts[3], 1500, 480, 1.6, -0.01], [wh, 1340, 590, 1.5, -0.005]];
+  const [closeA, closeB] = TWO_SHOT;
   let cv;
-  if (t < wh + 0.02) cv = keyed(wideKeys, t);
-  else if (t < wh + 0.5) cv = mixA(keyed(wideKeys, wh + 0.02), closeA, outCubic((t - wh - 0.02) / 0.48));
+  if (t < wh + 0.02) cv = keyed(rideKeys, t);
+  else if (t < wh + 0.5) cv = mixA(keyed(rideKeys, wh + 0.02), closeA, outCubic((t - wh - 0.02) / 0.48));
   else cv = mixA(closeA, closeB, smooth((t - wh - 0.5) / Math.max(0.1, T1 - wh - 0.5)));
-  const V = city.view(ctx, 'wide_boulevard', { cam: camAt(...cv), t, seed: SEED });
+  const d = sumJ(...starts.slice(0, 4).map((s, i) => jolt(t, s, 4, 0.08, 120 + i)));
+  const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), d), t, seed: SEED });
   const P3 = (X, Y, Z) => V.project(X, Y, Z);
   const S3 = (X, Z) => V.scaleAt(V.project(X, 0, Z)[1]);
 
@@ -996,23 +986,22 @@ function s22(g, t, F, P, S) {
   // Naoya's legs: a stepped dash over `dl` s from each cue, then a crouch until the next
   const legs = [];
   for (let i = 0; i < 5; i++) legs.push({ a: ZIG[i], b: ZIG[i + 1], t0: starts[i], dl: i === 4 ? 0.16 : 0.2 });
-  const stepU = (L, tt) => clamp(Math.floor((tt - L.t0) * 24 + 1e-6) / 24 / L.dl);
-  const placeAt = (q, i, u) => {                              // pose and draw options for leg i at progress u
+  const placeAt = (i, u) => {                                 // pose and draw options for leg i at progress u
     const L = legs[i];
     const p3 = mix3(L.a, L.b, u);
     const pt = P3(...p3), ps = S3(p3[0], p3[2]);
     const a2 = P3(...L.a), b2 = P3(...L.b);
     const th = Math.atan2(b2[1] - a2[1], b2[0] - a2[0]);
     const facing = b2[0] >= a2[0] ? 1 : -1;
-    let p;
+    let p, f = facing;
     if (u >= 1) {
-      if (i < 3) p = pose('crouch', { rot: -Math.PI / 2, lookX: -0.6 });          // planted on the wall, feet to it
-      else if (i === 3) p = pose('land', { lookX: -0.5 });
-      else p = pose('sleeves', { lookX: 0.4, lookY: 0.1 });
+      if (i < 3) { p = pose('crouch', { rot: -Math.PI / 2, lookX: -0.6 }); f = 1; }   // planted on the wall, feet to it
+      else if (i === 3) { p = pose('land', { lookX: -0.5 }); f = -1; }
+      else { p = pose('sleeves', { lookX: 0.4, lookY: 0.1 }); f = 1; }
     } else p = { ...pose('dash'), rot: 0.25 + devOf(th, facing) };
-    return { p, x: pt[0], y: pt[1], o: { anchor: 'pelvis', scale: ps, facing: u >= 1 ? (i < 3 ? 1 : i === 3 ? -1 : 1) : facing, t, boil: bo, wind: [-Math.cos(th), -Math.sin(th)] } };
+    return { p, x: pt[0], y: pt[1], o: { anchor: 'pelvis', scale: ps, facing: f, t, boil: bo, wind: [-Math.cos(th), -Math.sin(th)] } };
   };
-  // ghosts: every step already taken, except the current one
+  // ghosts: every step already taken; the newest is the solid figure
   const ghosts = [];
   let cur = null;
   for (let i = 0; i < legs.length; i++) {
@@ -1022,34 +1011,34 @@ function s22(g, t, F, P, S) {
     for (let k = 0; k <= nk; k++) {
       const tk = L.t0 + k / 24;
       if (tk > t + 1e-6) break;
-      const q = placeAt(null, i, Math.min(1, k / 24 / L.dl));
-      ghosts.push({ t0: tk, ...q });
+      ghosts.push({ t0: tk, ...placeAt(i, Math.min(1, k / 24 / L.dl)) });
     }
-    cur = { i, u: stepU(L, t) };
+    cur = { i, u: clamp(Math.floor((t - L.t0) * 24 + 1e-6) / 24 / L.dl) };
   }
   const solid = ghosts.pop();
-  const NAOYA_DONE = cur && cur.i === 4 && cur.u >= 1;
+  const done = cur && cur.i === 4 && cur.u >= 1;
 
-  ghostTrail(ctx, t, ghosts, { fade: 0.7, a0: 0.55, rich: 2 });
-  // plants: a puff off the wall each time he kicks away
+  ghostTrail(ctx, t, ghosts, { fade: 0.8, a0: 0.72, rich: 3 });
+  // plants: a puff of grit off the wall each time he kicks away
   for (let i = 1; i < 5; i++) {
     const pl = P3(...ZIG[i]);
     dustBurst(ctx, t, starts[i], pl[0] + (i < 4 ? 8 : 0), pl[1], 16 + 6 * i, { seed: 125 + i, grow: 0.15, life: 0.6, alpha: 0.6, flat: 0.3 });
   }
   // Naoya (behind Bakugo in depth, so drawn first), then Bakugo
   let NA = null;
-  if (NAOYA_DONE) {
+  if (done) {
     const F3 = P3(NAOYA_SPOT[0], 0, NAOYA_SPOT[1]);
     NA = drawFighter(ctx, 'naoya', pose('sleeves', { lookX: 0.5, lookY: 0.15 }), { x: F3[0], y: F3[1], scale: S3(NAOYA_SPOT[0], NAOYA_SPOT[1]), facing: 1, t, boil: bo, wind: [-0.4, -0.1], expression: 'smirk' });
   } else if (solid) {
     NA = drawFighter(ctx, 'naoya', solid.p, { ...solid.o, x: solid.x, y: solid.y });
   }
-  const BA = drawFighter(ctx, 'bakugo', bPose, { x: G[0], y: bY, scale: sb, facing: 1, t, boil: bo, wind: [-0.5, -0.2], dirt: 0.4,
+  drawFighter(ctx, 'bakugo', bPose, { x: G[0], y: bY, scale: sb, facing: 1, t, boil: bo, wind: [-0.5, -0.2], dirt: 0.4,
     expression: t < say + 0.15 ? 'grin' : 'shocked' });
   ctx.restore();
   V.front(ctx);
 
-  for (let i = 0; i < 5; i++) if (fIn(t, starts[i]) === 0) wash(ctx, '#CFF6FF', 0.08);
+  for (let i = 0; i < 5; i++) if (fIn(t, starts[i]) === 0) wash(ctx, '#CFF6FF', 0.1);
+  if (t < wh) K.speedStreaks(ctx, { angle: Math.PI / 2 + 0.25, n: 16, color: '#E8FBFF', alpha: 0.16, seed: 126, t, speed: 2400, w: SW, h: SH, thick: 3 });
   if (t > wh && t < wh + 0.3) K.speedStreaks(ctx, { angle: Math.PI - 0.2, n: 20, color: '#E8FBFF', alpha: 0.35 * (1 - (t - wh) / 0.3), seed: 127, t, speed: 3200, w: SW, h: SH, thick: 3 });
   ash(ctx, t, 30, 0.8);
   drawLines(g, t, P, S, { naoya: NA ? V.toScreen(NA.head[0], NA.head[1]) : null }, { side: { naoya: -1 } });
@@ -1065,11 +1054,22 @@ const FREEZE_K = 0.72;
 const bakuTurn = (k) => lerpPose(pose('stance', { lookY: -0.75, lookX: 0.7, headTurn: 0.75 }), pose('lookBack', { lookY: -0.2 }), k);
 const CEL_PAD = 0.16;
 
+/** The frozen Bakugo of S23-S24: his pose and where he stands (boulevard X, Z). */
 function bakuCel() {
-  // the frozen Bakugo of S23-S24 in boulevard coordinates (camera-independent: project() needs no camera)
   const [bx, bz] = S20.B;
   return { p: bakuTurn(FREEZE_K), X: bx, Z: bz };
 }
+
+/** The cel's rectangle round the frozen Bakugo standing at G with scale sb (the same in S23 and S24). */
+function celRect(G, sb, p) {
+  const J = joints('bakugo', p, { x: G[0], y: G[1], scale: sb, facing: 1 });
+  const xs = [J.head[0], J.wristR[0], J.wristL[0], J.ankleR[0], J.ankleL[0], J.shoulderR[0], J.shoulderL[0]];
+  const ys = [J.head[1] - J.headR * 1.6, J.ankleR[1], J.ankleL[1], G[1]];
+  const x0 = Math.min(...xs) - sb * 60, x1 = Math.max(...xs) + sb * 60, y0 = Math.min(...ys), y1 = Math.max(...ys) + sb * 20;
+  const w = x1 - x0, h = y1 - y0;
+  return { x: x0 - w * CEL_PAD, y: y0 - h * CEL_PAD * 0.6, w: w * (1 + 2 * CEL_PAD), h: h * (1 + CEL_PAD * 1.2) };
+}
+const celBorder = (r) => Math.max(8, r.w * 0.085);
 
 function s23(g, t, F, P, S) {
   const { ctx } = g;
@@ -1077,20 +1077,17 @@ function s23(g, t, F, P, S) {
   const fz = cue(P, 'freeze', 0) ?? T0 + 0.2;
   const frozen = reached(t, fz);
 
-  const cv = mixA([1176, 645, 2.7, 0.01], [1212, 638, 2.95, 0.035], smooth((t - T0) / (T1 - T0)));
+  const cv = mixA(TWO_SHOT[1], [1212, 582, 2.95, 0.035], smooth((t - T0) / (T1 - T0)));
   const V = city.view(ctx, 'wide_boulevard', { cam: shaken(camAt(...cv), jolt(t, fz, 8, 0.1, 131)), t, seed: SEED });
   const P3 = (X, Y, Z) => V.project(X, Y, Z);
   const S3 = (X, Z) => V.scaleAt(V.project(X, 0, Z)[1]);
   const [bx, bz] = S20.B;
   const G = P3(bx, 0, bz), sb = S3(bx, bz);
   const N = P3(NAOYA_SPOT[0], 0, NAOYA_SPOT[1]), ns = S3(NAOYA_SPOT[0], NAOYA_SPOT[1]);
-
-  // a film strip races behind them on the freeze
   const ff = fIn(t, fz);
 
   // Bakugo turning, then frozen
   const bk = frozen ? FREEZE_K : lerp(0.45, FREEZE_K, smooth((t - T0) / Math.max(0.05, fz - T0)));
-  const bPose = bakuTurn(bk);
   const bOpt = { x: G[0], y: G[1], scale: sb, facing: 1, t: frozen ? fz : t, boil: frozen ? boilOf(fz) : bo, wind: [-0.5, -0.2], dirt: 0.4, expression: 'shocked' };
   // Naoya's tap: the right hand out of the sleeve to Bakugo's near shoulder, then back, then the wind-up
   const Jb = joints('bakugo', bakuTurn(FREEZE_K), { x: G[0], y: G[1], scale: sb, facing: 1 });
@@ -1101,12 +1098,11 @@ function s23(g, t, F, P, S) {
 
   ctx.save();
   V.apply(ctx);
-  const NA = drawFighter(ctx, 'naoya', nPose, { x: N[0], y: N[1], scale: ns, facing: 1, t, boil: bo, wind: [-0.45 - 0.1 * Math.sin(t * 3), -0.1], expression: 'smirk' });
-  const BA = drawFighter(ctx, 'bakugo', bPose, { ...bOpt, flat: frozen });
-  if (frozen && BA) {
-    const [x0, y0, x1, y1] = BA.bbox;
-    const w = x1 - x0, h = y1 - y0;
-    FX.celFrame(ctx, { x: x0 - w * CEL_PAD, y: y0 - h * CEL_PAD * 0.6, w: w * (1 + 2 * CEL_PAD), h: h * (1 + CEL_PAD * 1.2) }, { t, t0: fz, seed: 133, border: Math.max(8, w * 0.09) });
+  drawFighter(ctx, 'naoya', nPose, { x: N[0], y: N[1], scale: ns, facing: 1, t, boil: bo, wind: [-0.45 - 0.1 * Math.sin(t * 3), -0.1], expression: 'smirk' });
+  drawFighter(ctx, 'bakugo', bakuTurn(bk), { ...bOpt, flat: frozen });
+  if (frozen) {
+    const r = celRect(G, sb, bakuCel().p);
+    FX.celFrame(ctx, r, { t, t0: fz, seed: 133, border: celBorder(r) });
   }
   ctx.restore();
   V.front(ctx);
@@ -1117,7 +1113,7 @@ function s23(g, t, F, P, S) {
   }
   if (ff === 0) wash(ctx, '#FFFFFF', 0.35);
   ash(ctx, t, 32, 0.85);
-  drawLines(g, t, P, S, {}, { attackAt: { all: [960, 185] } });
+  drawLines(g, t, P, S, {}, { attackAt: { all: [960, 175] } });
 }
 
 // ============================================================================================ S24
@@ -1135,7 +1131,7 @@ function s24(g, t, F, P, S) {
   const f2 = sh + 2 / FPS;
 
   // camera: tight on the spin, hold on the hit, then out and right after him
-  const c0 = [1150, 650, 3.05, 0.02], c1 = [1166, 646, 2.95, 0.02], c2 = [1560, 592, 1.32, 0], c3 = [1590, 585, 1.38, -0.005];
+  const c0 = [1150, 600, 3.05, 0.02], c1 = [1166, 596, 2.95, 0.02], c2 = [1560, 560, 1.32, 0], c3 = [1590, 552, 1.38, -0.005];
   let cv;
   if (t < f2) cv = mixA(c0, c1, smooth((t - T0) / (sh - T0)));
   else if (t < f2 + 0.36) cv = mixA(c1, c2, outCubic((t - f2) / 0.36));
@@ -1148,8 +1144,9 @@ function s24(g, t, F, P, S) {
   const N = P3(NAOYA_SPOT[0], 0, NAOYA_SPOT[1]), ns = S3(NAOYA_SPOT[0], NAOYA_SPOT[1]);
   const shattered = reached(t, sh);
 
-  // the cel's chest: where the kick lands
+  // the cel and its chest: where the kick lands
   const cel = bakuCel();
+  const rect = celRect(G, sb, cel.p);
   const Jb = joints('bakugo', cel.p, { x: G[0], y: G[1], scale: sb, facing: 1 });
   const target = mixP(Jb.pelvis, Jb.neck, 0.55);
   // Naoya: wind-up, a back-turned spin frame, the kick (heel on target at the shatter), then down again
@@ -1158,6 +1155,7 @@ function s24(g, t, F, P, S) {
   const heel = Jk.ankleR[0] > Jk.ankleL[0] ? Jk.ankleR : Jk.ankleL;
   const kickPel = sub(target, heel);
   const standPel = joints('naoya', pose('sleeves'), { x: N[0], y: N[1], scale: ns, facing: 1 }).pelvis;
+  const landPel = joints('naoya', pose('land'), { x: N[0], y: N[1], scale: ns, facing: 1 }).pelvis;
   let nPose, nOpt;
   const spinA = T0 + 0.07, spinB = sh - 0.05;
   if (t < spinA) {
@@ -1174,8 +1172,7 @@ function s24(g, t, F, P, S) {
   } else {
     const u = smooth((t - sh - 0.22) / 0.3);
     nPose = poseAt([[sh + 0.22, kickP], [sh + 0.5, pose('land', { lookX: 0.7, lookY: -0.2 })], [T1 - 0.2, pose('sleeves', { lookX: 0.8, lookY: -0.1 })]], t);
-    const fp = joints('naoya', pose('land'), { x: N[0], y: N[1], scale: ns, facing: 1 }).pelvis;
-    nOpt = u < 1 ? { x: lerp(kickPel[0], fp[0], u), y: lerp(kickPel[1], fp[1], u), anchor: 'pelvis', facing: 1 } : { x: N[0], y: N[1], facing: 1 };
+    nOpt = u < 1 ? { x: lerp(kickPel[0], landPel[0], u), y: lerp(kickPel[1], landPel[1], u), anchor: 'pelvis', facing: 1 } : { x: N[0], y: N[1], facing: 1 };
   }
 
   // Bakugo launched: from the cel to the storefront, tumbling
@@ -1186,8 +1183,7 @@ function s24(g, t, F, P, S) {
     const u = clamp((tt - sh) / (cr - sh));
     const e = 1 - (1 - u) ** 1.4;
     const end = P3(...store);
-    const arc = Math.sin(u * Math.PI) * 60;
-    return [lerp(startPel[0], end[0], e), lerp(startPel[1], end[1], e) - arc];
+    return [lerp(startPel[0], end[0], e), lerp(startPel[1], end[1], e) - Math.sin(u * Math.PI) * 60];
   };
   const bScale = (tt) => lerp(sb, S3(store[0], store[2]), clamp((tt - sh) / (cr - sh)));
   const bHitP = (tt) => ({ ...pose('hit', { air: 1, lift: 20 }), rot: -0.4 - 3.2 * clamp((tt - sh) / (cr - sh)) });
@@ -1196,23 +1192,19 @@ function s24(g, t, F, P, S) {
   V.apply(ctx);
   facadeHole(ctx, V, ...S20.W, { t, t0: T0 - 3, seed: 71, cracks: 1 });
   facadeHole(ctx, V, SX, SY0, SY1, SZ0, SZ1, { t, t0: cr, seed: 143, pane: '#566282', cracks: 1.4 });
-  // the cel and its shards
+  // the cel, still frozen until the kick lands
   if (!shattered) {
-    const BA = drawFighter(ctx, 'bakugo', cel.p, { x: G[0], y: G[1], scale: sb, facing: 1, t: T0 - 1.4, boil: 3, wind: [-0.5, -0.2], dirt: 0.4, expression: 'shocked', flat: true });
-    if (BA) {
-      const [x0, y0, x1, y1] = BA.bbox, w = x1 - x0, h = y1 - y0;
-      FX.celFrame(ctx, { x: x0 - w * CEL_PAD, y: y0 - h * CEL_PAD * 0.6, w: w * (1 + 2 * CEL_PAD), h: h * (1 + CEL_PAD * 1.2) }, { t, t0: T0 - 1.4, seed: 133, border: Math.max(8, w * 0.09) });
-    }
+    drawFighter(ctx, 'bakugo', cel.p, { x: G[0], y: G[1], scale: sb, facing: 1, t: T0 - 1.4, boil: 3, wind: [-0.5, -0.2], dirt: 0.4, expression: 'shocked', flat: true });
+    FX.celFrame(ctx, rect, { t, t0: T0 - 1.4, seed: 133, border: celBorder(rect) });
   }
   // Naoya
-  const NA = drawFighter(ctx, 'naoya', nPose, { ...nOpt, scale: ns, t, boil: bo, wind: t < sh ? [0.6, -0.3] : [-0.5, -0.1], expression: t < sh + 0.4 ? 'shout' : 'smirk' });
+  drawFighter(ctx, 'naoya', nPose, { ...nOpt, scale: ns, t, boil: bo, wind: t < sh ? [0.6, -0.3] : [-0.5, -0.1], expression: t < sh + 0.4 ? 'shout' : 'smirk' });
   // the spin smear: white arcs round his hips
   if (t >= spinA - 0.02 && t < sh + 0.12) {
-    const c = [nOpt.x, nOpt.y];
-    FX.slashArc(ctx, c[0], c[1] - ns * 150, ns * 640, 2.6, 2.6 - 4.2, { t, t0: spinA, width: ns * 90, life: 0.24, sweep: 0.12, color: '#F2FBFF', edge: '#BDEFFF' });
+    FX.slashArc(ctx, nOpt.x, nOpt.y - ns * 150, ns * 640, 2.6, 2.6 - 4.2, { t, t0: spinA, width: ns * 90, life: 0.24, sweep: 0.12, color: '#F2FBFF', edge: '#BDEFFF' });
   }
   if (shattered) {
-    // Bakugo out of the cel, colour again, across the street until he goes through the glass
+    // Bakugo out of the cel, in colour again, across the street until he goes through the glass
     if (t < cr + 1 / FPS) {
       for (const lag of [0.06, 0.03]) {
         if (t - lag < sh) continue;
@@ -1222,9 +1214,7 @@ function s24(g, t, F, P, S) {
       const q = bFly(t);
       drawFighter(ctx, 'bakugo', bHitP(t), { x: q[0], y: q[1], anchor: 'pelvis', scale: bScale(t), facing: -1, t, boil: bo, wind: [-1, 0], dirt: 0.55, expression: 'hurt' });
     }
-    const hb = [x => x];
-    void hb;
-    FX.celFrame(ctx, celRect(G, sb, cel.p), { t, t0: T0 - 1.4, shatterT: sh, seed: 133, hit: target, border: undefined });
+    FX.celFrame(ctx, rect, { t, t0: T0 - 1.4, shatterT: sh, seed: 133, hit: target, border: celBorder(rect) });
   }
   // the crash: glass, a burst of dust out of the shop, rubble from above
   const sc_ = P3(SX, 1.2, (SZ0 + SZ1) / 2);
@@ -1243,25 +1233,14 @@ function s24(g, t, F, P, S) {
   FX.impactFlash(ctx, { t, t0: f2, color: '#DFF8FF', dur: 0.15, alpha: 0.5 });
   FX.impactFlash(ctx, { t, t0: cr, color: '#FFE6B0', dur: 0.12, alpha: 0.3 });
   ash(ctx, t, 34, 0.8);
-  impactBW(ctx, t, sh, { at: ts, seed: 157, frames: 2, neg: [false, true], inner: 180 }, (ink, paper) => {
+  impactBW(ctx, t, sh, { at: ts, seed: 157, frames: 2, neg: [false, true], inner: 180 }, (ink) => {
     V.apply(ctx);
     drawFighter(ctx, 'bakugo', cel.p, { x: G[0], y: G[1], scale: sb, facing: 1, silhouette: ink });
     drawFighter(ctx, 'naoya', kickP, { x: kickPel[0], y: kickPel[1], anchor: 'pelvis', scale: ns, facing: 1, silhouette: ink });
-    const r = celRect(G, sb, cel.p);
-    ctx.lineWidth = Math.max(4, r.w * 0.05); ctx.strokeStyle = ink;
-    ctx.strokeRect(r.x, r.y, r.w, r.h);
+    ctx.lineWidth = Math.max(4, rect.w * 0.05); ctx.strokeStyle = ink;
+    ctx.strokeRect(rect.x, rect.y, rect.w, rect.h);
   });
   drawLines(g, t, P, S, {});
-}
-
-/** The cel's rectangle around the frozen Bakugo (as celFrame gets it in S23). */
-function celRect(G, sb, p) {
-  const J = joints('bakugo', p, { x: G[0], y: G[1], scale: sb, facing: 1 });
-  const xs = [J.head[0], J.wristR[0], J.wristL[0], J.ankleR[0], J.ankleL[0], J.shoulderR[0], J.shoulderL[0]];
-  const ys = [J.head[1] - J.headR * 1.6, J.ankleR[1], J.ankleL[1], G[1]];
-  const x0 = Math.min(...xs) - sb * 60, x1 = Math.max(...xs) + sb * 60, y0 = Math.min(...ys), y1 = Math.max(...ys) + sb * 20;
-  const w = x1 - x0, h = y1 - y0;
-  return { x: x0 - w * CEL_PAD, y: y0 - h * CEL_PAD * 0.6, w: w * (1 + 2 * CEL_PAD), h: h * (1 + CEL_PAD * 1.2) };
 }
 
 // ============================================================================================ S25
@@ -1323,64 +1302,75 @@ function s25Full(g, t, P, S, { cb, wh, cutT, bo }) {
   const T1 = S.t1;
   const dx = 2300, gy = 930, sc = 0.3;
   const gone = reached(t, wh);
-  const cv = keyed([[cutT, 2400, 770, 1.8, -0.035], [wh, 2430, 760, 1.9, -0.035], [wh + 0.3, 2500, 745, 1.72, -0.02], [T1, 2520, 740, 1.7, -0.02]], t);
-  const d = sumJ(jolt(t, wh, 22, 0.16, 173), [Math.sin(t * 57) * 2.5 * (gone ? 0 : 1), 0]);
+  const fw = fIn(t, wh);
+  // a low, tilted camera close on him; after the launch it eases back over the crater
+  const cv = keyed([[cutT, 2335, 800, 2.3, -0.055], [wh, 2350, 792, 2.42, -0.055], [wh + 0.3, 2440, 770, 1.95, -0.03], [T1, 2460, 765, 1.9, -0.03]], t);
+  const d = sumJ(jolt(t, wh, 24, 0.16, 173), gone ? [0, 0] : shake(t, 2.5 + 3 * smooth((t - cutT) / (wh - cutT)), 174));
   const V = city.view(ctx, 'street_side', { cam: shaken(camAt(...cv), d), t, seed: SEED });
   const k = smooth((t - cutT) / (wh - cutT));
 
   ctx.save();
   V.apply(ctx);
   // cracks spreading under him, glowing green
-  K.groundCracks(ctx, dx + 20, gy, 330, { seed: 175, n: 11, grow: gone ? 1 : 0.25 + 0.45 * k, squash: 0.16, color: '#0E0918', lip: 'rgba(120,255,170,0.55)', width: 5 });
+  K.groundCracks(ctx, dx + 20, gy, 360, { seed: 175, n: 12, grow: gone ? 1 : 0.25 + 0.5 * k, squash: 0.16, color: '#0E0918', lip: 'rgba(120,255,170,0.65)', width: 6 });
   if (gone) {
     ctx.fillStyle = 'rgba(10,6,18,0.55)';
     ctx.beginPath(); ctx.ellipse(dx + 20, gy + 2, 150, 26, 0, 0, TAU); ctx.fill();
   }
   // pebbles drifting up off the asphalt (closed form), dropping back after the launch
   for (let i = 0; i < 14; i++) {
-    const t0 = cutT + 0.1 * i * H(177, i, 1) * 3;
+    const t0 = cutT + 0.3 * i * H(177, i, 1);
     const age = t - t0;
     if (age < 0) continue;
     let y = gy - 6 - 60 * age * (0.6 + 0.8 * H(177, i, 2));
-    if (gone) y += 900 * (t - wh) ** 2 + 0;
+    if (gone) y += 900 * (t - wh) ** 2;
     const x = dx - 200 + 420 * H(177, i, 3) + Math.sin(age * 3 + i) * 6;
     if (y > gy + 4) continue;
     const r = 5 + 8 * H(177, i, 4);
     ctx.fillStyle = ROCK[i % 3]; ctx.strokeStyle = INK; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.moveTo(x - r, y); ctx.lineTo(x - r * 0.2, y - r * 0.9); ctx.lineTo(x + r, y - r * 0.3); ctx.lineTo(x + r * 0.4, y + r * 0.7); ctx.closePath(); ctx.fill(); ctx.stroke();
   }
+  glow(ctx, dx + 10, gy - 150, 340, '#5CFF8A', gone ? 0.3 * Math.exp(-(t - wh) / 0.25) : 0.18 + 0.14 * k);
   let DA = null;
-  if (!gone || fIn(t, wh) < 1) {
-    const p = poseAt([[cutT, pose('crouch', { lookX: 0.6, lookY: -0.1 })], [wh - 0.18, pose('crouch', { lean: 0.8, kR: 2.2, kL: 2.3, lookX: 0.7 })],
-      [wh, pose('sprint', { phase: 0.15, lean: 0.9 }), outCubic]], t);
-    const lift = gone ? 0 : 0;
-    DA = drawFighter(ctx, 'deku', p, { x: dx + (gone ? 140 : 0), y: gy - lift, scale: sc, facing: 1, ...DEKU, t, boil: bo, wind: [-0.5, -0.9], dirt: 0.45, glowEyes: 1, expression: 'shout' });
+  const crouch = poseAt([[cutT, pose('crouch', { lookX: 0.6, lookY: -0.1 })], [wh - 0.2, pose('crouch', { lean: 0.8, kR: 2.2, kL: 2.3, lookX: 0.7 })]], t);
+  const leap = pose('flyingKick', { rot: 0.5, lookX: 0.6 });
+  if (!gone) {
+    DA = drawFighter(ctx, 'deku', crouch, { x: dx, y: gy, scale: sc, facing: 1, ...DEKU, t, boil: bo, wind: [-0.5, -0.9], dirt: 0.45, glowEyes: 1, expression: 'shout' });
     sleeveTear(ctx, DA, 1, 5);
-    cowl(ctx, DA, t, { level: lerp(0.5, 0.75, k), seed: 179, width: 1.1 });
-    glow(ctx, dx + 10, gy - 150, 300, '#5CFF8A', 0.18 + 0.12 * k);
+    cowl(ctx, DA, t, { level: lerp(0.5, 0.8, k), seed: 179, width: 1.15 });
+  } else if (fw < 3) {
+    // the kick-off: two frames of him stretched off to the right in a green smear
+    for (let i = 3; i >= 0; i--) {
+      const x = dx + 120 + fw * 520 - i * 150;
+      if (i > 0) drawFighter(ctx, 'deku', leap, { x, y: gy - 260, anchor: 'pelvis', scale: sc, facing: 1, ...DEKU, silhouette: '#7DFFA6', alpha: 0.5 - 0.1 * i });
+      else {
+        DA = drawFighter(ctx, 'deku', leap, { x, y: gy - 260, anchor: 'pelvis', scale: sc, facing: 1, ...DEKU, t, boil: bo, wind: [-1, 0], dirt: 0.45, glowEyes: 1, expression: 'shout' });
+        cowl(ctx, DA, t, { level: 0.9, seed: 180 });
+      }
+    }
   }
   // the launch: a crater ring, dust, rocks and a green streak off to the right
-  groundRing(ctx, t, wh, dx + 20, gy, 40, 420, { dur: 0.35, width: 18, squash: 0.2 });
-  dustBurst(ctx, t, wh, dx - 60, gy - 6, 120, { seed: 181, grow: 0.3, life: 1.0, alpha: 0.85 });
-  dustBurst(ctx, t, wh, dx + 90, gy - 6, 100, { seed: 183, grow: 0.3, life: 1.0, alpha: 0.85 });
+  groundRing(ctx, t, wh, dx + 20, gy, 40, 440, { dur: 0.35, width: 18, squash: 0.2 });
+  dustBurst(ctx, t, wh, dx - 60, gy - 6, 120, { seed: 181, grow: 0.3, life: 0.9, alpha: 0.85 });
+  dustBurst(ctx, t, wh, dx + 90, gy - 6, 100, { seed: 183, grow: 0.3, life: 0.9, alpha: 0.85 });
   K.debris(ctx, { seed: 185, t, t0: wh, x: dx + 20, y: gy - 10, n: 18, speed: 900, spread: 1.6, angle: -Math.PI / 2 - 0.3, gravity: 2200, size: 12, colors: ROCK, ground: gy + 10 });
-  if (gone && t < wh + 0.45) {
-    const u = (t - wh) / 0.45;
+  if (gone && t < wh + 0.55) {
+    const u = (t - wh) / 0.55;
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = 0.8 * (1 - u);
-    const x0 = dx + 60, x1 = dx + 60 + 2600 * Math.min(1, (t - wh) / 0.12);
+    ctx.globalAlpha = 0.85 * (1 - u);
+    const x0 = dx + 40, x1 = dx + 40 + 2600 * Math.min(1, (t - wh) / 0.1);
     const gr = ctx.createLinearGradient(x0, 0, x1, 0);
-    gr.addColorStop(0, 'rgba(92,255,138,0)'); gr.addColorStop(0.6, 'rgba(92,255,138,0.7)'); gr.addColorStop(1, 'rgba(233,255,241,0.95)');
+    gr.addColorStop(0, 'rgba(92,255,138,0)'); gr.addColorStop(0.5, 'rgba(92,255,138,0.75)'); gr.addColorStop(1, 'rgba(233,255,241,0.95)');
     ctx.fillStyle = gr;
-    ctx.beginPath(); ctx.moveTo(x0, gy - 120); ctx.lineTo(x1, gy - 175); ctx.lineTo(x1, gy - 125); ctx.lineTo(x0, gy - 100); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x0, gy - 150); ctx.lineTo(x1, gy - 330); ctx.lineTo(x1, gy - 230); ctx.lineTo(x0, gy - 110); ctx.closePath(); ctx.fill();
     ctx.restore();
-    FX.cowlLightning(ctx, [[dx + 40, gy - 160], [dx + 500, gy - 170], [dx + 900, gy - 160]], { t, seed: 187, level: 0.6 * (1 - u), width: 1 });
+    FX.cowlLightning(ctx, [[dx + 60, gy - 150], [dx + 500, gy - 220], [dx + 1000, gy - 280]], { t, seed: 187, level: 0.7 * (1 - u), width: 1 });
   }
   ctx.restore();
   V.front(ctx);
-  if (gone) K.speedStreaks(ctx, { angle: Math.PI, n: 24, color: '#E9FFF1', alpha: 0.3 * (1 - clamp((t - wh) / 0.4)), seed: 189, t, speed: 3400, w: SW, h: SH, thick: 4 });
-  FX.impactFlash(ctx, { t, t0: wh, color: '#B8FFD0', dur: 0.14, alpha: 0.4 });
+  if (gone) K.speedStreaks(ctx, { angle: Math.PI, n: 24, color: '#E9FFF1', alpha: 0.32 * (1 - clamp((t - wh) / 0.4)), seed: 189, t, speed: 3400, w: SW, h: SH, thick: 4 });
+  FX.impactFlash(ctx, { t, t0: wh, color: '#B8FFD0', dur: 0.14, alpha: 0.45 });
   ash(ctx, t, 38, 0.8);
   drawLines(g, t, P, S, { deku: DA ? V.toScreen(DA.head[0], DA.head[1]) : null });
 }
@@ -1397,7 +1387,7 @@ function s26(g, t, F, P, S) {
   const wh = cue(P, 'whoosh', 0) ?? T0 + 0.2, sm = cue(P, 'smash_s', 0) ?? T0 + 0.4, af = cue(P, 'afterimage', 0) ?? sm + 0.07;
   const gy = 930, sc = 0.3;
   const N0 = [1480, gy], N1 = [1235, gy + 70], ns1 = sc * 1.16;
-  const carX = 2030;
+  const carX = 2010;
   const fs = fIn(t, sm);
   const tm = fs >= 0 && fs < 2 ? sm : t;
 
@@ -1414,7 +1404,7 @@ function s26(g, t, F, P, S) {
   const dAt = (tt) => {
     if (tt <= sm) return keyed([[T0, kp[0] - 1250, kp[1] - 260], [wh, kp[0] - 560, kp[1] - 90], [sm, kp[0], kp[1]]], tt);
     const u = tt - sm;
-    const land = [N0[0] + 330, gy];
+    const land = [N0[0] + 170, gy];
     return [lerp(kp[0], land[0], outCubic(u / 0.35)), lerp(kp[1], land[1] - 140, outCubic(u / 0.35))];
   };
   const landed = tm > sm + 0.35;
@@ -1425,15 +1415,15 @@ function s26(g, t, F, P, S) {
   const stepA = sm - 0.1;
   const torn = reached(t, sm);
   const nStand = pose('sleeves', { lookX: 0.3 });
-  const glare = poseAt([[af, pose('sleeves', { lookX: -0.2 })], [af + 0.4, pose('palmTouch', { sL: 1.2, eL: 1.6, lookX: -0.4, lookY: 0.5, headTurn: -0.2 })],
-    [T1 - 0.3, pose('palmTouch', { sL: 1.2, eL: 1.6, lookX: -0.4, lookY: 0.5, headTurn: -0.2 })], [T1, pose('sleeves', { lookX: 0.8 })]], t);
+  const glance = pose('sleeves', { sR: 0.5, eR: 1.15, handR: 'open', lookY: 0.65, lookX: 0.3, head: 0.3 });
+  const glare = poseAt([[af, pose('sleeves', { lookX: -0.2 })], [af + 0.3, glance], [T1 - 0.3, glance], [T1 - 0.12, pose('furious', { lookX: 0.8 })]], t);
 
   ctx.save();
   V.apply(ctx);
   // the car the wave flattens (bounces, then lies crushed)
   const crush = reached(t, sm + 0.06) ? outCubic((t - sm - 0.06) / 0.14) * 0.9 : 0;
   const hop = reached(t, sm + 0.06) ? Math.max(0, Math.sin(clamp((t - sm - 0.06) / 0.3) * Math.PI)) * 30 : 0;
-  city.car(ctx, carX, gy - hop, 1.4, { dir: -1, color: '#5E4A7A', crush, t, seed: 191 });
+  city.car(ctx, carX, gy - hop, 1.2, { dir: -1, color: '#5E4A7A', crush, t, seed: 191 });
   glass(ctx, { t, t0: sm + 0.08, x: carX, y: gy - 170, n: 16, seed: 193, speed: 520, spread: 2.2, angle: -1.2, gravity: 1500, size: 8, life: 0.9 });
   dustBurst(ctx, t, sm + 0.08, carX - 60, gy - 10, 110, { seed: 195, grow: 0.25, life: 1.0, alpha: 0.85 });
   // the wave: rings and pressure arcs rolling right from the heel

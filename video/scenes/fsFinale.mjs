@@ -613,7 +613,7 @@ function s68(g, t, F, P, S) {
   const bOpt = { x: bc[0], y: bc[1], anchor: 'pelvis', scale: sc, facing: face, t, boil: bo, wind: spinning ? [-0.9 * face, -0.4] : [0, 1.2], ...BAKU, expression: 'grin' };
 
   // Naoya: steps down into the funnel at 24 fps, then is blasted up and away
-  const blast = (tt) => { const u = clamp((tt - boom) / 1.6), e = 1 - (1 - u) * (1 - u); return add(NY68[1], [420 * e, -1350 * e]); };
+  const blast = (tt) => { const u = clamp((tt - boom) / 2.0), e = 0.6 * u + 0.4 * u * u; return add(NY68[1], [420 * e, -1350 * e]); };
   const hitF = fIn(t, boom);
 
   // ---- impact frames on the detonation (post inverts them)
@@ -948,7 +948,7 @@ function duel(ctx, t, c, dD, dL, sc, { bo, silhouette = null, leviOpts = {}, dek
 function s71Dive(ctx, t, T0, clang) {
   const k = clamp((t - T0) / (clang - T0)), e = 0.3 * k + 0.7 * k * k;
   const bo = boilOf(t);
-  const cam = { ...CAM71, zoom: lerp(0.92, 1.28, smooth(k)) };
+  const cam = { ...CAM71, y: lerp(-130, -70, smooth(k)), zoom: lerp(0.92, 1.28, smooth(k)) };
   const V = city.view(ctx, 'high_sky', { cam, t, seed: CITY });
   const D = lerp(580, 30, e);
   ctx.save();
@@ -978,7 +978,7 @@ const SKY_DUSK = [[0, '#1B1433'], [0.55, '#56284E'], [1, '#D06A3A']];
 function s71Contact(ctx, t, clang, t1) {
   const ts = clang + (t - clang) * 0.1;                     // slow motion
   const bo = boilOf(ts, 10);
-  const Cs = [990, 560];
+  const Cs = [1010, 700];
   skyFill(ctx, SKY_DUSK);
   K.concentrationLines(ctx, { cx: Cs[0], cy: Cs[1], n: 140, inner: 300, outer: 2400, color: '#FFFFFF', alpha: 0.45, seed: 8, boil: Math.floor(ts * 12) });
   glow(ctx, Cs[0], Cs[1], 600, '#5CFF8A', 0.4);
@@ -986,9 +986,9 @@ function s71Contact(ctx, t, clang, t1) {
   ctx.translate(Cs[0], Cs[1]); ctx.rotate(-0.42); ctx.translate(-Cs[0], -Cs[1]);
   const z = 1 + 0.04 * (t - clang);
   ctx.translate(Cs[0], Cs[1]); ctx.scale(z, z); ctx.translate(-Cs[0], -Cs[1]);
-  const { LA, DA } = duel(ctx, ts, Cs, 6, 120, 0.95, { bo });
-  cowl(ctx, DA, ts, { level: 1, seed: 43, width: 1.4 });
-  blazingArm(ctx, DA, ts, { seed: 44, r: 300 });
+  const { LA, DA } = duel(ctx, ts, Cs, 6, 110, 0.74, { bo });
+  cowl(ctx, DA, ts, { level: 1, seed: 43, width: 1.3 });
+  blazingArm(ctx, DA, ts, { seed: 44, r: 250 });
   glints(ctx, LA, ts, 50);
   ctx.restore();
   glow(ctx, Cs[0], Cs[1], 150, '#FFFFFF', 0.45);
@@ -1031,11 +1031,11 @@ function s71Smash(ctx, t, smash, t1) {
   const bo = boilOf(t);
   if (f < 2) {
     // the impact frames: the punch through the blade in silhouette, shards flying (post inverts both frames)
-    const Cs = [990, 560];
+    const Cs = [1000, 640];
     impactBW(ctx, t, smash, { at: Cs, seed: 61, frames: 2, neg: [false, true], inner: 150, n: 62 }, (ink, paper) => {
       ctx.save();
       ctx.translate(Cs[0], Cs[1]); ctx.rotate(-0.42); ctx.translate(-Cs[0], -Cs[1]);
-      duel(ctx, smash, Cs, -10, 170, 0.95, { bo, silhouette: ink, leviOpts: LEVI_X });
+      duel(ctx, smash, Cs, -10, 150, 0.6, { bo, silhouette: ink, leviOpts: LEVI_X });
       ctx.restore();
       shards(ctx, smash + 0.05 + 0.04 * f, smash, Cs[0] + 30, Cs[1] + 40, { n: 22, seed: 5, speed: 1400, size: 26, color: ink });
     });
@@ -1097,15 +1097,17 @@ function s72(g, t, F, P, S) {
   const hit = at(P, 'impact', 0, T0), deb = at(P, 'debris', 0, T0 + 0.4);
   const dt = t - hit;
   const bo = boilOf(t);
-  const sway = dt > 0.3 ? 0.06 * Math.sin(TAU * 1.5 * (dt - 0.3)) * Math.exp(-(dt - 0.3) / 1.1) : 0;
+  // the wave reaches the near facades ~0.45 s after the hit: they lean away and rock back, damped
+  const sway = dt > 0.45 ? 0.065 * Math.sin(TAU * 1.4 * (dt - 0.45)) * Math.exp(-(dt - 0.45) / 1.0) : 0;
   const cam = { ...CAM72, zoom: CAM72.zoom + 0.04 * smooth(dt / 3) };
   const shear = (c) => { if (sway) { c.translate(0, 940); c.transform(1, 0, sway, 1, 0, 0); c.translate(0, -940); } };
   ctx.save();
   shear(ctx);
   const V = city.view(ctx, 'wide_boulevard', { cam, t, seed: CITY });
   ctx.restore();
-  const Pw = V.project ? V.project(0, 0, 70) : [960, 520];
-  const ground = 930;
+  const Pw = V.project ? V.project(0, 0, 45) : [960, 540];
+  // the dome: blooms to a hill of dust in 1.4 s, then rolls at the camera and swallows the frame
+  const domeR = 40 + 760 * smooth(dt / 1.4) + 1500 * inCubic((dt - 1.0) / 1.6);
   ctx.save();
   V.apply(ctx);
   // the column of air coming down onto the street
@@ -1124,33 +1126,33 @@ function s72(g, t, F, P, S) {
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
-  // the ground ring racing outward
-  if (dt >= 0 && dt < 1.4) {
-    const rr = 80 + 2400 * outCubic(dt / 1.3);
-    K.shockRing(ctx, Pw[0], Pw[1] + 10, rr, { squash: 0.16, width: 60 * (1 - dt / 1.4) + 8, alpha: 0.9 * (1 - dt / 1.4), halo: 0.35 });
+  // the ground ring racing at the camera
+  if (dt >= 0 && dt < 1.3) {
+    const rr = 60 + 2300 * smooth(dt / 1.2);
+    K.shockRing(ctx, Pw[0], Pw[1] + 6, rr, { squash: 0.16, width: 54 * (1 - dt / 1.3) + 8, alpha: 0.9 * (1 - dt / 1.3), halo: 0.35 });
   }
-  // rubble thrown at the camera
-  K.debris(ctx, { seed: 7, t, t0: deb, x: Pw[0], y: Pw[1] - 30, n: 26, speed: 1500, spread: 2.8, angle: -Math.PI / 2, gravity: 1100, size: 22, colors: ROCK, ground: 1150 });
-  K.debris(ctx, { seed: 8, t, t0: hit + 0.05, x: Pw[0], y: Pw[1] - 10, n: 14, speed: 900, spread: 2.2, angle: -Math.PI / 2, gravity: 900, size: 12, colors: ROCK });
-  // the dome of dust
-  if (dt >= 0) domeOfDust(ctx, t, Pw[0], Pw[1] + 20, 60 + 1700 * outCubic(dt / 2.6), { seed: 3, light: true, alpha: 1 });
-  // Levi and Mikasa blown past the camera on either side
-  const tumble = (who, t0, from, ctrl, to, s0, s1, seed, opts) => {
-    const u = clamp((t - t0) / 1.05);
+  // the dome of dust, rubble thrown out of it
+  if (dt >= 0) domeOfDust(ctx, t, Pw[0], Pw[1] + 12, domeR, { seed: 3, light: true, alpha: 1 });
+  K.debris(ctx, { seed: 7, t, t0: deb, x: Pw[0], y: Pw[1] - 40, n: 24, speed: 1300, spread: 2.9, angle: -Math.PI / 2, gravity: 1000, size: 20, colors: ROCK, ground: 1150 });
+  K.debris(ctx, { seed: 8, t, t0: hit + 0.05, x: Pw[0], y: Pw[1] - 20, n: 14, speed: 800, spread: 2.2, angle: -Math.PI / 2, gravity: 800, size: 11, colors: ROCK });
+  // Levi and Mikasa blown out of the blast and past the camera on either side, growing as they come
+  const tumble = (who, t0, dur, from, ctrl, to, s0, s1, seed, opts) => {
+    const u = clamp((t - t0) / dur);
     if (t < t0 || u >= 1) return;
-    const p = quad(from, ctrl, to, outCubic(u));
-    drawFighter(ctx, who, pose('knockdown', { rot: -0.6 + (seed % 2 ? 9 : -8) * (t - t0) }), { x: p[0], y: p[1], anchor: 'pelvis', scale: lerp(s0, s1, u * u), facing: seed % 2 ? 1 : -1, t, boil: bo, wind: [0, -1], ...opts, expression: 'hurt' });
+    const e = smooth(u);
+    const p = quad(from, ctrl, to, e);
+    drawFighter(ctx, who, pose('knockdown', { rot: -0.6 + (seed % 2 ? 7 : -6) * (t - t0) }), { x: p[0], y: p[1], anchor: 'pelvis', scale: lerp(s0, s1, e), facing: seed % 2 ? 1 : -1, t, boil: bo, wind: [0, -1], ...opts, expression: 'hurt' });
   };
-  tumble('levi', hit + 0.08, [Pw[0] - 20, Pw[1] - 90], [Pw[0] - 420, Pw[1] - 260], [-260, 760], 0.06, 0.42, 1, LEVI_X);
-  tumble('mikasa', hit + 0.22, [Pw[0] + 60, Pw[1] - 20], [Pw[0] + 520, Pw[1] - 200], [2240, 820], 0.07, 0.46, 2, MIKASA);
+  tumble('levi', hit + 0.06, 1.5, [Pw[0] - 30, Pw[1] - 70], [Pw[0] - 360, Pw[1] - 330], [-280, 640], 0.05, 0.44, 1, LEVI_X);
+  tumble('mikasa', hit + 0.16, 1.55, [Pw[0] + 50, Pw[1] - 30], [Pw[0] + 420, Pw[1] - 280], [2220, 700], 0.05, 0.46, 2, MIKASA);
   ctx.restore();
   ctx.save();
   shear(ctx);
   V.front(ctx);
   ctx.restore();
   grit(ctx, t, { y0: 560, y1: 1080, n: 40, seed: 7, speed: 1400, alpha: 0.3 * smooth(dt / 0.4), color: '#F4E6DA' });
-  FX.impactFlash(ctx, { t, t0: hit, color: '#FFFFFF', dur: 0.3, alpha: 0.9 });
-  wash(ctx, '#FFFFFF', smooth((t - (hit + 1.65)) / 0.85));
+  FX.impactFlash(ctx, { t, t0: hit, color: '#FFFFFF', dur: 0.3, alpha: 0.85 });
+  wash(ctx, '#FFFFFF', smooth((t - (hit + 1.75)) / 0.85));
   drawLines(g, t, P, S, {});
 }
 
@@ -1169,6 +1171,13 @@ function domeOfDust(ctx, t, x, y, r, { seed = 1, light = false, alpha = 1, squas
     const pr = r * (0.22 + 0.1 * H(seed, i, 2));
     const px = x + Math.cos(a) * r * 0.86, py = y + Math.sin(a) * r * squash * 0.86;
     K.dustCloud(ctx, px, py, pr, { seed: seed * 17 + i, t, fill, shade, outline, puffs: 7, flat: 0.2, lineW: Math.max(1.5, pr * 0.025) });
+  }
+  // the skirt: low billows rolling out along the ground hide the dome's flat base
+  const m = Math.max(3, Math.round(n * 0.6));
+  for (let i = 0; i < m; i++) {
+    const u = (i + 0.5) / m - 0.5;
+    const pr = r * (0.16 + 0.06 * H(seed, i, 5));
+    K.dustCloud(ctx, x + u * r * 2.05, y + r * 0.02, pr, { seed: seed * 29 + i, t, fill, shade, outline, puffs: 6, flat: 0.55, lineW: Math.max(1.5, pr * 0.025) });
   }
   ctx.restore();
 }
@@ -1234,17 +1243,17 @@ function s73Street(ctx, t, t0, t1) {
   vignette(ctx, 0.35, '#3A2A2E');
 }
 
-/** The dusty air over a street view (screen space): heavier at the top, the sun a pale disc through it. */
-function skyHaze(ctx, a) {
+/** The dusty air over a street view (screen space): heavier at the top, the sun a pale disc through it; warm 0..1 turns it golden. */
+function skyHaze(ctx, a, warm = 0) {
   ctx.save();
   const gr = ctx.createLinearGradient(0, 0, 0, SH);
-  gr.addColorStop(0, FX.rgba('#CDB3A1', a));
-  gr.addColorStop(0.6, FX.rgba('#B89A8C', a * 0.8));
-  gr.addColorStop(1, FX.rgba('#8E7470', a * 0.55));
+  gr.addColorStop(0, FX.rgba(K.mixHex('#CDB3A1', '#F2C48C', warm), a));
+  gr.addColorStop(0.6, FX.rgba(K.mixHex('#B89A8C', '#D9A07A', warm), a * 0.8));
+  gr.addColorStop(1, FX.rgba(K.mixHex('#8E7470', '#A8766A', warm), a * 0.55));
   ctx.fillStyle = gr;
   ctx.fillRect(-40, -40, SW + 80, SH + 80);
   ctx.restore();
-  glow(ctx, 420, 260, 300, '#FFE6C8', 0.35 * a);
+  glow(ctx, 420, 260, 300 + 120 * warm, '#FFE6C8', (0.35 + 0.25 * warm) * a);
 }
 
 /** A band of rolling dust puffs drifting toward screen-left at height y (fighter plane). */
@@ -1268,6 +1277,7 @@ function dustRoll(ctx, t, speed, { seed = 1, alpha = 0.6, n = 6, y = 880, r = 16
 
 const CAM74 = camAt(960, 640, 1.7, 0);
 const BK74 = city.toWorld(CAM74, 740, 1000), NY74 = city.toWorld(CAM74, 1250, 925);
+const POP74 = city.toWorld(CAM74, 885, 405);                  // about where the pop goes off, between the two heads
 
 function s74(g, t, F, P, S) {
   const { ctx } = g;
@@ -1275,11 +1285,17 @@ function s74(g, t, F, P, S) {
   const step = at(P, 'afterimage', 0, T0 + 0.8), pop = at(P, 'explode_s', 0, T0 + 1.8), thud = at(P, 'thud', 0, T0 + 2.8);
   const bo = boilOf(t);
   const hold = smooth((t - pop) / 0.6) * (1 - smooth((t - thud) / 0.3));
-  const cam = { ...CAM74, x: CAM74.x + 10 * smooth((t - T0) / 3), zoom: CAM74.zoom + 0.06 * smooth((t - T0) / 1.5) + 0.05 * hold };
+  // a snap zoom onto the two heads for the snap and the beat of silence, then back out for the topple
+  const zk = smooth((t - (pop - 0.24)) / 0.2) * (1 - smooth((t - (thud - 0.48)) / 0.3));
+  const bx = 960 + CAM74.x + 10 * smooth((t - T0) / 3), by = 540 + CAM74.y, bz = CAM74.zoom + 0.06 * smooth((t - T0) / 1.5);
+  const cam = camAt(lerp(bx, POP74[0], zk), lerp(by, POP74[1] + 30, zk), bz * (1 + 0.7 * zk) + 0.04 * hold, 0);
   const V = city.view(ctx, 'crater', { cam, t, seed: CITY });
   const sB = V.scaleAt(BK74[1]), sN = V.scaleAt(NY74[1]);
-  skyHaze(ctx, 0.42);
-  const tint = (hex) => K.mixHex(hex, '#B99A8A', 0.18);
+  // the dust settles and the low sun breaks through, warming toward the outro's golden light
+  const warm = 0.2 + 0.8 * smooth((t - (pop - 0.2)) / 1.5);
+  skyHaze(ctx, 0.42, warm);
+  const tintTo = K.mixHex('#B99A8A', '#D9A46E', warm);
+  const tint = (hex) => K.mixHex(hex, tintTo, 0.17);
 
   // Bakugo: swaying, never turning; the near hand flicks back over his shoulder for the snap
   const bOpt = { x: BK74[0], y: BK74[1], scale: sB, facing: -1, t, boil: bo, wind: [-0.6, -0.1], ...BAKU_X, colors: tint };
@@ -1297,7 +1313,7 @@ function s74(g, t, F, P, S) {
   const nOpt = { scale: sN, facing: -1, t, boil: bo, wind: [-0.6, -0.1], ...NAOYA, dirt: 0.8, colors: tint };
   const N0 = NY74;
   // where his palm stops: just short of Bakugo's back at the shoulder
-  const back = [Math.max(BJ.shoulderR[0], BJ.shoulderL[0]) + 0.05 * sB * 1000, lerp(BJ.neck[1], BJ.pelvis[1], 0.3)];
+  const back = [Math.max(BJ.shoulderR[0], BJ.shoulderL[0]) + 0.16 * sB * 1000, lerp(BJ.neck[1], BJ.pelvis[1], 0.3)];
   const nReach = pose('palmTouch', { lean: 0.3, sR: 1.45, eR: 0.08 });
   const N1 = placeBy('naoya', nReach, { ...nOpt, x: N0[0], y: N0[1] }, (J) => fistOf(J, 'R', 0.45), back);
   const nAt = (u) => [lerp(N0[0], Math.min(N0[0], N1.x), u), N0[1]];
@@ -1323,15 +1339,39 @@ function s74(g, t, F, P, S) {
   // the pop: one tiny explosion between his fingertips and Naoya's face
   if (NA && BA) {
     const fp = BA.tipL || BA.handL;
-    const pp = fp ? mixP(fp, NA.head, 0.5) : NA.head;
-    FX.explosion(ctx, pp[0], pp[1], 46 * sB / 0.38, { t, t0: pop, seed: 11, size: 'pop', debris: false });
+    const pp = fp ? mixP(fp, NA.head, 0.6) : NA.head;
+    FX.explosion(ctx, pp[0], pp[1], 22 * sB / 0.38, { t, t0: pop, seed: 11, size: 'pop', debris: false });
+    if (fIn(t, pop) >= 0 && fIn(t, pop) < 4) K.twinkle(ctx, pp[0], pp[1], (34 - 6 * fIn(t, pop)) * sB / 0.38, { rot: 0.4, color: '#FFFFFF', glow: '#FFB13B' });
     if (t >= pop && t < pop + 1.2) smokeTrail(ctx, t, pop + 0.15, (tt) => add(NA.head, [12, -30 - 90 * (tt - pop)]), { every: 0.12, seed: 4, r: 14, life: 1.0, fill: '#8A7A80', shade: '#5E5058' });
   }
   dustRoll(ctx, t, 300, { seed: 32, alpha: 0.35, n: 5, y: 990 });
   ctx.restore();
   V.front(ctx);
+  sunRays(ctx, 0.3 * smooth((t - pop) / 1.2));
   grit(ctx, t, { y0: 420, y1: 1080, n: 34, seed: 17, speed: 500, alpha: 0.22, color: '#F0DDCF', len: [80, 260] });
   vignette(ctx, 0.3 + 0.35 * pulse(t, heartbeats(T0, 4), 0.16) + 0.2 * hold, '#2A1E22');
   wash(ctx, '#1A1418', 0.08 * hold);
   drawLines(g, t, P, S, {});
+}
+
+/** Soft shafts of low sunlight fanning down from the upper left through the dust (screen space). */
+function sunRays(ctx, a) {
+  if (a <= 0.003) return;
+  ctx.save();
+  ctx.globalCompositeOperation = 'lighter';
+  const o = [180, -160];
+  for (let i = 0; i < 7; i++) {
+    const ang = 0.38 + i * 0.11 + 0.03 * Math.sin(i * 2.3), w = 0.025 + 0.02 * H(77, i, 1);
+    const L = 2600;
+    const gr = ctx.createLinearGradient(o[0], o[1], o[0] + Math.cos(ang) * 1400, o[1] + Math.sin(ang) * 1400);
+    gr.addColorStop(0, FX.rgba('#FFD9A0', a * (0.5 + 0.5 * H(77, i, 2))));
+    gr.addColorStop(1, FX.rgba('#FFB070', 0));
+    ctx.fillStyle = gr;
+    ctx.beginPath();
+    ctx.moveTo(o[0], o[1]);
+    ctx.lineTo(o[0] + Math.cos(ang - w) * L, o[1] + Math.sin(ang - w) * L);
+    ctx.lineTo(o[0] + Math.cos(ang + w) * L, o[1] + Math.sin(ang + w) * L);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
 }

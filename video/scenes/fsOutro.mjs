@@ -45,7 +45,7 @@ const BAKU_X = { mask: true, gauntletR: 'broken', dirt: 0.8, sweat: 0.5 };
 const NAOYA_X = { sleeves: 'torn', dirt: 0.65 };
 // where S74 leaves them on the crater street (fighter plane): Bakugo's feet, and Naoya face-down past him
 const BKP = [831, 911];
-const NYP = [1030, 868];
+const NYP = [980, 835];
 
 const fr = (t) => Math.floor(t * FPS + 0.5);
 /** Frames since an event (0 on the event's own frame; negative before). */
@@ -88,10 +88,10 @@ function poseAt(keys, t) {
   return keys[keys.length - 1][1];
 }
 
-/** The evening wind in gusts: [wx, wy] with |wx| ~ amp, blowing toward screen-left as in fsFinale. */
-function windAt(t, amp = 0.5, seed = 1) {
+/** The evening wind in gusts: [wx, wy] with |wx| ~ amp, blowing toward screen-left as in fsFinale (dir -1). */
+function windAt(t, amp = 0.5, seed = 1, dir = -1, up = 0.06) {
   const g = 0.75 + 0.25 * Math.sin(t * 1.3 + seed) + 0.12 * Math.sin(t * 3.7 + seed * 2.1);
-  return [-amp * g, -0.06 - 0.05 * Math.sin(t * 2.1 + seed)];
+  return [dir * amp * g, -up - 0.05 * Math.sin(t * 2.1 + seed)];
 }
 
 /** Soft additive light (a radial glow) at (x, y). */
@@ -122,7 +122,7 @@ function gradeFill(ctx, mode, alpha, c0, c1, c2) {
  * The aftermath's golden hour over the finished frame (screen space): a multiply / colour / soft-light grade that
  * turns the violet dusk to dusty gold, the low sun's bloom, slow god rays fanning from it and a dusty haze.
  */
-function golden(ctx, t, { sun = [300, 160], amt = 1, rays = 0.7, haze = 0.6, hazeY = 760, seed = 1, bloom = 1 } = {}) {
+function golden(ctx, t, { sun = [300, 160], amt = 1, rays = 0.7, haze = 0.6, hazeY = 760, seed = 1, bloom = 1, fan = [-0.3, 1.45], n = 9 } = {}) {
   const s = okP(sun) ? sun : [300, 160];
   ctx.save();
   if (amt > 0) {
@@ -140,7 +140,7 @@ function golden(ctx, t, { sun = [300, 160], amt = 1, rays = 0.7, haze = 0.6, haz
     ctx.fillStyle = b;
     ctx.fillRect(0, 0, SW, SH);
   }
-  if (rays > 0) {                                    // god rays: thin wedges fanning toward the lower right
+  if (rays > 0) {                                    // god rays: thin wedges fanning from the sun over `fan` (rad)
     ctx.globalCompositeOperation = 'lighter';
     const L = 2700;
     const rg = ctx.createRadialGradient(s[0], s[1], 0, s[0], s[1], L);
@@ -149,9 +149,8 @@ function golden(ctx, t, { sun = [300, 160], amt = 1, rays = 0.7, haze = 0.6, haz
     rg.addColorStop(1, 'rgba(255,190,110,0)');
     ctx.fillStyle = rg;
     ctx.beginPath();
-    const n = 9;
     for (let i = 0; i < n; i++) {
-      const a = -0.3 + (i / (n - 1)) * 1.75 + 0.05 * Math.sin(t * 0.35 + i * 1.9) + 0.14 * (H(seed, i, 1) - 0.5);
+      const a = fan[0] + (i / Math.max(1, n - 1)) * (fan[1] - fan[0]) + 0.05 * Math.sin(t * 0.35 + i * 1.9) + 0.14 * (H(seed, i, 1) - 0.5);
       const w = (0.016 + 0.036 * H(seed, i, 2)) * (0.75 + 0.25 * Math.sin(t * 0.8 + i));
       ctx.moveTo(s[0], s[1]);
       ctx.lineTo(s[0] + Math.cos(a - w) * L, s[1] + Math.sin(a - w) * L);
@@ -317,7 +316,7 @@ function holdTargets(dp, bp, dO, bO) {
   const JD = joints('deku', dp, dO), JB = joints('bakugo', bp, bO);
   if (!JD || !JB || !okP(JD.shoulderR) || !okP(JB.hipR)) return null;
   const hd = dO.scale * 1000;
-  const bkHand = [JD.shoulderR[0] - 0.012 * hd, JD.shoulderR[1] + 0.035 * hd];
+  const bkHand = [JD.shoulderR[0] - 0.012 * hd, JD.shoulderR[1] + 0.045 * hd];
   return { bkHand, dkHandR: [bkHand[0] + 0.01 * hd, bkHand[1] + 0.03 * hd], dkHandL: [JB.hipR[0] + 0.005 * hd, JB.hipR[1] - 0.1 * hd] };
 }
 
@@ -389,7 +388,8 @@ function s75(g, t, F, P, S) {
 
 // =============================================================================================== S76
 // Mikasa sits against a rubble heap on the left of the street, her scarf pulled up over her chin, her near
-// forearm over her raised knee. A slow push in; she looks toward the heroes, then gives a small nod.
+// forearm over her raised knee; a gust lifts the scarf's tails out over the heap behind her. A slow push in; she
+// looks toward the heroes, then gives a small nod.
 const MK = [420, 770];                              // Mikasa's seat on the street (fighter plane)
 const MK_CHEAT = 1.6;
 const MK_LOOK = pose('sitRest', { head: 0.1, neck: 0.2, headTurn: 0.45, lookX: 0.45, lookY: 0.12 });
@@ -416,13 +416,13 @@ function s76(g, t, F, P, S) {
   city.rubblePile(ctx, back - 70 * u, back + 330 * u, MK[1] + 4 * u, 250 * u, { seed: 76 });
   chunks(ctx, back + 250 * u, MK[1] - 4 * u, 26 * u, { n: 3, spread: 5, seed: 11 });
   shadow(ctx, back - 120 * u, MK[1] + 4 * u, 230 * u, 26 * u, 0.42);
-  const a = drawFighter(ctx, 'mikasa', ps, { ...o, t, boil: bo, wind: windAt(t, 0.9, 6), scarfUp: true, dirt: 0.5, sweat: 0.3, expression: ex });
+  const a = drawFighter(ctx, 'mikasa', ps, { ...o, t, boil: bo, wind: windAt(t, 1.25, 6, 1, 0.62), scarfUp: true, dirt: 0.5, sweat: 0.3, expression: ex });
   chunks(ctx, MK[0] - 150 * u, MK[1] + 26 * u, 20 * u, { n: 4, spread: 8, seed: 12 });
   ctx.restore();
   V.front(ctx);
   golden(ctx, t, { sun: sunOf(V), rays: 0.7, haze: 0.5, hazeY: V.toScreen(0, MK[1])[1] - 120, seed: 76 });
-  dustBanks(ctx, t, { y: V.toScreen(0, MK[1] + 20)[1], n: 5, seed: 76, alpha: 0.2, rx: 520, ry: 120 });
-  motes(ctx, t, { n: 70, seed: 76, alpha: 0.85 });
+  dustBanks(ctx, t, { y: V.toScreen(0, MK[1] + 20)[1], n: 5, seed: 76, alpha: 0.2, rx: 520, ry: 120, speed: 30 });
+  motes(ctx, t, { n: 70, seed: 76, alpha: 0.85, wind: 30 });
   drawLines(g, t, P, S, { mikasa: a ? V.toScreen(a.head[0], a.head[1]) : null });
 }
 
@@ -451,22 +451,22 @@ function s77(g, t, F, P, S) {
   const td = at(P, 'debris', 0, S.t0);
   const tl = lineAt(P, 'naoya', S.t0 + 0.4);
   const k = inOut(L.k);
-  const V = city.view(ctx, 'crater', { cam: camAt(lerp(800, 784, k), lerp(822, 826, k), lerp(2.95, 3.2, k)), t, seed: CITY });
+  const V = city.view(ctx, 'crater', { cam: camAt(lerp(692, 680, k), lerp(787, 782, k), lerp(3.35, 3.6, k)), t, seed: CITY });
   const sB = V.scaleAt(BKP[1]);
   const tw = clamp((t - tl) / 0.12) * (1 - smooth(seg(t, tl + 0.25, tl + 0.6)));     // the twitch on his line
-  const lip = [700, 818];                           // the crater's near lip, just behind his head
+  const lip = [668, 806];                           // the crater's near lip, just behind his head and hand
 
   ctx.save();
   V.apply(ctx);
   // the trickle off the lip, landing round his head and hand
-  K.debris(ctx, { seed: 77, t, t0: td, x: lip[0], y: lip[1], n: 9, speed: 150, spread: 1.0, angle: Math.PI * 0.62, gravity: 700, size: 3.6,
-    colors: ['#8A7480', '#4E4252'], ground: NYP[1] + 4, lineW: 1, spin: 6 });
-  K.debris(ctx, { seed: 78, t, t0: td + 0.18, x: lip[0] - 26, y: lip[1] - 4, n: 6, speed: 120, spread: 0.8, angle: Math.PI * 0.6, gravity: 700, size: 2.6,
-    colors: ['#9A8490', '#5A4C5E'], ground: NYP[1] + 6, lineW: 0.8, spin: 7 });
+  K.debris(ctx, { seed: 77, t, t0: td, x: lip[0], y: lip[1], n: 9, speed: 120, spread: 1.1, angle: Math.PI * 0.58, gravity: 600, size: 4.2,
+    colors: ['#8A7480', '#4E4252'], ground: NYP[1] + 3, lineW: 1, spin: 6 });
+  K.debris(ctx, { seed: 78, t, t0: td + 0.2, x: lip[0] + 30, y: lip[1] - 3, n: 6, speed: 100, spread: 0.9, angle: Math.PI * 0.55, gravity: 600, size: 3,
+    colors: ['#9A8490', '#5A4C5E'], ground: NYP[1] + 5, lineW: 0.8, spin: 7 });
   const dd = t - (td + 0.3);
-  if (dd > 0 && dd < 1.2) K.dustCloud(ctx, lip[0] - 10, NYP[1] - 2, 7 + 9 * outCubic(dd / 1.2), { seed: 77, t, grow: 0.4 + dd, alpha: 0.7 * (1 - dd / 1.2), fill: '#D2AE8E', shade: '#8E6E72', puffs: 6, lineW: 0.8 });
-  chunks(ctx, NYP[0] - 470, NYP[1] + 8, 6, { n: 4, spread: 9, seed: 13 });
-  naoyaDown(ctx, t, V, { twitch: tw });
+  if (dd > 0 && dd < 1.2) K.dustCloud(ctx, lip[0] + 8, NYP[1] - 2, 6 + 8 * outCubic(dd / 1.2), { seed: 77, t, grow: 0.4 + dd, alpha: 0.7 * (1 - dd / 1.2), fill: '#D2AE8E', shade: '#8E6E72', puffs: 6, lineW: 0.8 });
+  chunks(ctx, NYP[0] - 430, NYP[1] + 10, 5, { n: 4, spread: 9, seed: 13 });
+  const NA = naoyaDown(ctx, t, V, { twitch: tw });
   // Bakugo's boots in the foreground, still swaying
   const sw = bkSway(t);
   shadow(ctx, BKP[0] + 6 * sw, BKP[1] + 2, 70 * sB / 0.37, 12 * sB / 0.37, 0.4);
@@ -477,8 +477,7 @@ function s77(g, t, F, P, S) {
   golden(ctx, t, { sun: sunOf(V), rays: 0.6, haze: 0.7, hazeY: V.toScreen(0, NYP[1])[1], seed: 77 });
   dustBanks(ctx, t, { y: V.toScreen(0, NYP[1] + 10)[1], n: 6, seed: 77, alpha: 0.28, rx: 480, ry: 90, speed: -34 });
   motes(ctx, t, { n: 70, seed: 77, alpha: 0.85, wind: -30 });
-  const head = V.toScreen(NYP[0] - 300 * V.scaleAt(NYP[1]), NYP[1] - 60 * V.scaleAt(NYP[1]));
-  drawLines(g, t, P, S, { naoya: head }, { side: { naoya: -1 } });
+  drawLines(g, t, P, S, { naoya: NA ? V.toScreen(NA.head[0], NA.head[1]) : null }, { side: { naoya: -1 } });
 }
 
 // =============================================================================================== S78
@@ -509,7 +508,7 @@ function s78(g, t, F, P, S) {
   // --- Bakugo: the sway, the buckle, the knee, the look up, the haul to his feet beside Deku
   const sway = bkSway(t) * (1 - smooth(seg(t, tGive, th)));
   const haul = smooth(seg(t, tHaul, tStood));
-  const bx = BKP[0] + 6 * sway - 0.18 * m * haul;
+  const bx = BKP[0] + 6 * sway - 0.25 * m * haul;
   let bp = poseAt([[S.t0, BK_SWAY], [tGive, BK_SWAY], [th, BK_KNEE, (u) => u * u], [th + 0.3, BK_KNEE], [tHaul, BK_LOOK], [tStood, BK_HOLD]], t);
   bp = { ...bp, rot: (bp.rot || 0) + 0.045 * sway };
   const bO = { x: bx, y: BKP[1], scale: s, facing: -1, t, boil: bo, wind: w, ...BAKU_X,
@@ -604,7 +603,7 @@ const DUO = { dk: [960 - (HOLD_GAP * pxm(S79S)) / 2, RIDGE], bk: [960 + (HOLD_GA
 const DK_FIST = pose('sway', { turn: 0.25, rot: -0.03, lean: 0.0, bend: 0.0, neck: -0.06, head: -0.12, headTurn: 0.3, lookX: 0.3,
   sR: 2.75, eR: 0.3, handR: 'fist', handL: 'open', expr: 'smile' });
 const BK_THUMB = pose('sway', { turn: 0.22, rot: -0.02, lean: 0.1, bend: 0.06, neck: 0.04, head: 0.0, headTurn: 0.25, lookX: 0.3,
-  sR: 1.2, eR: 1.45, handR: 'thumb', handL: 'open', expr: 'smirk' });
+  sR: 2.3, eR: 1.3, handR: 'thumb', handL: 'open', expr: 'smirk' });
 
 /** The far city against the sun: flat tower silhouettes (tops broken here and there), a gap left around the sun. */
 function skyline79(ctx, { seed, base, h, fill, rimCol = null, lit = 0, gap = 230, slot = 120 }) {
@@ -780,7 +779,7 @@ function s79(g, t, F, P, S) {
     city.smokeColumn(ctx, 1660, HZ - 200, { t, seed: 797, h: 660, w: 66, lean: 0.35, alpha: 0.65 });
   });
   layer(0.6, () => {                                 // the near towers, dark with a hot rim
-    skyline79(ctx, { seed: 798, base: HZ + 120, h: [230, 560], fill: '#2B1832', rimCol: 'rgba(255,176,96,0.7)', lit: 0.05, gap: 320, slot: 170 });
+    skyline79(ctx, { seed: 798, base: HZ + 120, h: [230, 560], fill: '#2B1832', rimCol: 'rgba(255,176,96,0.7)', lit: 0.035, gap: 320, slot: 170 });
   });
   layer(0.75, () => {                                // the glare washing over the towers' feet
     ctx.save();
@@ -791,18 +790,20 @@ function s79(g, t, F, P, S) {
     ctx.fillRect(-200, HZ - 220, SW + 400, 390);
     ctx.restore();
   });
+  // the sun's bloom and a full fan of god rays, behind the pair so their silhouettes stay solid
+  const sunS = [SUN79[0], SUN79[1] + lift * 0.25];
+  golden(ctx, t, { sun: sunS, amt: 0, rays: 1.1, haze: 0, seed: 79, bloom: 0.7, fan: [-Math.PI, Math.PI * 0.94], n: 18 });
   layer(1, () => {                                   // the ridge and the pair
     ridge79(ctx);
-    drawDuo(ctx, t, D, { silhouette: '#170D1A', rim: '#FFC27A', bo });
+    drawDuo(ctx, t, D, { silhouette: '#120A14', rim: '#FFC27A', bo });
   });
 
-  // god rays, a soft lens flare, embers and the dust
-  const sunS = [SUN79[0], SUN79[1] + lift * 0.25];
-  golden(ctx, t, { sun: sunS, amt: 0, rays: 1, haze: 0.5, hazeY: 900, seed: 79, bloom: 0.7 });
+  // in front: a little low dust, a soft lens flare off toward the upper right, embers
+  golden(ctx, t, { sun: sunS, amt: 0, rays: 0, haze: 0.3, hazeY: 1000, seed: 79, bloom: 0 });
   ctx.save();
   ctx.globalCompositeOperation = 'lighter';
-  for (const [u, r, col, a] of [[0.55, 34, '#FFB070', 0.1], [0.95, 60, '#FF8A5A', 0.07], [1.35, 22, '#FFE0A0', 0.12], [1.8, 90, '#E07AA0', 0.05]]) {
-    const p = mixP(sunS, [SW / 2 + 140, SH * 0.95], u);
+  for (const [u, r, col, a] of [[0.45, 30, '#FFB070', 0.1], [0.8, 56, '#FF8A5A', 0.07], [1.1, 20, '#FFE0A0', 0.12], [1.45, 84, '#E07AA0', 0.05]]) {
+    const p = mixP(sunS, [1640, 150], u);
     ctx.fillStyle = FX.rgba(col, a * (0.85 + 0.15 * Math.sin(t * 2 + u * 5)));
     ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, TAU); ctx.fill();
   }

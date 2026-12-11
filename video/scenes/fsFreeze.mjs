@@ -370,6 +370,32 @@ function celRect(A, pad) {
   return { x: cx - w / 2, y: cy - h / 2, w, h };
 }
 
+/** An approximate bbox of a pose (from its joints, without drawing): {bbox: [x0, y0, x1, y1]} for celRect. */
+function poseBox(who, ps, o) {
+  const J = joints(who, ps, o);
+  const pts = ['neck', 'pelvis', 'shoulderR', 'shoulderL', 'elbowR', 'elbowL', 'wristR', 'wristL', 'kneeR', 'kneeL', 'ankleR', 'ankleL'].map((k) => J[k]).filter(finite);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  const r = (J.headR || 20) * 1.35;
+  if (finite(J.head)) pts.push([J.head[0] - r, J.head[1] - r], [J.head[0] + r, J.head[1] + r]);
+  for (const p of pts) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); x1 = Math.max(x1, p[0]); y1 = Math.max(y1, p[1]); }
+  if (!Number.isFinite(x0)) return null;
+  return { bbox: [x0, y0, x1, y1] };
+}
+
+/** The glass glare of a cel drawn over the figure frozen inside it (the cel itself is drawn under the figure). */
+function glassGlare(ctx, R, alpha = 1) {
+  if (!R) return;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(R.x, R.y, R.w, R.h); ctx.clip();
+  ctx.globalAlpha *= alpha;
+  ctx.fillStyle = 'rgba(220,248,255,0.16)';
+  ctx.fillRect(R.x, R.y, R.w, R.h);
+  ctx.fillStyle = 'rgba(255,255,255,0.2)';
+  ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.55, R.y); ctx.lineTo(R.x + R.w * 0.72, R.y); ctx.lineTo(R.x + R.w * 0.42, R.y + R.h); ctx.lineTo(R.x + R.w * 0.25, R.y + R.h); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(R.x + R.w * 0.78, R.y); ctx.lineTo(R.x + R.w * 0.82, R.y); ctx.lineTo(R.x + R.w * 0.52, R.y + R.h); ctx.lineTo(R.x + R.w * 0.48, R.y + R.h); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
 /** Rubble raining from above onto the ground line (closed form). */
 function rubbleRain(ctx, t, t0, { x0, x1, top, ground, n = 14, seed = 1, size = 20, colors = ROCK, spread = 0.5 }) {
   const dt = t - t0;
@@ -396,7 +422,7 @@ const GUARD_AIR = () => lerpPose(FROZEN(), pose('block'), 0.0) && { ...FROZEN(),
 /** Deku smashed down: back first, arms still crossed, cape streaming up. */
 const FALLING = (spin = 0) => ({ ...pose('knockdown'), rot: -1.05 - spin, sR: 1.25, eR: 2.05, sL: 1.35, eL: 2.15, handR: 'fist', handL: 'fist', zR: [1, 1.1, 1.1], zL: [-1, 1.05, 1.05], hR: 0.9, kR: 1.2, hL: 0.4, kL: 0.7, windX: 0, windY: -1.4, expr: 'hurt' });
 /** Out cold in the crater: on his back, arms flung out. */
-const DEKU_DOWN = () => pose('lying', { sR: 0.25, eR: 0.25, sL: 0.9, eL: 0.35, hR: 0.25, kR: 0.5, hL: 0.05, kL: 0.15, handR: 'open', handL: 'open', expr: 'hurt' });
+const DEKU_DOWN = () => pose('lying', { sR: 0.15, eR: 0.3, sL: 2.75, eL: 0.35, hR: 0.25, kR: 0.5, hL: 0.05, kL: 0.15, handR: 'open', handL: 'open', expr: 'hurt' });
 /** Bakugo face-first: arms along the ground, no arm propping him up. */
 const BAKU_DOWN = () => pose('faceDown', { sR: 0.55, eR: 0.35, sL: 1.0, eL: 1.2, handR: 'open', handL: 'open', expr: 'hurt' });
 
@@ -407,7 +433,7 @@ const BAKU_DOWN = () => pose('faceDown', { sR: 0.55, eR: 0.35, sL: 1.0, eL: 1.2,
 // a close two-shot, Naoya looming down into Deku's face, Danger Sense screaming in white jagged bolts across the
 // whole frame behind them; the first two frames are a negative.
 
-const S28 = { deku: [0, 12], nFrom: [2.48, 10.68], nTo: [0.66, 11.45], car: [-4.26, 11.02], mikasa: [3.69, 14.05] };   // S27's last layout
+const S28 = { deku: [0, 12], nFrom: [2.48, 10.68], nTo: [0.9, 12.15], car: [-4.26, 11.02], mikasa: [3.69, 14.05] };   // S27's last layout
 
 function s28(g, t, F, P, S) {
   const aftT = cue(P, 'afterimage', 0) ?? S.t0, senseT = cue(P, 'crackle', 0) ?? S.t0 + 0.4;
@@ -543,7 +569,7 @@ function s29(g, t, F, P, S) {
   const Dc = s29Deku(T0, fzT, Math.min(tc, fzT));
   const zoom = lerp(1.62, 1.42, fol) + 0.1 * smooth((tc - fzT) / (S.t1 - fzT)) + 0.05 * bell(tc, fzT + 0.04, 0.04, 0.25);
   const cam = camAt(lerp(800, Dc.p[0] + 150, fol), lerp(745, Dc.p[1] + 15, fol), zoom, 0.02 * smooth((tc - fzT) / 0.8));
-  const V = city.view(ctx, 'street_side', { cam: shaken(cam, sumJ(jolt(t, T0 + 0.2, 7, 0.12, 2), jolt(t, fzT, 10, 0.12, 4))), t, seed: 1 });
+  const V = city.view(ctx, 'street_side', { cam: shaken(cam, sumJ(jolt(t, T0 + 0.2, 7, 0.12, 2), jolt(t, fzT, 10, 0.12, 4))), t, seed: SEED });
 
   // a film strip racing behind the frozen cel
   const cS = V.toScreen(Dfz.p[0], Dfz.p[1] - 40);
@@ -561,17 +587,17 @@ function s29(g, t, F, P, S) {
   }
 
   // Deku: live, then the flat frozen cel
-  const dOpt = { x: D.p[0], y: D.p[1], anchor: 'pelvis', scale: sc, ...HERO, dirt: 0.35, t: tD, boil: frozen ? boilOf(fzT) : bo, wind: frozen ? [-0.3, 0.9] : [-0.4, 0.9 * fol] };
-  const DA = drawFighter(ctx, 'deku', D.pose, frozen ? { ...dOpt, flat: true } : dOpt);
-  if (!frozen) cowl(ctx, DA, t, { level: 0.6, seed: 29 });
-  const cel = frozen ? celRect(DA, 38) : null;
+  const dOpt = { x: D.p[0], y: D.p[1], anchor: 'pelvis', scale: sc, dirt: 0.45, sweat: 0.7, glowEyes: frozen ? 0 : 0.6, t: tD, boil: frozen ? boilOf(fzT) : bo,
+    wind: frozen ? [-0.3, 0.9] : [-0.4, 0.9 * fol] };
+  const cel = frozen ? celRect(poseBox('deku', Dfz.pose, { x: Dfz.p[0], y: Dfz.p[1], anchor: 'pelvis', scale: sc }), 38) : null;
   if (cel) FX.celFrame(ctx, cel, { t, t0: fzT, seed: 29 });
+  const DA = deku(ctx, D.pose, frozen ? { ...dOpt, flat: true } : dOpt);
+  if (cel) glassGlare(ctx, cel, clamp((t - fzT) / 0.14));
+  if (!frozen) cowl(ctx, DA, t, { level: 0.6, seed: 29 });
 
   // Naoya: still, then 24-fps steps up beside Deku, palm out; after the touch he steps down and away
   const nStand = joints('naoya', pose('sleeves'), { x: S29.naoya[0], y: S29.naoya[1], scale: sc, facing: -1 }).pelvis;
   const tA = T0 + 0.17, tB = fzT - 0.02, tOff = fzT + 0.22, tGone = fzT + 0.5;
-  const forehead = DA && !frozen ? null : null;
-  void forehead;
   const touchPt = (() => { const A = joints('deku', Dfz.pose, { x: Dfz.p[0], y: Dfz.p[1], anchor: 'pelvis', scale: sc }); return [A.head[0] + A.headR * 0.75, A.head[1] - A.headR * 0.35]; })();
   const beside = (tt) => { const d = s29Deku(T0, fzT, Math.min(tt, fzT)); return [d.p[0] + 215, d.p[1] + 70]; };
   const stateAt = (tt) => {
@@ -606,11 +632,13 @@ function s29(g, t, F, P, S) {
   ctx.restore();
   V.front(ctx);
 
-  if (frozen) FX.impactFlash(ctx, { t, t0: fzT, color: '#E8FBFF', dur: 0.2, alpha: 0.85 });
+  if (frozen) FX.impactFlash(ctx, { t, t0: fzT, color: '#E8FBFF', dur: 0.12, alpha: 0.55 });
   if (!frozen) K.speedStreaks(ctx, { angle: -Math.PI / 2 - 0.25, n: 22, color: '#FFFFFF', alpha: 0.22 * bell(t, T0 + 0.35, 0.15, 0.3), seed: 29, t, speed: 2600, w: SW, h: SH, thick: 3 });
   ash(ctx, t, 30, 0.75);
-  const nh = NA && NA.head ? scr(V, NA.head) : null;
-  drawLines(g, t, P, S, { naoya: nh }, { side: { naoya: 1 } });
+  // "Keep up.": the balloon stays put by the cel; its tail follows Naoya until the touch, then stays on that spot
+  const touchHead = (() => { const st = stateAt(tB); return joints('naoya', st.pose, { x: st.p[0], y: st.p[1], anchor: 'pelvis', scale: sc, facing: -1 }).head; })();
+  const nh = t < tB && NA && NA.head ? scr(V, NA.head) : scr(V, touchHead);
+  drawLines(g, t, P, S, { naoya: nh }, { sayAt: { naoya: [clamp(cS[0] + 520, 400, 1600), clamp(cS[1] - 300, 150, 400)] } });
   void u;
 }
 
@@ -647,28 +675,32 @@ function s30(g, t, F, P, S) {
   // Deku after the shatter: smashed down, tumbling back
   const fallP = (tt) => [C[0] - 30 * tt, C[1] + 40 + 520 * tt + 0.5 * 2400 * tt * tt];
   const dP = broken ? fallP(Math.max(0, tau)) : [C[0], C[1] + 40];
+  const dO = { x: C[0], y: C[1] + 40, anchor: 'pelvis', scale: sc };
+  const cel = celRect(poseBox('deku', FROZEN(), dO), 36);
+  const Jg = joints('deku', GUARD_AIR(), dO);
+  const G0 = finite(Jg.wristR) && finite(Jg.wristL) ? mixP(Jg.wristR, Jg.wristL, 0.5) : [C[0] + 20, C[1] - 60];
 
   // camera: wide on the cel, pushing in through the swing, a snap-zoom on the clang, then following the fall
   const push = smooth((t - zipT) / (sl1 - zipT));
   const follow = broken ? smooth(tau / 0.5) : 0;
-  const zoom = lerp(1.08, 1.34, push) + 0.08 * bell(t, clangT + 0.03, 0.04, 0.3) - 0.12 * follow;
-  const cy = lerp(C[1] + 30, dP[1] - 20, follow);
-  const cam = camAt(lerp(C[0] + 10, C[0], push), cy, zoom, 0.07 * smooth(tau / 0.9) * (broken ? 1 : 0));
+  const zoom = lerp(1.0, 1.3, push) + 0.08 * bell(t, clangT + 0.03, 0.04, 0.3) - 0.1 * follow;
+  const cy = lerp(C[1] + 20, dP[1] - 20, follow);
+  const cam = camAt(lerp(C[0] + 10, C[0], push), cy, zoom, broken ? 0.07 * smooth(tau / 0.9) : 0);
   const d = sumJ(jolt(t, clangT, 10, 0.1, 6), jolt(t, shT, 22, 0.16, 7));
-  const V = city.view(ctx, 'sky_between', { cam: shaken(cam, d), t, seed: 2 });
+  const V = city.view(ctx, 'sky_between', { cam: shaken(cam, d), t, seed: SEED });
 
-  // the tower faces either side of the gap, and the hooks
+  // the tower faces either side of the gap, and the hooks high on them
   const faces = V.faces || [];
   let fL = null, fR = null;
   for (const f of faces) {
     if (f.side === 'right' && f.x < C[0] && (!fL || f.x > fL.x)) fL = f;
     if (f.side === 'left' && f.x > C[0] && (!fR || f.x < fR.x)) fR = f;
   }
-  const hookL = fL ? V.anchorOn(fL, C[1] - 640) : [C[0] - 610, C[1] - 640];
-  const hookR = fR ? V.anchorOn(fR, C[1] - 600) : [C[0] + 610, C[1] - 600];
+  const hookL = fL ? V.anchorOn(fL, C[1] - 620) : [C[0] - 610, C[1] - 620];
+  const hookR = fR ? V.anchorOn(fR, C[1] - 580) : [C[0] + 610, C[1] - 580];
 
-  // pendulum swings onto the cel's flanks
-  const endL = [C[0] - 175, C[1] + 5], endR = [C[0] + 175, C[1] + 5];
+  // pendulum swings onto the cel's flanks, then the lunge: blades reach in, the bodies stay outside the cel
+  const endL = [C[0] - 330, C[1] + 30], endR = [C[0] + 330, C[1] + 30];
   const swing = (hook, end, th0, tA, tB) => {
     const R = dist(hook, end), th1 = Math.atan2(end[0] - hook[0], end[1] - hook[1]);
     return (tt) => {
@@ -676,75 +708,77 @@ function s30(g, t, F, P, S) {
       return [hook[0] + R * Math.sin(th), hook[1] + R * Math.cos(th)];
     };
   };
-  const pathL = swing(hookL, endL, -0.85, zipT + 0.06, sl1 - 0.05);
-  const pathR = swing(hookR, endR, 0.85, zipT + 0.12, sl2 - 0.05);
-  const strike = (end, dir, tS, tt) => {                     // the lunge through the strike, then past and away
-    if (tt < tS) return null;
-    const k = clamp((tt - tS) / 0.1);
-    const p = [end[0] + dir * 70 * outCubic(k), end[1] + 12 * k];
+  const pathL = swing(hookL, endL, -0.9, zipT + 0.06, sl1 - 0.06);
+  const pathR = swing(hookR, endR, 0.9, zipT + 0.12, sl2 - 0.06);
+  const strike = (end, dir, tS, tt) => {                     // the lunge on the strike, then the rebound up and out
+    if (tt < tS - 0.06) return null;
+    const k = clamp((tt - tS + 0.06) / 0.12);
+    const p = [end[0] + dir * 120 * outCubic(k), end[1] - 10 * k];
     if (tt < shT) return p;
     const s = Math.max(0, tw - shT);
-    return [p[0] + dir * (900 * s - 300 * s * s), p[1] - 520 * s + 500 * s * s];
+    return [p[0] - dir * (650 * s - 200 * s * s), p[1] - (620 * s - 380 * s * s)];
   };
   const lvP = strike(endL, 1, sl1, t) || pathL(t), mkP = strike(endR, -1, sl2, t) || pathR(t);
 
   ctx.save();
   V.apply(ctx);
-  // gas trails behind the swingers
-  gasTrail(ctx, t, zipT + 0.1, sl1, (tt) => add(pathL(tt), [-sc * 80, -sc * 20]), { seed: 301, size: 0.55, every: 0.06 });
-  gasTrail(ctx, t, zipT + 0.16, sl2, (tt) => add(pathR(tt), [sc * 80, -sc * 20]), { seed: 302, size: 0.55, every: 0.06 });
+  // gas: a burst as each swing starts, another to drive the dive
+  gasTrail(ctx, t, zipT + 0.08, zipT + 0.5, (tt) => add(pathL(tt), [-sc * 80, -sc * 20]), { seed: 301, size: 0.6, every: 0.2 });
+  gasTrail(ctx, t, zipT + 0.14, zipT + 0.56, (tt) => add(pathR(tt), [sc * 80, -sc * 20]), { seed: 302, size: 0.6, every: 0.2 });
+  for (const [P0, tS, dir, sd] of [[pathL(sl1 - 0.3), sl1 - 0.3, Math.PI + 0.3, 303], [pathR(sl2 - 0.3), sl2 - 0.3, -0.3, 304]]) {
+    FX.gasPuff(ctx, P0[0] - Math.cos(dir) * -30, P0[1], { t, t0: tS, dir, seed: sd, size: 1.3 });
+  }
 
-  // the X: two white arcs crossing through the cel
-  const X = [C[0] + 4, C[1] - 40];
-  const aL = arcThrough([X[0] - 260, X[1] - 250], [X[0] + 230, X[1] + 220], -0.16);
-  const aM = arcThrough([X[0] + 260, X[1] - 250], [X[0] - 230, X[1] + 220], 0.16);
-  FX.slashArc(ctx, aL.cx, aL.cy, aL.r, aL.a0, aL.a1, { t: tw, t0: sl1, width: 46, life: 0.42 });
-  FX.slashArc(ctx, aM.cx, aM.cy, aM.r, aM.a0, aM.a1, { t: tw, t0: sl2, width: 46, life: 0.42, edge: '#FFB3BA' });
-
-  // Deku: frozen flat; on the clang his gauntlets snap up and colour floods back; then the fall
+  // the cel, then Deku in it: frozen flat; on the clang his gauntlets snap up and colour floods back; then the fall
+  if (!broken) FX.celFrame(ctx, cel, { t, t0: T0 - 2, seed: 29 });
   let DA;
   if (!clanged) {
-    DA = drawFighter(ctx, 'deku', FROZEN(), { x: dP[0], y: dP[1], anchor: 'pelvis', scale: sc, ...HERO, dirt: 0.35, t: shT - 2.4, boil: 3, wind: [-0.3, 0.9], flat: true });
+    DA = deku(ctx, FROZEN(), { ...dO, dirt: 0.45, t: shT - 2.4, boil: 3, wind: [-0.3, 0.9], flat: true });
   } else if (!broken) {
     const k = clamp((t - clangT) / (2 / FPS));
-    DA = drawFighter(ctx, 'deku', lerpPose(FROZEN(), GUARD_AIR(), k), { x: dP[0], y: dP[1], anchor: 'pelvis', scale: sc, ...HERO, dirt: 0.35, t, boil: bo, wind: [-0.3, 0.9], glowEyes: 1, expression: 'determined' });
+    DA = deku(ctx, lerpPose(FROZEN(), GUARD_AIR(), k), { ...dO, dirt: 0.45, t, boil: bo, wind: [-0.3, 0.9], glowEyes: 1, expression: 'determined' });
   } else {
     const spin = 0.9 * smooth(tau / 0.8);
-    DA = drawFighter(ctx, 'deku', FALLING(spin - 0.5), { x: dP[0], y: dP[1], anchor: 'pelvis', scale: sc, ...HERO, dirt: 0.45, t: tw, boil: bo, wind: [0.2, -1.6], expression: 'hurt' });
+    DA = deku(ctx, FALLING(spin - 0.5), { x: dP[0], y: dP[1], anchor: 'pelvis', scale: sc, dirt: 0.5, t: tw, boil: bo, wind: [0.2, -1.6], expression: 'hurt' });
   }
-  const guard = DA && DA.handR && DA.handL ? mixP(DA.handR, DA.handL, 0.5) : X;
-  // the cel: whole, cracking from the clang, then shards (in slow motion)
-  const cel = { x: C[0] - 150, y: C[1] - 225, w: 300, h: 385 };
+  const guard = clanged && !broken && DA && finite(DA.handR) && finite(DA.handL) ? mixP(DA.handR, DA.handL, 0.5) : G0;
   if (!broken) {
-    FX.celFrame(ctx, cel, { t, t0: T0 - 2, seed: 29 });
+    glassGlare(ctx, cel, 0.6);
     if (clanged) celCracks(ctx, cel, guard[0], guard[1], outCubic((t - clangT) / (shT - clangT)), 303);
   } else {
     FX.celFrame(ctx, cel, { t: tw, t0: T0 - 2, shatterT: shT, seed: 29, hit: guard });
   }
-  if (clanged && !broken) FX.dangerSense(ctx, DA.head[0], DA.head[1] - DA.headR * 0.3, DA.headR * 2.1, { t, t0: clangT, n: 9, seed: 30, dur: 0.6 });
+  if (clanged && !broken && DA) FX.dangerSense(ctx, DA.head[0], DA.head[1] - DA.headR * 0.3, DA.headR * 2.1, { t, t0: clangT, n: 9, seed: 30, dur: 0.6 });
   if (clanged) cowl(ctx, DA, tw, { level: broken ? 0.35 : 0.7, seed: 31, alpha: broken ? 1 - smooth(tau / 0.5) : 1 });
 
   // Levi (from the left) and Mikasa (from the right)
-  const lPose = poseAt([[zipT, pose('odmSwing')], [sl1 - 0.3, pose('odmSwing', { rot: -0.15 })], [sl1 - 0.04, pose('slashB', { air: 1, lift: 0, rot: 0.1 }), outCubic],
-    [sl1 + 2 / FPS, pose('xSlash', { rot: 0.35 }), outCubic], [shT, pose('xSlash', { rot: 0.45 })], [shT + 0.15, pose('odmSwing', { rot: -0.6 })]], tw);
-  const mPose = poseAt([[zipT, pose('odmSwing')], [sl2 - 0.3, pose('odmSwing', { rot: -0.15 })], [sl2 - 0.04, pose('slashB', { air: 1, lift: 0, rot: 0.1 }), outCubic],
-    [sl2 + 2 / FPS, pose('xSlash', { rot: 0.35 }), outCubic], [shT, pose('xSlash', { rot: 0.45 })], [shT + 0.15, pose('odmSwing', { rot: -0.6 })]], tw);
+  const flip = (k) => pose('odmSwing', { rot: -0.6 - 2.2 * k });
+  const lPose = poseAt([[zipT, pose('odmSwing')], [sl1 - 0.3, pose('odmSwing', { rot: -0.15 })], [sl1 - 0.06, pose('slashB', { air: 1, lift: 0, rot: 0.1 }), outCubic],
+    [sl1 + 2 / FPS, pose('xSlash', { rot: 0.3 }), outCubic], [shT, pose('xSlash', { rot: 0.4 })], [shT + 0.12, flip(0)], [shT + 0.7, flip(1)]], tw);
+  const mPose = poseAt([[zipT, pose('odmSwing')], [sl2 - 0.3, pose('odmSwing', { rot: -0.15 })], [sl2 - 0.06, pose('slashB', { air: 1, lift: 0, rot: 0.1 }), outCubic],
+    [sl2 + 2 / FPS, pose('xSlash', { rot: 0.3 }), outCubic], [shT, pose('xSlash', { rot: 0.4 })], [shT + 0.12, flip(0)], [shT + 0.7, flip(1)]], tw);
   const smear = (who, ps, P0, tS, facing) => {                // motion smears on the strike frames
     const f = fIn(t, tS);
     if (f < 0 || f > 2) return;
     for (let k = 3; k >= 1; k--) {
-      const q = add(P0, [-facing * 34 * k, -10 * k]);
+      const q = add(P0, [-facing * 38 * k, -8 * k]);
       drawFighter(ctx, who, ps, { x: q[0], y: q[1], anchor: 'pelvis', scale: sc, facing, t, colors: duotone('#1A1430', '#F4F0FF'), alpha: 0.24 * (1 - k / 4) });
     }
   };
   smear('levi', lPose, lvP, sl1, 1);
   smear('mikasa', mPose, mkP, sl2, -1);
-  const LA = drawFighter(ctx, 'levi', lPose, { x: lvP[0], y: lvP[1], anchor: 'pelvis', scale: sc, facing: 1, t: tw, boil: bo, wind: [-1.2, 0.2], expression: t < sl1 ? 'focused' : 'shout' });
-  const MA = drawFighter(ctx, 'mikasa', mPose, { x: mkP[0], y: mkP[1], anchor: 'pelvis', scale: sc, facing: -1, t: tw, boil: bo, wind: [1.2, 0.2], expression: t < sl2 ? 'determined' : 'angry' });
+  const LA = drawFighter(ctx, 'levi', lPose, { x: lvP[0], y: lvP[1], anchor: 'pelvis', scale: sc, facing: 1, t: tw, boil: bo, wind: [-0.9, 0.2], expression: t < sl1 ? 'focused' : 'shout' });
+  const MA = drawFighter(ctx, 'mikasa', mPose, { x: mkP[0], y: mkP[1], anchor: 'pelvis', scale: sc, facing: -1, t: tw, boil: bo, wind: [0.35, -0.1], dirt: 0.45, expression: t < sl2 ? 'determined' : 'angry' });
   if (!broken) {
     if (LA && LA.wireR) FX.odmWire(ctx, LA.wireR[0], LA.wireR[1], hookL[0], hookL[1], { t, t0: zipT, width: 2.6, seed: 304 });
     if (MA && MA.wireR) FX.odmWire(ctx, MA.wireR[0], MA.wireR[1], hookR[0], hookR[1], { t, t0: zipT + 0.06, width: 2.6, seed: 305 });
   }
+
+  // the X: two white arcs crossing through the cel at his guard
+  const aL = arcThrough([G0[0] - 330, G0[1] - 300], [G0[0] + 280, G0[1] + 270], -0.14);
+  const aM = arcThrough([G0[0] + 330, G0[1] - 300], [G0[0] - 280, G0[1] + 270], 0.14);
+  FX.slashArc(ctx, aL.cx, aL.cy, aL.r, aL.a0, aL.a1, { t: tw, t0: sl1, width: 50, life: 0.42 });
+  FX.slashArc(ctx, aM.cx, aM.cy, aM.r, aM.a0, aM.a1, { t: tw, t0: sl2, width: 50, life: 0.42, edge: '#FFB3BA' });
   // sparks off the gauntlets
   FX.metalSparks(ctx, guard[0], guard[1], { t: tw, t0: clangT, n: 30, seed: 306, dir: -Math.PI / 2, spread: 3.4, speed: 1300, size: 1.3 });
   FX.metalSparks(ctx, guard[0], guard[1], { t: tw, t0: clangT + 0.1, n: 14, seed: 307, dir: Math.PI / 2, spread: 2.4, speed: 900 });
@@ -754,10 +788,9 @@ function s30(g, t, F, P, S) {
     if (xa > 0.01) {
       ctx.save();
       ctx.globalAlpha *= xa;
+      ctx.lineCap = 'round';
       for (const sgn of [1, -1]) {
-        const a = [guard[0] - 190 * sgn, guard[1] - 200], b = [guard[0] + 190 * sgn, guard[1] + 190];
-        taperBolt(ctx, [a, mixP(a, b, 0.5), b].map((p, i, arr) => (i === 1 ? p : p)), 0, PAPER);
-        ctx.lineCap = 'round';
+        const a = [G0[0] - 210 * sgn, G0[1] - 210], b = [G0[0] + 210 * sgn, G0[1] + 200];
         ctx.strokeStyle = FX.rgba('#DFF6FF', 0.55); ctx.lineWidth = 26; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
         ctx.strokeStyle = PAPER; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
       }
@@ -769,22 +802,20 @@ function s30(g, t, F, P, S) {
 
   const gS = V.toScreen(guard[0], guard[1]);
   if (clanged && !broken) glow(ctx, gS[0], gS[1], 260, '#FFFFFF', 0.5 * (1 - (t - clangT) / (shT - clangT)));
-  if (broken && tau > 0.02) {
-    K.speedStreaks(ctx, { angle: -Math.PI / 2, n: 26, color: '#FFFFFF', alpha: 0.3 * smooth((t - shT - 1.0) / 0.2), seed: 308, t, speed: 3200, w: SW, h: SH, thick: 4 });
-  }
+  if (broken && tau > 0.02) K.speedStreaks(ctx, { angle: -Math.PI / 2, n: 26, color: '#FFFFFF', alpha: 0.3 * smooth((t - shT - 1.0) / 0.2), seed: 308, t, speed: 3200, w: SW, h: SH, thick: 4 });
   if (!broken) K.speedStreaks(ctx, { angle: 0, n: 20, color: '#FFFFFF', alpha: 0.18 * bell(t, sl1 - 0.4, 0.4, 0.2), seed: 309, t, speed: 2400, w: SW, h: SH, thick: 3 });
   ash(ctx, tw, 31, 0.7, 34);
 
   // the shatter: white, negative, white
   impactBW(ctx, t, shT, { at: gS, seed: 41, frames: 3, neg: [false, true, false], inner: 220, n: 60 }, (ink, paper, f) => {
     V.apply(ctx);
-    drawFighter(ctx, 'deku', GUARD_AIR(), { x: C[0], y: C[1] + 40 + 12 * f, anchor: 'pelvis', scale: sc, ...HERO, t, silhouette: ink });
+    drawFighter(ctx, 'deku', GUARD_AIR(), { ...dO, y: dO.y + 12 * f, ...HERO, t, silhouette: ink });
     drawFighter(ctx, 'levi', lPose, { x: lvP[0], y: lvP[1], anchor: 'pelvis', scale: sc, facing: 1, t, silhouette: ink });
     drawFighter(ctx, 'mikasa', mPose, { x: mkP[0], y: mkP[1], anchor: 'pelvis', scale: sc, facing: -1, t, silhouette: ink });
     ctx.strokeStyle = ink; ctx.lineCap = 'round';
     for (const sgn of [1, -1]) {
       ctx.lineWidth = 30 - 8 * f;
-      ctx.beginPath(); ctx.moveTo(guard[0] - 300 * sgn, guard[1] - 300); ctx.lineTo(guard[0] + 300 * sgn, guard[1] + 290); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(G0[0] - 300 * sgn, G0[1] - 300); ctx.lineTo(G0[0] + 300 * sgn, G0[1] + 290); ctx.stroke();
     }
   });
 }
@@ -795,7 +826,9 @@ function s30(g, t, F, P, S) {
 // thrown up (and raining back on the debris cue), scraps of his cape flying. The dust thins to show him out cold at
 // the bottom of the crater, his cape torn.
 
-const CR = { deku: [1010, 812], baku: [1210, 832] };      // the heroes' resting places in the crater view (feet anchor)
+const CR = { deku: [1000, 792], baku: [1130, 842] };      // the heroes' resting places in the crater view (feet anchor)
+const FALL_I = [1008, 990];                                // where he hits the boulevard (wide_boulevard ground3(0.3, 6.2))
+const fallCam = (k) => camAt(lerp(975, 1000, k), lerp(600, 760, smooth(k)), lerp(1.0, 1.42, k * k));
 
 function s31(g, t, F, P, S) {
   const { ctx } = g;
@@ -805,10 +838,9 @@ function s31(g, t, F, P, S) {
   if (!reached(t, crashT)) {
     // ---- the fall
     const k = clamp((t - T0) / Math.max(0.1, crashT - T0));
-    const cam = camAt(960, lerp(560, 735, smooth(k)), lerp(1.0, 1.14, k));
-    const V = city.view(ctx, 'wide_boulevard', { cam, t, seed: 1 });
-    const I = V.ground3(0.3, 7.3), sI = V.scaleAt(I[1]);
-    const p = [lerp(I[0] - 80, I[0], k), lerp(I[1] - 1700, I[1] - 120 * sI / 0.3, k ** 1.7)];
+    const V = city.view(ctx, 'wide_boulevard', { cam: fallCam(k), t, seed: SEED });
+    const I = V.ground3(0.3, 6.2), sI = V.scaleAt(I[1]);
+    const p = [lerp(I[0] - 90, I[0], k), lerp(I[1] - 900, I[1] - 90 * sI / 0.3, k ** 1.4)];
     ctx.save();
     V.apply(ctx);
     // his shadow swelling on the street
@@ -818,7 +850,7 @@ function s31(g, t, F, P, S) {
       const q = [p[0] - 8 * j, p[1] - 70 * j * (0.4 + k)];
       drawFighter(ctx, 'deku', FALLING(0.4), { x: q[0], y: q[1], anchor: 'pelvis', scale: sI, ...HERO, t, colors: duotone('#1A1430', '#E9FFF1'), alpha: 0.18 * (1 - j / 4) });
     }
-    drawFighter(ctx, 'deku', FALLING(0.4 + 0.15 * k), { x: p[0], y: p[1], anchor: 'pelvis', scale: sI, ...HERO, dirt: 0.45, t, boil: bo, wind: [0.1, -1.8], expression: 'hurt' });
+    deku(ctx, FALLING(0.4 + 0.15 * k), { x: p[0], y: p[1], anchor: 'pelvis', scale: sI, ...HERO, dirt: 0.45, t, boil: bo, wind: [0.1, -1.8], expression: 'hurt' });
     // the last shards of the cel falling with him
     for (let i = 0; i < 5; i++) {
       const sx = p[0] + SG(311, i, 1) * 220, sy = p[1] - 300 - 300 * H(311, i, 2) + 900 * k;
@@ -832,10 +864,10 @@ function s31(g, t, F, P, S) {
   }
   // ---- the crater
   const dt = t - crashT;
-  const cam = camAt(1000, 650, 1.2 - 0.04 * smooth(dt / 1.2));
-  const V = city.view(ctx, 'crater', { cam: shaken(cam, jolt(t, crashT, 24, 0.18, 8)), t, seed: 1 });
+  const cam = camAt(960, 645, 1.22 - 0.05 * smooth(dt / 1.2));
+  const V = city.view(ctx, 'crater', { cam: shaken(cam, jolt(t, crashT, 24, 0.18, 8)), t, seed: SEED });
   const cr = V.crater || { x: 993, y: 649, rx: 422, floor: 804 };
-  const hit = [CR.deku[0] - 110, CR.deku[1] - 20];
+  const hit = [CR.deku[0] - 140, CR.deku[1] - 15];
   const sD = V.scaleAt(CR.deku[1]);
   ctx.save();
   V.apply(ctx);
@@ -843,15 +875,24 @@ function s31(g, t, F, P, S) {
   ctx.fillStyle = 'rgba(14,9,22,0.5)';
   ctx.beginPath(); ctx.ellipse(hit[0], hit[1] + 6, 230, 46, 0, 0, TAU); ctx.fill();
   K.groundCracks(ctx, hit[0], hit[1] + 6, 330, { seed: 313, n: 9, grow: outCubic(dt / 0.15), squash: 0.24, width: 5 });
-  const DA = drawFighter(ctx, 'deku', DEKU_DOWN(), { x: CR.deku[0], y: CR.deku[1], scale: sD, ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+  const DA = deku(ctx, DEKU_DOWN(), { x: CR.deku[0], y: CR.deku[1], scale: sD, ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
   scraps(ctx, { t, t0: crashT, x: hit[0] + 40, y: hit[1] - 40, n: 8, seed: 314, speed: 520, angle: -Math.PI / 2 - 0.3, spread: 2.2, size: 16, gravity: 420, life: 1.4 });
   K.debris(ctx, { seed: 315, t, t0: crashT, x: hit[0], y: hit[1] - 20, n: 16, speed: 1500, spread: 2.0, angle: -Math.PI / 2, gravity: 2600, size: 26, colors: ['#5A4E68', '#B07A6E', '#4A3E52'], ground: cr.floor + 30 });
   rubbleRain(ctx, t, debT, { x0: hit[0] - 420, x1: hit[0] + 460, top: 120, ground: cr.floor + 24, n: 16, seed: 316, size: 22, spread: 0.6 });
   groundRing(ctx, t, crashT, hit[0], hit[1], 80, 1100, { dur: 0.4, squash: 0.22, width: 22 });
-  // the dust blast: billows up and out, thins to a haze by the end
-  dustBurst(ctx, t, crashT, hit[0], hit[1] - 60, 420, { seed: 317, grow: 0.25, life: 1.55, alpha: 0.97, flat: 0.3 });
-  dustBurst(ctx, t, crashT + 0.04, hit[0] - 360, hit[1] - 10, 230, { seed: 318, grow: 0.3, life: 1.3, alpha: 0.9, flat: 0.5 });
-  dustBurst(ctx, t, crashT + 0.06, hit[0] + 380, hit[1] - 10, 250, { seed: 319, grow: 0.3, life: 1.35, alpha: 0.9, flat: 0.5 });
+  // the dust blast: billows up and out, then rolls away to a low haze that shows him lying there
+  dustBurst(ctx, t, crashT, hit[0], hit[1] - 70, 300, { seed: 317, grow: 0.2, life: 0.95, alpha: 0.97, flat: 0.3 });
+  dustBurst(ctx, t, crashT + 0.03, hit[0] - 330, hit[1] - 10, 160, { seed: 318, grow: 0.25, life: 0.85, alpha: 0.9, flat: 0.5 });
+  dustBurst(ctx, t, crashT + 0.05, hit[0] + 340, hit[1] - 10, 170, { seed: 319, grow: 0.25, life: 0.9, alpha: 0.9, flat: 0.5 });
+  const haze = 0.45 * smooth((dt - 0.25) / 0.3) * (1 - smooth((dt - 0.8) / 0.6));
+  if (haze > 0.01) {
+    ctx.save();
+    ctx.translate(hit[0], hit[1] - 30); ctx.scale(1, 0.2);
+    const hz = ctx.createRadialGradient(0, 0, 0, 0, 0, 620);
+    hz.addColorStop(0, FX.rgba('#C9AEA6', haze)); hz.addColorStop(0.6, FX.rgba('#BCA19B', haze * 0.6)); hz.addColorStop(1, FX.rgba('#BCA19B', 0));
+    ctx.fillStyle = hz; ctx.fillRect(-620, -620, 1240, 1240);
+    ctx.restore();
+  }
   ctx.restore();
   V.front(ctx);
   const hS = V.toScreen(hit[0], hit[1]);
@@ -860,16 +901,17 @@ function s31(g, t, F, P, S) {
   FX.impactFlash(ctx, { t, t0: crashT + 3 / FPS, color: '#FFE9D0', dur: 0.16, alpha: 0.6 });
   ash(ctx, t, 33, 0.8);
   // three impact frames: the moment he hits, still in the boulevard's framing
-  impactBW(ctx, t, crashT, { at: [960, 820], seed: 51, frames: 3, neg: [false, true, false], inner: 160, n: 64 }, (ink, paper, ff) => {
+  const iS = city.toScreen(fallCam(1), FALL_I[0], FALL_I[1]);
+  impactBW(ctx, t, crashT, { at: [iS[0], iS[1] - 40], seed: 51, frames: 3, neg: [false, true, false], inner: 160, n: 64 }, (ink, paper, ff) => {
     ctx.fillStyle = ink;
     ctx.beginPath();
     for (let i = 0; i < 26; i++) {
       const a = (i / 26) * TAU, r = (i % 2 ? 150 : 330 + 240 * H(52, i, 1)) * (1 + 0.15 * ff);
-      const x = 960 + Math.cos(a) * r * 1.6, y = 820 + Math.sin(a) * r * 0.55 - 40;
+      const x = iS[0] + Math.cos(a) * r * 1.6, y = iS[1] + Math.sin(a) * r * 0.55 - 40;
       i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
     }
     ctx.closePath(); ctx.fill();
-    drawFighter(ctx, 'deku', FALLING(0.55), { x: 960, y: 760, anchor: 'pelvis', scale: 0.34 * 1.14, ...HERO, t, silhouette: paper });
+    drawFighter(ctx, 'deku', FALLING(0.55), { x: iS[0], y: iS[1] - 120, anchor: 'pelvis', scale: 0.29 * 1.42, ...HERO, t, silhouette: paper });
   });
   void DA;
 }
@@ -990,7 +1032,7 @@ function s33(g, t, F, P, S) {
   ctx.save();
   V.apply(ctx);
   // Deku at the bottom of the crater
-  drawFighter(ctx, 'deku', DEKU_DOWN(), { x: CR.deku[0], y: CR.deku[1], scale: sD, ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+  deku(ctx, DEKU_DOWN(), { x: CR.deku[0], y: CR.deku[1], scale: sD, ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
 
   // Bakugo
   let BA = null;
@@ -1109,7 +1151,7 @@ function s34(g, t, F, P, S) {
   city.applyCam(ctx, camM, 1);
   // the heroes at the bottom of the crater (laid out as in S33)
   const dK = [M(SW - CR.deku[0]) + 0, CR.deku[1]];
-  drawFighter(ctx, 'deku', DEKU_DOWN(), { x: dK[0] - 40, y: dK[1], scale: V.scaleAt(dK[1]), ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
+  deku(ctx, DEKU_DOWN(), { x: dK[0] - 40, y: dK[1], scale: V.scaleAt(dK[1]), ...HERO, cape: 'torn', dirt: 0.55, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
   drawFighter(ctx, 'bakugo', BAKU_DOWN(), { x: CR.baku[0] - 40, y: CR.baku[1], scale: V.scaleAt(CR.baku[1]), dirt: 0.5, facing: -1, t, boil: bo, wind: [-0.4, -0.15], expression: 'hurt' });
   // the trio, backlit: drawn, then darkened toward the sun, then a hot rim
   const back = { light: [1, -0.35], t, boil: bo, wind: [-0.9, -0.15] };
