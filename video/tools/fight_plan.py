@@ -227,7 +227,7 @@ SHOTS = [
       [(1, "spark", {}), (3, "spark", {}), (6, "explode_s", {})],
       [(2, "bakugo", "...Hah. You think THAT'S enough?", "say")]),
     S("S38", 224, 8, "fsRise",
-      "Deku rises. His hood falls back, his eyes glow green, lightning surges, and Blackwhip coils around his arms.",
+      "Deku rises (hood already down since S15). His eyes glow green, lightning surges, his torn cape whips out, and Blackwhip coils around his arms.",
       [(2, "crackle", {}), (4, "crackle_big", {})],
       [(3, "deku", "Kacchan... let's finish this.", "say")]),
     S("S39", 232, 8, "fsRise",
