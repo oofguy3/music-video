@@ -64,7 +64,7 @@ def post_for(shot: dict, t0: float) -> dict:
             for t, *_ in inv:
                 k += [[t, 1, "step"], [t + 2 / FPS, 0, "step"]]
             post["invert"] = k
-            post["rgbSplit"] = [[inv[0][0], 0], [inv[0][0] + 2 / FPS, 26, "step"], [inv[0][0] + 0.6, 0, "smooth"]]
+            post["rgbSplit"] = [[inv[0][0], 0], [inv[0][0] + 2 / FPS, 14, "step"], [inv[0][0] + 0.4, 0, "smooth"]]
     return post
 
 
@@ -98,7 +98,9 @@ def main() -> None:
             {"type": "fade_to_black", "t": round(end - 1.0, 4), "dur": "1.06s"},
         ],
     }
-    OUT.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
+    tmp = OUT.with_suffix(".json.tmp")
+    tmp.write_text(json.dumps(spec, indent=1, ensure_ascii=False) + "\n")
+    tmp.replace(OUT)  # atomic: renders running in parallel never see a half-written file
     print(f"wrote {OUT.relative_to(ROOT)}: {len(timeline)} shots, end {end:.2f} s")
 
 
