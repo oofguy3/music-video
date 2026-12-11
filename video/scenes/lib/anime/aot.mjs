@@ -1,11 +1,12 @@
 // The 'levi' and 'mikasa' fighters of the fight-vs video and their wire-grapple gear. These are OUR OWN
 // original character designs (two officers of a fictional sky-patrol unit), drawn in code on the shared rig;
 // the names are only the slot identifiers the shot plan uses. Nothing is traced or copied; no emblems.
-//   'levi' (160 cm, the shortest): a compact, stern veteran. Short silver-white hair swept up and back into
-//     a crest with one loose forelock; narrow steel-blue eyes, heavy lids, faint tired lines; a burgundy
-//     shoulder mantle and short capelet with a brass clasp. Holds his blades in a REVERSE grip.
+//   'levi' (160 cm, the shortest): a compact, stern veteran. Short black hair, a sleek flat top with curtain
+//     bangs parted in the middle (the parting shows as a small V of forehead); narrow steel-blue eyes, heavy
+//     lids, faint tired lines; a dark-green shoulder mantle and short capelet with a brass clasp. Holds his
+//     blades in a REVERSE grip.
 //   'mikasa' (170 cm): calm and quick. Plum-black hair in a high ponytail with long side locks; violet-grey
-//     eyes; a long cobalt scarf wrapped at the throat, its two tails streaming as cloth (scarfUp pulls it up
+//     eyes; a long red scarf wrapped at the throat, its two tails streaming as cloth (scarfUp pulls it up
 //     over her chin). Holds her blades FORWARD; forearm-mounted lance launchers (spears) for one sequence.
 //   Shared uniform: an ivory cropped field jacket with charcoal piping, a diagonal leather strap, black
 //   gloves, charcoal trousers, black knee boots with steel toe caps.
