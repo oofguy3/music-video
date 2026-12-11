@@ -619,6 +619,8 @@ const S53 = { x: 2900, gy: 930, sc: 0.3 };
 const MIK_TW = { bladeStance: { sR: 0.9, eR: 1.2, wR: 0.9, sL: 1.45, eL: 0.7, wL: 0.8, expr: 'determined' } };
 const mPose = (name, o = {}) => ({ ...pose(name), ...(MIK_TW[name] || {}), ...o });
 const SNAP_BLADE = { base: [-151, -198], tip: [-225, -280], f: 0.5 };   // slashA's right blade (scale 0.3, facing -1)
+// where each clang meets his bracer: 62% along the right blade of that strike's pose (measured; scale 0.3, facing -1)
+const CLANG_AT = { 1: [-186, -257], 2: [-165, -277] };
 
 function s53(g, t, F, P, S) {
   const { ctx } = g;
@@ -656,7 +658,7 @@ function s53(g, t, F, P, S) {
   // Mikasa: ready -> strike (snapped in) -> follow-through; after the snap, the spin and the kick
   const ready = mPose('bladeStance');
   const sA1 = pose('slashA', { gaR: 0.25 });
-  const sA2 = pose('slashA', { rot: 0.1, gaR: 0.65, lean: 0.38 });
+  const sA2 = pose('slashA', { rot: -0.15, gaR: 0.5 });
   const sC = pose('slashC');
   const sA3 = pose('slashA', { rot: -0.08, gaR: -0.2 });
   const sA4 = pose('slashA');
@@ -750,7 +752,7 @@ function s53(g, t, F, P, S) {
   // contacts: sparks on each clang, the snap, the kick
   for (const [et, sd] of [[eC1, 1], [eC2, 2]]) {
     if (!reached(t, et) || t > et + 0.6) continue;
-    const at = add([xMAt(et), gy], [-195, -247]);
+    const at = add([xMAt(et), gy], CLANG_AT[sd]);
     FX.metalSparks(ctx, at[0], at[1], { t, t0: et, dir: -2.3, n: 24, seed: 50 + sd, spread: 1.9, speed: 520, size: 0.55 });
     const fh = fIn(t, et);
     if (fh >= 0 && fh < 4) K.twinkle(ctx, at[0], at[1], 46 * (1 - fh / 5), { rot: 0.3 + sd, color: '#FFFFFF', glow: '#FFF3B0' });
