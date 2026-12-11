@@ -601,6 +601,8 @@ function s58(g, t, F, P, S) {
   const { ctx } = g;
   const T0 = S.t0;
   const frz = cue(P, 'freeze', 0) ?? T0 + 0.8, boom = cue(P, 'explode_l', 0) ?? T0 + 1.0, shat = cue(P, 'shatter', 0) ?? T0 + 1.067;
+  const grinT = boom + 0.22;                                      // punch in on the payoff
+  if (reached(t, grinT)) { s58Grin(g, t, P, S, boom, shat, grinT); return; }
   const bo = boilOf(t);
   const sc = ST.sc, bx = ST.baku;
   const lineT = (P.lines && P.lines[0] && P.lines[0][0]) ?? T0 + 0.2;
@@ -694,6 +696,29 @@ function s58(g, t, F, P, S) {
   drawLines(g, t, P, S, { bakugo: headOf(V, BA) }, { sayAt: { bakugo: [560, 160] } });
 }
 
+/**
+ * S58's payoff, the last 12 frames: a punch-in on Bakugo's grin. His blast still rolls off to the right where Naoya
+ * went, lighting his face from that side; cel shards drift down at the edges; the balloon stays up.
+ */
+function s58Grin(g, t, P, S, boom, shat, grinT) {
+  const { ctx } = g;
+  const bo = boilOf(t);
+  const k = span(t, grinT, S.t1);
+  city.view(ctx, 'street_side', { cam: shaken(camAt(318 - 24 * k, 610, 3.0 + 0.2 * k), jolt(t, grinT, 10, 0.1, 5)), t, seed: 3 });
+  FX.explosion(ctx, 1690, 600, 330, { t, t0: boom, seed: 58, size: 'big' });
+  glow(ctx, 1560, 620, 780, '#FF8A2A', 0.45 * (1 - 0.4 * k));
+  const cx = 1140 - 22 * k, cy = 650, r = 280 + 16 * k;
+  const F = drawFace(ctx, 'bakugo', cx, cy, r, {
+    expression: 'grin', turn: 0.3, look: [0.6, 0.02], tilt: -0.05, t, boil: bo, glowEyes: 0.55, sweat: 0.6, dirt: 0.45,
+    light: [1, -0.15], wind: [-0.6, -0.2],
+  });
+  glass(ctx, { t, t0: shat, x: 230, y: -60, n: 9, seed: 588, speed: 280, angle: 1.35, spread: 1.4, size: 22, gravity: 900, life: 1.8 });
+  glass(ctx, { t, t0: shat, x: 1780, y: -80, n: 7, seed: 589, speed: 240, angle: 1.95, spread: 1.2, size: 20, gravity: 900, life: 1.8 });
+  K.concentrationLines(ctx, { cx, cy: cy - 40, n: 100, inner: r * 1.7, outer: 2400, color: PAPER, alpha: 0.3, seed: 581, boil: bo });
+  ash(ctx, t, 59, 0.9);
+  drawLines(g, t, P, S, { bakugo: [cx - r * 0.35, F.top] }, { sayAt: { bakugo: [470, 160] } });
+}
+
 // ============================================================================================ S59
 // Levi's SPIN on the boulevard. The zip fires his hook into the right-hand facade and he swings down out of the sun's
 // side; on the spin cue he becomes a cyclone of blade arcs that drills down onto the street, grinds the asphalt in a
@@ -781,7 +806,8 @@ function s59(g, t, F, P, S) {
   const dOpt = { x: dPos[0], y: dPos[1], scale: dSc, facing: 1, t, boil: bo, wind: [-0.7, -0.3], expression: dExpr };
   const costume = t >= hitT ? DEKU_B : DEKU_A;
   const dPose = dRot ? { ...dp, rot: (dp.rot || 0) + dRot } : dp;
-  const DA = drawFighter(ctx, 'deku', dPose, { ...dOpt, ...costume, anchor: t >= hitT && t < crashT ? 'pelvis' : 'feet', sweat: 0.4 });
+  const dirt = t < hitT ? DEKU_A.dirt : lerp(DEKU_A.dirt, DEKU_B.dirt, outCubic(span(t, hitT, hitT + 0.2)));
+  const DA = drawFighter(ctx, 'deku', dPose, { ...dOpt, ...costume, dirt, anchor: t >= hitT && t < crashT ? 'pelvis' : 'feet', sweat: 0.4 });
   cowl(ctx, DA, t, { seed: 7, level: t < hitT ? 0.45 : 0.25, alpha: t < hitT ? 1 : 0.6 });
   if (spinning) FX.spinCyclone(ctx, cyP[0], cyP[1], cR, cH, { t, t0: spinT, seed: 7, part: 'front', speed: 2.8 });
 
@@ -803,8 +829,18 @@ function s59(g, t, F, P, S) {
     FX.metalSparks(ctx, c[0] + 20 * hs, c[1], { t, t0: hitT, dir: Math.PI + 0.3, n: 22, seed: 594, speed: 900, size: 0.9 });
   }
   if (t >= hitT) {
-    const hp = w3(D1.X, 1.1, D1.Z);
-    scraps(ctx, { t, t0: hitT, x: hp[0], y: hp[1], n: 12, seed: 595, speed: 520, angle: Math.PI + 0.25, spread: 1.6, size: 14, life: 1.1, fall: 360 });
+    const hp = w3(D1.X, 1.1, D1.Z), hs = s3(D1.Z) / 0.2;
+    scraps(ctx, { t, t0: hitT, x: hp[0], y: hp[1], n: 14, seed: 595, speed: 560, angle: Math.PI + 0.25, spread: 1.7, size: 15 * hs, life: 1.2, fall: 360 });
+    scraps(ctx, { t, t0: hitT + 1 / FPS, x: hp[0] + 10 * hs, y: hp[1] + 30 * hs, n: 10, seed: 599, speed: 420, angle: -2.2, spread: 2.2, size: 10 * hs, colors: ['#2F5A3A', '#1E3B27', '#141A17'], life: 1.3, fall: 300 });
+    dustBurst(ctx, t, hitT, hp[0] + 20 * hs, hp[1] + 10 * hs, 55 * hs, { seed: 590, grow: 0.18, life: 0.6, alpha: 0.6, flat: 0.2 });
+    // torn bits shed from him as he tumbles across the street (spawned where he was, so they stay put)
+    for (let i = 0; i < 3; i++) {
+      const tk = hitT + 0.08 + i * 0.09;
+      if (t < tk || tk >= crashT) continue;
+      const k = span(tk, hitT, crashT), e = 1 - (1 - k) ** 1.5;
+      const sp = w3(lerp(D1.X, WALL.X, e), lerp(0.9, WALL.Y, k) + 1.0 * Math.sin(Math.PI * k), lerp(D1.Z, WALL.Z, e));
+      scraps(ctx, { t, t0: tk, x: sp[0], y: sp[1], n: 4, seed: 580 + i, speed: 150, angle: 0.4, spread: 2.4, size: 9 * hs, life: 1.0, fall: 220 });
+    }
   }
   // the crash: dust, rubble and glass off the facade
   if (t >= crashT) {
@@ -1433,7 +1469,7 @@ function s65(g, t, F, P, S) {
   if (shot === 'naoya') {
     // the third close-up is its own set-up: from under Bakugo's chin, Naoya diving head first out of the sky
     NA = s65NaoyaCU(ctx, ts, bo, span(t, b(11), sil));
-    focus = [720, 640];
+    focus = [760, 560];
   } else {
   const cam = shaken(camAt(...cv), sumJ(jolt(t, zipL, 8, 0.1, 1), jolt(t, zipM, 8, 0.1, 2), jolt(t, aft, 6, 0.1, 3)));
   const V = city.view(ctx, 'wide_boulevard', { cam, t: ts, seed: 1 });
@@ -1500,19 +1536,19 @@ function s65(g, t, F, P, S) {
   drawLines(g, t, P, S, {});
 }
 
-/** S65's close-up on Naoya's palm (screen space): he dives head first out of the dusk sky, two 24-fps afterimages up
- *  the dive line, his palm creeping down at the tips of Bakugo's hair; Bakugo glares up at it. k 0..1 across the shot. */
+/** S65's close-up on Naoya's palm, looking up the boulevard from under Bakugo's chin: Naoya dives head first out of
+ *  the dusk sky above the street, two 24-fps afterimages up his dive line, his palm creeping down at the side of
+ *  Bakugo's hair; Bakugo glares up at it. Both faces stay clear. k 0..1 across the shot (screen space). */
 function s65NaoyaCU(ctx, ts, bo, k) {
-  const V = city.view(ctx, 'sky_between', { cam: camAt(1010 - 30 * k, 520 + 20 * k, 1.12), t: ts, seed: 2 });
-  V.front(ctx);
-  const sc = 0.66;
-  const at = [1225 - 30 * k, 262 + 28 * k];
-  const target = [lerp(808, 792, k), lerp(300, 342, k)];
-  const p = reach(pose('palmTouch', { air: 1, rot: 1.3 }), 'handR', target, { who: 'naoya', x: at[0], y: at[1], anchor: 'pelvis', scale: sc, facing: -1, palm: true });
+  city.view(ctx, 'wide_boulevard', { cam: camAt(990 - 20 * k, 250 + 15 * k, 1.5 + 0.05 * k), t: ts, seed: 1 });
+  const sc = 0.85;
+  const at = [1350 - 25 * k, 330 + 22 * k];
+  const target = [lerp(932, 916, k), lerp(412, 438, k)];
+  const p = reach(pose('palmTouch', { air: 1, rot: 1.1 }), 'handR', target, { who: 'naoya', x: at[0], y: at[1], anchor: 'pelvis', scale: sc, facing: -1, palm: true });
   const o = { x: at[0], y: at[1], anchor: 'pelvis', scale: sc, facing: -1, ...NAOYA, t: ts, boil: bo, wind: [0.9, -0.9] };
-  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 150, y: at[1] - 105 }, 0.22);
-  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 75, y: at[1] - 52 }, 0.36);
+  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 130, y: at[1] - 92 }, 0.2);
+  ghost(ctx, 'naoya', p, { ...o, x: at[0] + 65, y: at[1] - 46 }, 0.34);
   const NA = drawFighter(ctx, 'naoya', p, { ...o, expression: 'smirk' });
-  drawFace(ctx, 'bakugo', 700, 720, 250, { expression: 'angry', look: [0.55, -0.9], turn: 0.28, tilt: -0.14, t: ts, boil: bo, glowEyes: 0.85, sweat: 0.7, dirt: 0.45, wind: [-0.3, -0.4] });
+  drawFace(ctx, 'bakugo', 600, 830, 240, { expression: 'angry', look: [0.65, -0.85], turn: 0.3, tilt: -0.12, t: ts, boil: bo, glowEyes: 0.85, sweat: 0.7, dirt: 0.45, wind: [-0.3, -0.4] });
   return NA;
 }

@@ -404,9 +404,9 @@ const splitX = (y) => SPL[0] + SLANT * y;
 const VS_CAST = [
   { who: 'bakugo', side: -1, x: 625, y: 245, r: 240, turn: 0.32, expression: 'grin', name: 'BAKUGO', plate: [600, 570], dt: 0.2 },
   { who: 'deku', side: -1, x: 375, y: 690, r: 262, turn: 0.28, expression: 'determined', name: 'DEKU', plate: [420, 1030], dt: 0.1, hood: 'down' },
-  { who: 'mikasa', side: 1, x: 1455, y: 215, r: 235, turn: -0.3, expression: 'determined', name: 'MIKASA', plate: [1400, 530], dt: 0.4 },
+  { who: 'mikasa', side: 1, x: 1470, y: 192, r: 232, turn: -0.3, expression: 'determined', name: 'MIKASA', plate: [1405, 505], dt: 0.4 },
   { who: 'naoya', side: 1, x: 1765, y: 640, r: 235, turn: -0.32, expression: 'smirk', name: 'NAOYA', plate: [1725, 955], dt: 0.5 },
-  { who: 'levi', side: 1, x: 1235, y: 728, r: 262, turn: -0.3, expression: 'neutral', name: 'LEVI', plate: [1215, 1040], dt: 0.3 },
+  { who: 'levi', side: 1, x: 1232, y: 738, r: 258, turn: -0.3, expression: 'neutral', name: 'LEVI', plate: [1215, 1040], dt: 0.3 },
 ];
 
 function panelPath(ctx, side) {
@@ -430,7 +430,7 @@ function heroPanel(ctx, t, tI, rise, bo) {
   ctx.fillStyle = gr; ctx.fillRect(-80, -80, 1400, 1240);
   FX.speedBackground(ctx, { t, angle: 0, colors: ['#03100A', '#0C3620', '#2E7A43'], seed: 2, speed: 1300 + 2600 * rise, alpha: 0.85, w: 1260 });
   glow(ctx, 170, 170, 700, '#FF6A00', 0.22 + 0.12 * rise);
-  for (const [i, ex, ey, er, per, off] of [[0, 860, 150, 120, 1.1, 0], [1, 110, 860, 140, 1.3, 0.45], [2, 640, 300, 90, 0.9, 0.7]]) {
+  for (const [i, ex, ey, er, per, off] of [[0, 1085, 80, 120, 1.1, 0], [1, 110, 120, 140, 1.3, 0.45], [2, 935, 320, 90, 0.9, 0.7]]) {   // in the gaps the busts leave
     const n = Math.floor((t - tI - off) / per);
     const t0 = tI + off + n * per;
     FX.explosion(ctx, ex, ey, er, { t, t0, seed: 30 + i * 7 + n * 3, size: 'blast', debris: false, ring: false, alpha: 0.9 });
@@ -444,12 +444,12 @@ function trioPanel(ctx, t, tI, rise, bo) {
   ctx.fillStyle = gr; ctx.fillRect(600, -80, 1400, 1240);
   FX.speedBackground(ctx, { t, angle: Math.PI, colors: ['#050A12', '#122C44', '#4D93B4'], seed: 3, speed: 1300 + 2600 * rise, alpha: 0.85, x: 640, w: 1280 });
   FX.filmStrip(ctx, { t, seed: 3, y: 180, speed: 1400 + 1800 * rise, frames: 4, h: 140, angle: SLANT * -0.9, alpha: 0.6, dir: -1 });
-  FX.filmStrip(ctx, { t, seed: 5, y: 905, speed: 1700 + 1800 * rise, frames: 5, h: 120, angle: SLANT * -0.9, alpha: 0.5, dir: 1 });
+  FX.filmStrip(ctx, { t, seed: 5, y: 430, speed: 1700 + 1800 * rise, frames: 5, h: 120, angle: SLANT * -0.9, alpha: 0.5, dir: 1 });
   for (let i = 0; i < 3; i++) {                      // steel: blade trails sweeping through, sparks where they meet
     const per = 0.8 + 0.15 * i, off = 0.15 + 0.3 * i;
     const n = Math.floor((t - tI - off) / per);
     const t0 = tI + off + n * per;
-    const cx = 1150 + 620 * H(70 + i, n, 1), cy = 160 + 760 * H(70 + i, n, 2), r = 220 + 160 * H(70 + i, n, 3);
+    const cy = 50 + 400 * H(70 + i, n, 2), cx = splitX(cy) + 40 + 120 * H(70 + i, n, 1), r = 150 + 120 * H(70 + i, n, 3);   // by the seam, where it shows
     const a0 = TAU * H(70 + i, n, 4);
     FX.slashArc(ctx, cx, cy, r, a0, a0 + 2.2 * (H(70 + i, n, 5) < 0.5 ? 1 : -1), { t, t0, width: 30, life: 0.36, alpha: 0.85 });
     FX.metalSparks(ctx, cx + Math.cos(a0 + 1.1) * r, cy + Math.sin(a0 + 1.1) * r, { t, t0: t0 + 0.04, n: 12, seed: 80 + i + n, speed: 900, size: 0.8 });

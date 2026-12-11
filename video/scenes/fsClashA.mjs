@@ -873,24 +873,52 @@ function s14(g, t, F, P, S) {
 // knocks Deku back in a skid.
 
 // Levi's reverse-grip blades trail along his forearms, so each strike turns the blade out in the hand (ga, the
-// rig's blade angle) to bring its edge onto Deku's guard. rel: the contact point on that blade (at fraction f
-// from the handle), relative to Levi's feet at scale 0.3 facing -1, measured from the rig for exactly these
-// poses; Levi stands so that it lands ~80 px in front of Deku, where the gauntlet meets it on the cue.
+// rig's blade angle) to bring its edge onto Deku's guard. The contact point is at fraction f from the handle along
+// that blade (the rig's bladeR / bladeL anchors on the cue frame, see s15Contact); Levi stands so that it lands
+// ~80 px in front of Deku, where the gauntlet meets it on the cue, and the sparks fly from exactly there.
 const S15_STRIKES = [
-  { cue: ['clang', 0], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 30, dir: -2.4, rel: [-212, -174] },
-  { cue: ['clang', 1], lp: 'slashB', blade: 'L', ga: -0.8, f: 0.7, hand: 'L', push: 30, dir: -1.9, rel: [-131, -252] },
-  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', ga: -2.4, f: 0.62, hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 }, rel: [-211, -242] },
-  { cue: ['clang', 3], lp: 'slashA', blade: 'R', ga: 2.4, f: 0.6, hand: 'L', push: 32, dir: -2.1, rel: [-194, -225] },
-  { cue: ['slash', 0], lp: 'slashC', blade: 'R', ga: 0, f: 0.3, hand: null, push: 26, rel: [-120, -214] },
-  { cue: ['clang', 4], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 105, dir: -2.3, big: true, rel: [-212, -174] },
+  { cue: ['clang', 0], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 30, dir: -2.4 },
+  { cue: ['clang', 1], lp: 'slashB', blade: 'L', ga: -0.8, f: 0.7, hand: 'L', push: 30, dir: -1.9 },
+  { cue: ['clang', 2], lp: 'xSlash', blade: 'R', ga: -2.4, f: 0.62, hand: 'R', push: 30, dir: -2.6, o: { air: 0, rot: 0.15 } },
+  { cue: ['clang', 3], lp: 'slashA', blade: 'R', ga: 2.4, f: 0.6, hand: 'L', push: 32, dir: -2.1 },
+  { cue: ['slash', 0], lp: 'slashC', blade: 'R', ga: 0, f: 0.3, hand: null, push: 26 },
+  { cue: ['clang', 4], lp: 'slashA', blade: 'R', ga: 3.14, f: 0.62, hand: 'R', push: 105, dir: -2.3, big: true },
 ];
 const strikePose = (h) => { const p = pose(h.lp, h.o || {}); const k = 'ga' + h.blade; return { ...p, [k]: (p[k] || 0) + h.ga }; };
+const S15_LEVI = { scale: 0.3, facing: -1, wind: [0.6, -0.2] };
+
+/** Anchors of a fighter drawn on a 4x4 scratch canvas: never composited, its state reset on every use. */
+let SCRATCH = null;
+function anchorsOf(g, who, p, o) {
+  if (!SCRATCH) SCRATCH = g.createCanvas(4, 4).getContext('2d');
+  SCRATCH.save();
+  SCRATCH.setTransform(1, 0, 0, 1, 0, 0);
+  const a = drawFighter(SCRATCH, who, p, o);
+  SCRATCH.restore();
+  return a;
+}
+/** Where a strike's blade meets Deku's guard, relative to Levi's feet: read off the rig's real blade anchors in
+ *  the strike pose at the cue frame's time (the pose Levi holds on that frame). Keyed by every input. */
+const CONTACT = new Map();
+function s15Contact(g, h, tc) {
+  const key = `${h.i}|${tc}`;
+  let c = CONTACT.get(key);
+  if (!c) {
+    const a = anchorsOf(g, 'levi', strikePose(h), { x: 0, y: 0, t: tc, ...S15_LEVI });
+    const bl = a && a['blade' + h.blade];
+    c = bl ? mixP(bl[0], bl[1], h.f) : [-200, -200];
+    if (CONTACT.size > 64) CONTACT.clear();
+    CONTACT.set(key, c);
+  }
+  return c;
+}
 
 function s15(g, t, F, P, S) {
   const { ctx } = g;
   const T0 = S.t0;
   const bo = boilOf(t);
   const hits = S15_STRIKES.map((s, i) => ({ ...s, i, time: cue(P, s.cue[0], s.cue[1]) ?? T0 + 0.4 * i }));
+  for (const h of hits) h.rel = h.hand ? s15Contact(g, h, fr(h.time) / FPS) : null;
   const slashT = hits[4].time, lastT = hits[5].time;
 
   // positions: Deku gives ground at every hit; Levi presses after him
@@ -902,8 +930,8 @@ function s15(g, t, F, P, S) {
   const gapKeys = hits.map((h) => [h.time, h.hand ? 80 - h.rel[0] : 205]);
   const xLAt = (tt) => xDAt(tt) + keyed(gapKeys, tt)[0];
   const xD = xDAt(t), xL = xLAt(t);
-  const gy = 930, sc = 0.3;
-  for (const h of hits) h.at = [xLAt(h.time) + h.rel[0], gy + h.rel[1]];
+  const gy = 930, sc = S15_LEVI.scale;
+  for (const h of hits) h.at = h.rel ? [xLAt(h.time) + h.rel[0], gy + h.rel[1]] : null;
 
   // cuts: A (two clangs), B (two clangs, tight dutch), C (the slash and the last clang)
   const cutB = hits[2].time, cutC = slashT;

@@ -2,9 +2,10 @@
 //   S37 Low across the crater floor: Bakugo, face down, pushes himself up; a palm pop off the ground (spark) kicks him
 //       up onto one knee, grinning ("...Hah. You think THAT'S enough?"); a bigger pop in his raised palm (spark); he
 //       stands as the camera tilts up with him, his palms crackling hotter, and both palms blow out (explode_s).
-//   S38 Deku on one knee, hood up, head bowed; he rises; Full Cowl flickers on (crackle); he lifts his head ("Kacchan...
-//       let's finish this."); on the surge (crackle_big) the hood blows back, his eyes flare green, lightning bursts off
-//       him and Blackwhip lashes out of both forearms and coils around his arms; a snap zoom, rubble lifting, a push in.
+//   S38 Deku on one knee, head bowed (hood down, as since S15); he rises; Full Cowl flickers on (crackle); he lifts his
+//       head ("Kacchan... let's finish this."); on the surge (crackle_big) his eyes flare green, lightning bursts off
+//       him, his torn cape whips out behind him and Blackwhip lashes out of both forearms and coils around his arms; a
+//       snap zoom, rubble lifting, a push in.
 //   S39 Low angle against the dusk sky, back to back: Deku facing left, Bakugo right. Wind (a gust on the cue), rubble
 //       lifting off the ground, green arcs and orange sparks swirling up between them; Bakugo looks back over his
 //       shoulder ("Don't slow me down, Deku!").
@@ -395,10 +396,11 @@ function s37(g, t, F, P, S) {
 }
 
 // ============================================================================================ S38
-// Deku on one knee in the crater, hood up, head bowed, his fist in the grit; green sparks flicker over the knuckles.
-// He rises; Full Cowl flickers on with the crackle and the grit jumps; he lifts his head, eyes glinting under the hood
-// ("Kacchan... let's finish this."). On crackle_big the lightning surges: a snap zoom, a green flash and shock ring, the
-// hood blows back, his eyes flare, Blackwhip lashes out of both forearms and coils around his arms, rubble lifts.
+// Deku on one knee in the crater, head bowed (his hood down, as it has been since S15), his fist in the grit; green
+// sparks flicker over the knuckles. He rises; Full Cowl flickers on with the crackle and the grit jumps; he lifts his
+// head, eyes glinting ("Kacchan... let's finish this."). On crackle_big the lightning surges: a snap zoom, a green flash
+// and shock ring, his eyes flare, the torn cape whips out behind him, Blackwhip lashes out of both forearms and coils
+// around his arms, rubble lifts.
 
 const D38 = 0.9;
 const D_KNEEL = pose('kneel', { lean: 0.35, neck: 0.25, head: 0.45, sR: 0.9, eR: 0.3, handR: 'fist', sL: 0.5, eL: 0.9, handL: 'open', lookY: 0.6, expr: 'neutral' });
@@ -449,10 +451,9 @@ function s38(g, t, F, P, S) {
   const pel = restOn('deku', p, px, gy, D38, 1);
   const glowE = surged ? clamp(0.65 + (t - big) / 0.08) * (0.92 + 0.08 * Math.sin(t * 29)) : 0.35 * smooth(span(t, cr, big - 0.1));
   const level = surged ? lerp(0.8, 0.5, smooth(span(t, big, big + 0.8))) : t >= cr ? 0.22 + 0.12 * smooth(span(t, cr, big)) : 0;
-  const gust = surged ? Math.exp(-(t - big) / 0.5) : 0;
-  const wind = [-0.5 - 1.3 * gust - 0.15 * Math.sin(t * 1.9), -0.12 - 0.9 * gust];
-  const hood = surged ? 'down' : 'up';
-  const o = { x: pel[0], y: pel[1], anchor: 'pelvis', scale: D38, facing: 1, ...DEKU, hood, t, boil: bo, wind, glowEyes: glowE, sweat: 0.2 };
+  const gust = surged ? Math.exp(-(t - big) / 0.55) : 0;
+  const wind = [-0.5 - 2.0 * gust - 0.15 * Math.sin(t * 1.9) - 0.25 * (surged ? 1 : 0), -0.12 - 1.1 * gust];
+  const o = { x: pel[0], y: pel[1], anchor: 'pelvis', scale: D38, facing: 1, ...DEKU, t, boil: bo, wind, glowEyes: glowE, sweat: 0.2 };
   const J = joints('deku', p, o);
 
   ctx.save();
@@ -461,7 +462,7 @@ function s38(g, t, F, P, S) {
   ctx.fillStyle = 'rgba(12,6,20,0.4)';
   ctx.beginPath(); ctx.ellipse(pel[0] + 260, gy + 6, 400, 30, 0, 0, TAU); ctx.fill();
   // the green aura behind him once he is powered
-  if (t >= cr) glow(ctx, J.neck[0], J.neck[1] + 120, 420 + 260 * gust, GREEN, (surged ? 0.32 + 0.3 * gust : 0.1) * (0.85 + 0.15 * Math.sin(t * 23)));
+  if (t >= cr) glow(ctx, J.neck[0], J.neck[1] + 120, 420 + 200 * gust, GREEN, (surged ? 0.2 + 0.16 * gust : 0.1) * (0.85 + 0.15 * Math.sin(t * 23)));
   liftDebris(ctx, t, big, { seed: 383, n: 18, x0: pel[0] - 520, x1: pel[0] + 520, gy, speed: [90, 260], size: [6, 22], wind: -40, life: 2.2 });
   // Blackwhip: the far halves of the coils, behind the arms
   if (surged) {
@@ -469,22 +470,19 @@ function s38(g, t, F, P, S) {
     whipCoil(ctx, t, big, [J.elbowR, J.wristR], 'back', { seed: 385, width: 26 });
   }
   const A = drawFighter(ctx, 'deku', p, o);
-  // the hood blowing back on the surge: a dark cloth smear over the back of the head
-  if (fs >= 0 && fs < 3 && A) {
-    const hr = A.headR, hc = A.head, k = fs / 3;
+  // the cape whipping out behind him on the surge: streaks trailing off its ragged edge
+  if (fs >= 0 && fs < 8 && A) {
+    const k = fs / 8, x0 = Math.min(A.shoulderL[0], A.pelvis[0]) - 60, y0 = A.shoulderL[1], y1 = A.pelvis[1] + 160;
     ctx.save();
-    ctx.translate(hc[0], hc[1]); ctx.rotate(-0.5 - 0.9 * k);
-    ctx.beginPath();
-    ctx.ellipse(-hr * 0.4, -hr * 0.3, hr * (1.35 - 0.2 * k), hr * (0.95 - 0.3 * k), 0, Math.PI * 0.95, Math.PI * 2.05);
-    ctx.quadraticCurveTo(-hr * 1.6, hr * 0.2, -hr * 2.4, -hr * 0.1);
-    ctx.closePath();
-    ctx.fillStyle = '#2B2A26'; ctx.fill(); ctx.lineWidth = 5; ctx.strokeStyle = INK; ctx.stroke();
-    ctx.restore();
-    ctx.strokeStyle = 'rgba(30,28,26,0.55)'; ctx.lineCap = 'round';
-    for (let i = 0; i < 5; i++) {
-      const y = hc[1] - hr * 0.8 + hr * 0.35 * i, x = hc[0] - hr * 1.2;
-      ctx.lineWidth = 4 + 3 * H(386, i, 1); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - hr * (1.5 + H(386, i, 2)), y - hr * 0.5); ctx.stroke();
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 9; i++) {
+      const y = lerp(y0, y1, (i + 0.5 * H(386, i, 3)) / 9) - 60 * k, L = (180 + 240 * H(386, i, 2)) * (1 - 0.5 * k);
+      const x = x0 - 40 * H(386, i, 1) - 120 * k;
+      ctx.strokeStyle = i % 3 ? `rgba(26,25,22,${(0.6 * (1 - k)).toFixed(3)})` : `rgba(184,255,208,${(0.5 * (1 - k)).toFixed(3)})`;
+      ctx.lineWidth = i % 3 ? 7 + 5 * H(386, i, 4) : 3;
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x - L, y - L * 0.32); ctx.stroke();
     }
+    ctx.restore();
   }
   if (A) {
     // green sparks over the knuckles before he is up; the cowl once it ignites
@@ -516,7 +514,7 @@ function s38(g, t, F, P, S) {
           const from = i % 2 ? A.chest : (i % 4 === 0 ? A.shoulderL : A.shoulderR), L = 420 + 260 * H(391, i + b * 7, 2);
           K.lightning(ctx, from[0], from[1], from[0] + Math.cos(a) * L, from[1] + Math.sin(a) * L * 0.9, { seed: 392 + i * 5 + b, boil: b, width: 8, color: GREEN_CORE, glow: GREEN, branches: 3, alpha: u });
         }
-        K.shockRing(ctx, A.chest[0], A.chest[1], 60 + 760 * outCubic(dt / 0.45), { width: 30 * u + 4, color: GREEN_HI, alpha: u, halo: 0.5 });
+        K.shockRing(ctx, A.chest[0], A.chest[1], 60 + 760 * outCubic(dt / 0.45), { width: 26 * u + 4, color: GREEN_HI, alpha: 0.85 * u, halo: 0.25 });
       }
       groundRing(ctx, t, big, pel[0], gy, 60, 760, { dur: 0.4, squash: 0.16, width: 18, color: GREEN_HI });
       dustBurst(ctx, t, big, pel[0] - 300, gy - 20, 170, { seed: 393, life: 1.0, alpha: 0.65, grow: 0.3 });
@@ -532,10 +530,16 @@ function s38(g, t, F, P, S) {
 
   ash(ctx, t, 381, 0.85, 46, surged ? -140 : 40);
   sunWash(ctx, 0.14);
-  if (surged && t - big < 0.3) K.concentrationLines(ctx, { cx: 930, cy: 420, n: 110, inner: 430, outer: 2300, color: '#FFFFFF', alpha: 0.45 * (1 - (t - big) / 0.3), seed: 395, boil: boilOf(t, 15) });
+  if (surged && t - big < 0.3) K.concentrationLines(ctx, { cx: 930, cy: 420, n: 110, inner: 430, outer: 2300, color: '#FFFFFF', alpha: 0.3 * (1 - (t - big) / 0.3), seed: 395, boil: boilOf(t, 15) });
   vignette(ctx, 0.42);
-  FX.impactFlash(ctx, { t, t0: big, color: '#B8FFD0', dur: 0.2, alpha: 0.7 });
+  FX.impactFlash(ctx, { t, t0: big + 2 / FPS, color: '#B8FFD0', dur: 0.15, alpha: 0.35 });
   FX.impactFlash(ctx, { t, t0: cr, color: '#B8FFD0', dur: 0.1, alpha: 0.25 });
+  // the surge's two impact frames: his silhouette in ink on paper, then negative
+  const chestS = A ? N.scr(A.chest) : [930, 540];
+  impactBW(ctx, t, big, { at: chestS, seed: 396, frames: 2, neg: [false, true], inner: 230, n: 58 }, (ink) => {
+    N.apply(ctx);
+    drawFighter(ctx, 'deku', p, { ...o, silhouette: ink });
+  });
   const head = A ? N.scr(A.head) : null;
   drawLines(g, t, P, S, { deku: head }, { sayAt: { deku: [1460, 190] } });
 }
@@ -546,7 +550,7 @@ function s38(g, t, F, P, S) {
 // rubble lifts off the ground and floats up, green arcs and orange sparks swirl up together between them. Bakugo looks
 // back over his shoulder: "Don't slow me down, Deku!". A slow push in with a slight roll.
 
-const S39S = 1.0;
+const S39S = 0.94;
 const D39 = pose('stance', { lean: 0.06, head: 0.02, lookX: 0.25, expr: 'determined' });
 const B39 = pose('stance', { lean: 0.1, handR: 'claw', handL: 'claw', sR: 0.75, eR: 1.6, wR: 0.9, sL: 1.15, eL: 1.0, wL: 0.9, expr: 'grin' });
 const B39_LOOK = pose('lookBack', { handR: 'claw', handL: 'claw', lookY: -0.05, expr: 'shout' });
@@ -562,7 +566,7 @@ function s39(g, t, F, P, S) {
   const rot = lerp(-0.02, 0.015, k);
   const d = jolt(t, wT, 5, 0.2, 391);
   const zN = lerp(1.0, 1.08, k);
-  const N = nearCam([965, 1000 - lerp(500, 490, k) / zN], zN, rot, d);
+  const N = nearCam([965, 1000 - lerp(515, 505, k) / zN], zN, rot, d);
   const V = backdrop(ctx, t, shaken({ x: -100, y: lerp(-560, -600, k), zoom: lerp(1.4, 1.46, k), rot }, mixP([0, 0], d, 0.4)));
   void V;
   const gustK = smooth(span(t, wT, wT + 0.35));
