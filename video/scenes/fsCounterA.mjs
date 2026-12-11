@@ -870,7 +870,7 @@ function s44(g, t, F, P, S) {
 const S45 = { deku: [930, 1000] };
 
 function s45Levi(t, T0, whooT, s1, s2, thudT, T1) {
-  return keyed([[T0, 300, 600], [whooT, 400, 650], [s1, 690, 790], [s2, 752, 822], [thudT - 0.12, 730, 830], [thudT, 735, 822], [thudT + 0.3, 560, 640], [T1, 360, 500]], t);
+  return keyed([[T0, 300, 600], [whooT, 400, 650], [s1, 690, 790], [s2, 752, 822], [thudT - 0.14, 770, 812], [thudT, 812, 792], [thudT + 0.3, 600, 620], [T1, 380, 500]], t);
 }
 
 function s45(g, t, F, P, S) {
@@ -933,8 +933,9 @@ function s45(g, t, F, P, S) {
     scraps(ctx, { t, t0: s1, x: back[0] - 20, y: back[1] + 30, n: 8, seed: 11, speed: 320, angle: -2.6, spread: 1.6, size: 9 });
     scraps(ctx, { t, t0: s2, x: back[0] - 10, y: back[1] - 10, n: 7, seed: 12, speed: 300, angle: 2.6, spread: 1.4, size: 8, colors: ['#2B2A26', '#2F5A3A'] });
     FX.metalSparks(ctx, back[0], back[1] + 20, { t, t0: s2, dir: -2.6, n: 14, seed: 13, spread: 1.2, speed: 520, size: 0.5 });
-    // the kick
-    if (LA && okP(LA.footR)) dustBurst(ctx, t, thudT, back[0] - 4, back[1], 46, { seed: 14, grow: 0.18, life: 0.5, alpha: 0.7, flat: 0.2, col: MURK_DUST });
+    // the kick: a star where the boot lands
+    const fk = fIn(t, thudT);
+    if (fk >= 0 && fk < 4) K.twinkle(ctx, back[0] - 10, back[1] + 10, 64 * (1 - fk / 5), { rot: 0.5, color: '#FFFFFF', glow: '#FFE6C0' });
   }
   dustBurst(ctx, t, thudT + 0.12, S45.deku[0] + 110, S45.deku[1] - 4, 70, { seed: 15, grow: 0.3, life: 0.8, alpha: 0.7, flat: 0.55, col: MURK_DUST });
   groundRing(ctx, t, thudT + 0.3, S45.deku[0] + 120, S45.deku[1], 20, 180, { dur: 0.3, width: 10, alpha: 0.6 });
@@ -945,7 +946,7 @@ function s45(g, t, F, P, S) {
   wisps(ctx, t, { seed: 452, n: 3, x: -600, y: -60, w: 1500, h: 300, r: [240, 340], alpha: 0.7 * (1 - 0.6 * burst) + 0.25, speed: 40 });
   murk(ctx, 0.85);
   FX.impactFlash(ctx, { t, t0: s1, color: '#FFFFFF', dur: 0.1, alpha: 0.3 });
-  FX.impactFlash(ctx, { t, t0: thudT, color: '#FFF0E0', dur: 0.14, alpha: 0.32 });
+  FX.impactFlash(ctx, { t, t0: thudT, color: '#FFF0E0', dur: 0.1, alpha: 0.2 });
   K.speedStreaks(ctx, { angle: 0.35, n: 22, color: '#E8E0F0', alpha: 0.32 * bell(t, s1 - 0.06, 0.15, 0.2), seed: 45, t, speed: 2800, w: SW, h: SH, thick: 4 });
   const bs = DA ? V.toScreen(DA.chest[0], DA.chest[1]) : [SW / 2, SH / 2];
   impactBW(ctx, t, s2, { at: bs, seed: 45, frames: 2, neg: [false, true], inner: 150 }, (ink) => {
