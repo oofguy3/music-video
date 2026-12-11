@@ -11,9 +11,11 @@
 //
 // Camera: cam.x / cam.y pan (px at the fighter plane; +x moves the camera right), zoom scales about the frame
 // centre, rot turns the picture clockwise (radians). A layer at parallax depth p (0 sky .. 1 fighter plane ..
-// >1 foreground) pans by p * cam and zooms by zoom^(0.25 + 0.75 p). Static layers are cached by every input
-// (view, seed, camera, options, canvas size and transform) in fixed-size device buffers, reset on every use and
-// composited 1:1 without smoothing; moving parts (smoke, fire, embers, drifting clouds) are drawn live.
+// >1 foreground) pans by p * cam and zooms by zoom^(0.25 + 0.75 p). The expensive static layer of each view
+// (buildings, street, props) is cached by every input (view, seed, camera, options, canvas size and transform) in
+// a fixed-size device buffer, reset on every use and composited 1:1 without smoothing; the sky layers are redrawn
+// (cheaper than a blit when the camera moves) and moving parts (smoke, fire, embers) are drawn live. ~10-19 ms
+// per 1080p frame with a still camera, ~14-41 ms with a moving one.
 // Pure: no Math.random, no clock, no state but those caches.
 
 import { hash01, mixHex } from '../amkit.mjs';
@@ -33,9 +35,9 @@ export const PAL = {
   sky: [[0, '#130D2C'], [0.24, '#281950'], [0.46, '#512769'], [0.62, '#8E386C'], [0.75, '#CB5251'], [0.87, '#F2803E'], [1, '#FFBE69']],
   sun: '#FFF8E2', sunRim: '#FFE7B0', rim: '#FF9F55', rimHot: '#FFC27A',
   far: '#7A4F86', farHaze: '#C97888', mid: '#46305F', midHaze: '#7A4372', near: '#231A3C', nearHaze: '#3E2C55',
-  winLit: '#FFC56A', winDark: '#1A1430', winSun: '#FFB062', winSunHi: '#FFE2A8', winBroken: '#0A0712',
+  winLit: '#FFC56A', winDark: '#1A1430', winSun: '#F4A06A', winSunHi: '#FFE2A8', winBroken: '#0A0712',
   wallL: ['#271E3E', '#2D2346', '#241B38', '#30264A'], wallR: ['#2F2549', '#372B51', '#2B2244', '#3A2D50'],
-  wallLit: ['#A2565A', '#B0605A', '#9A5260', '#B86A5E'], haze: '#83537E',
+  wallLit: ['#94505A', '#A0585A', '#8C4C5E', '#A6605C'], haze: '#83537E',
   asphalt: '#332C48', sidewalk: '#463B5C', curb: '#62567A', mark: '#968CA6', markY: '#A8834A',
   crack: '#130E1C', lip: '#5E5272', concrete: '#4E4560', concreteLit: '#B07A6E', concreteDark: '#2C2440',
   smoke: ['#211A22', '#3A2D38', '#C2684E'], cloud: ['#4A2A5E', '#6E3A6A', '#FF9E6A'],
@@ -635,7 +637,7 @@ function drawFacade(c, C, B, b) {
   // floors
   const pw0 = (C.f * 1.6) / Math.max(1, zm - C.Z0);
   if (pw0 > 2) {
-    const dark = [], sun = [], lit = [], broken = [];
+    const dark = [], sun = [], sky = [], lit = [], broken = [];
     for (let fl = 0; fl < 24; fl++) {
       const ya = 4.4 + fl * 3.4, yb = ya + 1.7;
       if (yb > B.h) break;
@@ -650,12 +652,13 @@ function drawFacade(c, C, B, b) {
         const q = [p1, P3(C, X, ya, zb), p3, P3(C, X, yb, za)];
         if (hv < 0.07) broken.push(q);
         else if (hv < 0.13) lit.push(q);
-        else (ya > litY((za + zb) / 2) ? sun : dark).push(q);
+        else if (ya > litY((za + zb) / 2)) (hv < 0.62 ? sun : sky).push(q); else dark.push(q);
       }
     }
     const fillQ = (arr, col) => { if (!arr.length) return; c.fillStyle = col; c.beginPath(); for (const q of arr) poly(c, q); c.fill(); };
     fillQ(dark, mixHex(PAL.winDark, PAL.haze, hk * 0.7));
     fillQ(sun, mixHex(PAL.winSun, PAL.haze, hk * 0.5));
+    fillQ(sky, mixHex('#6E4472', PAL.haze, hk * 0.5));
     fillQ(lit, mixHex(PAL.winLit, PAL.haze, hk * 0.4));
     fillQ(broken, PAL.winBroken);
     // ground-floor storefronts
@@ -959,10 +962,10 @@ function smokeStreetFill(ctx, cam, t, seed, C) {
       for (const [x, y, r, row] of P) if (row <= rows) { const rr = r * k; ctx.moveTo(x + ox * r + rr, y + oy * r); ctx.arc(x + ox * r, y + oy * r, rr, 0, TAU); }
       ctx.fill();
     };
-    shell('#141117', 1, 0.06, 0.1, 9);
-    shell('#29232E', 0.92, -0.03, -0.05, 9);
-    shell('#3A3241', 0.6, -0.2, -0.24, 1);
-    shell('#5E4652', 0.3, -0.36, -0.42, 0);
+    shell('#141117', 1, 0.08, 0.1, 9);
+    shell('#3A3241', 0.97, -0.1, -0.12, 9);
+    shell('#5E4652', 0.97, -0.1, -0.12, 0);
+    shell('#29232E', 0.93, 0, 0, 9);
     ctx.strokeStyle = '#141117'; ctx.lineCap = 'round';
     for (const [x, y, r, row, i] of P) {
       if (row > 2 || H(seed, i, row + 40) < 0.4) continue;
@@ -1259,9 +1262,23 @@ const VIEWS = {
 export const VIEW_NAMES = Object.keys(VIEWS);
 
 /**
- * Draw the named view filling the frame and return its anchors (in fighter-plane coordinates: draw inside
- * V.apply(ctx)). Every view returns {name, cam, apply(ctx), toScreen(x, y), toWorld(sx, sy), horizon, sun,
- * ground, front(ctx)} plus its own anchors (see the report / README of each view below).
+ * Draw the named view filling the frame and return its anchors, all in fighter-plane coordinates (draw inside
+ * V.apply(ctx); with cam = {} they are plain screen coordinates). Every view returns
+ *   {name, cam, apply(ctx), toScreen(x, y), toWorld(sx, sy), horizon, sun: [x, y], ground (the default foot line
+ *    y, null in the air), front(ctx) (its foreground layer: draw it after the fighters)}, plus:
+ * - 'wide_boulevard' | 'smoke_street' | 'crater' (a 3D street, metres: X across (road -9..9, facades at +-13.5),
+ *   Y up, Z away from the camera): vp, scaleAt(y) (rig scale for feet at y: 1000 px = 180 cm), zOf(y),
+ *   ground3(X, Z), project(X, Y, Z), faces [{side 'left' | 'right', x0, x1, at(u, Y)}] (building fronts within
+ *   80 m: a point u 0..1 along the facade, Y m up: wire anchors), lamps [{base, top, scale}], cars [{at, roof,
+ *   scale}], truck {at, top}. ground 930 (crater 900). 'crater' adds crater {x, y, rx, top, bottom, floor} and
+ *   piles [{x0, x1, y, top, x, scale}] (rubble heaps: Naoya's is piles[1]).
+ * - 'street_side' (side-on, tiles without end along x): ground 930, scale 0.3, groundAt(p) (the ground's y at
+ *   depth p), storefronts [{x0, y0, x1, y1}] (the shop windows in view).
+ * - 'rooftops': ground 668 (the main ledge), scale 0.36, ledges [{x0, x1, y, name 'west' | 'main'}],
+ *   tank {x, top, w} (the water tank's rim, to sit on).
+ * - 'sky_between' (tiles along x): ground null, scale 0.3, faces [{side, x, y0, y1}] (tower edges: 'right' is a
+ *   tower's right-hand face), anchorOn(face, y) -> [x, y] a hook point on it.
+ * - 'high_sky': ground null, scale 0.4, cityTop 850; option part {x, y, r} pushes the clouds apart there.
  */
 export function view(ctx, name, { cam = {}, t = 0, seed = 1, ...opts } = {}) {
   const fn = VIEWS[name];

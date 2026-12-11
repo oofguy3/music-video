@@ -170,7 +170,7 @@ export function hairTail(KH, spec) {
     if (k && spec.single) break;
     const s2 = sway * (1 + 0.6 * k) + (k ? 0.05 : 0);
     const R0 = ax2(root, back, off * W * 0.3, up, -off * W * 0.2);
-    const P1 = ax2(R0, back, L * 0.22, up, L * lift);
+    const P1 = ax2(R0, back, L * 0.26, up, L * lift);
     const free = [back[0] * L * 0.32 * (1 - ws), L * (0.96 - 0.15 * k) * (1 - ws)];
     const tip = [R0[0] + free[0] + wd[0] * L * 0.95 * ws * lk + s2 * L * (ws > 0.2 ? -wd[1] : 1), R0[1] + free[1] + wd[1] * L * 0.95 * ws * lk + s2 * L * (ws > 0.2 ? wd[0] : 0) * 0.6];
     const P2 = [lerp(P1[0], tip[0], 0.55) + back[0] * L * 0.12, lerp(P1[1], tip[1], 0.45) + L * 0.06 * (1 - ws)];
@@ -304,7 +304,7 @@ function handleProp(K, side, Hd, HF) {
   const rev = grip === 'reverse';
   const state = pick(o['blade' + side], o.blades, p['blade' + side], p.blades, 'ok');
   const d = HF.d, n = HF.n, hs = Hd.hs;
-  let ax = rev ? nrm(ax2([0, 0], d, -0.86, n, -0.5)) : nrm(ax2([0, 0], d, 0.3, n, 0.95));
+  let ax = rev ? nrm(ax2([0, 0], d, -0.94, n, -0.34)) : nrm(ax2([0, 0], d, 0.3, n, 0.95));
   const ga = p['ga' + side] || 0;
   if (ga) ax = rot2(ax, ga * K.fc);
   const g0 = HF.o;
@@ -331,20 +331,19 @@ function handleProp(K, side, Hd, HF) {
     let poly;
     if (broken) {
       const jag = [];
-      for (let i = 0; i <= 5; i++) { const t2 = lerp(8, -7, i / 5); jag.push(B(Lb + (i % 2 ? -9 : 7) + 4 * hsgn(K.D.seed, i, side === 'R' ? 3 : 4), t2, 1)); }
-      poly = [B(0, -7, 1), ...jag.slice().reverse(), B(0, 8.5, 1)];
-      poly = [B(0, -7, 1), B(Lb, -7, 1), ...jag.slice(1), B(0, 8.5, 1)];
-    } else poly = [B(0, -7, 1), B(L, -6.5, 1), B(L - 44, 7.5, 1), B(0, 8.5, 1)];
+      for (let i = 0; i <= 5; i++) { const t2 = lerp(10, -9, i / 5); jag.push(B(Lb + (i % 2 ? -9 : 7) + 4 * hsgn(K.D.seed, i, side === 'R' ? 3 : 4), t2, 1)); }
+      poly = [B(0, -9, 1), B(Lb, -9, 1), ...jag.slice(1), B(0, 11, 1)];
+    } else poly = [B(0, -9, 1), B(L, -8.5, 1), B(L - 52, 10, 1), B(0, 11, 1)];
     const gB = K.group(z - 0.012, 'blade' + side);
-    gB.ow = 0.5;
+    gB.ow = 0.62;
     K.part(gB, poly, {
       fill: C.steel, shade: C.steelShade, sh: 3.5, rimW: 1.5, rim: C.glint,
       details: (R2) => {
-        R2.ink([B(8, -3.5), B(Lb - (broken ? 6 : 10), -3.2)], R2.fw * 1.1, 0.1, 0.4, C.steelSpine);
-        if (!R2.flat) R2.ink([B(24, 4.5), B(Math.min(Lb - 20, L - 60), 4)], R2.iw * 1.1, 0.4, 0.6, C.glint);
+        R2.ink([B(8, -4.5), B(Lb - (broken ? 6 : 12), -4.2)], R2.fw * 1.3, 0.1, 0.4, C.steelSpine);
+        if (!R2.flat) R2.ink([B(24, 6), B(Math.min(Lb - 20, L - 70), 5.5)], R2.iw * 1.2, 0.4, 0.6, C.glint);
       },
     });
-    K.anchors['blade' + side] = [base, broken ? B(Lb, 0) : B(L, -6.5)];
+    K.anchors['blade' + side] = [base, broken ? B(Lb, 0) : B(L, -8.5)];
   }
   // the handle: grip shaft through the fist, a guard plate at the blade end, a brass pommel cap
   const gH = K.group(z - 0.008, 'handle' + side);
@@ -705,7 +704,7 @@ const TEAM_POSES = {
     sR: 1.95, eR: 0.15, sL: -1.85, eL: 0.25, hR: 1.2, kR: 1.6, aR: 0.6, hL: 0.2, kL: 1.3, aL: 0.6, ftR: 0.7, ftL: 0.7, windX: -1, expr: 'shout' }),
   // diving in, both blades crossing in front
   xSlash: G2({ air: 1, lift: 60, rot: 0.5, turn: 0.55, lean: 0.25, head: -0.3, headTurn: 0.6,
-    sR: 1.7, eR: 0.85, wR: 0.25, sL: 1.5, eL: 1.05, wL: 0.25, zL: [-1, 1.2, 1.2], hR: 0.5, kR: 1.2, aR: 0.6, hL: 0.1, kL: 0.9, aL: 0.6, ftR: 0.8, ftL: 0.8,
+    sR: 1.7, eR: 0.85, wR: 0.25, sL: 1.5, eL: 1.05, wL: 0.25, zL: [-1, 1.2, 1.2], gaR: 0.45, gaL: -0.55, hR: 0.5, kR: 1.2, aR: 0.6, hL: 0.1, kL: 0.9, aL: 0.6, ftR: 0.8, ftL: 0.8,
     windY: -0.8, windX: -0.6, expr: 'shout' }),
   // the spin attack: body horizontal, arms out, blades out (shots set rot to spin it)
   spin: G2({ air: 1, lift: 120, rot: 1.45, turn: 0.25, lean: 0, head: 0.1, headTurn: 0.4,
@@ -713,7 +712,7 @@ const TEAM_POSES = {
     gaR: 1.3, gaL: 1.3, windX: -0.6, expr: 'focused' }),
   // blades crossed in front
   bladeBlock: G2({ turn: 0.6, lean: 0.12, head: 0.12, headTurn: 0.55,
-    sR: 1.35, eR: 1.55, wR: -0.2, sL: 1.55, eL: 1.35, wL: -0.2, zL: [-1, 1.1, 1.1], hL: 0.45, kL: 0.55, ftL: 0.9, hR: -0.4, kR: 0.45, aR: 0.3, ftR: 0.7, expr: 'focused' }),
+    sR: 1.35, eR: 1.55, wR: -0.2, sL: 1.55, eL: 1.35, wL: -0.2, zL: [-1, 1.1, 1.1], gaR: 0.5, gaL: -0.5, hL: 0.45, kL: 0.55, ftL: 0.9, hR: -0.4, kR: 0.45, aR: 0.3, ftR: 0.7, expr: 'focused' }),
   // one knee down, slamming the handles into the thigh holsters
   reload: () => {
     const p = { ...BASE, handR: 'grip', handL: 'grip', turn: 0.62, lean: 0.3, bend: 0.12, head: 0.22, headTurn: 0.55, lookY: 0.35,
@@ -809,14 +808,15 @@ const WREN = {
     if (stage === 'pre') { if (scarfUp(KH.K)) KH.mouthHidden = true; return; }
     if (scarfUp(KH.K)) scarfMuffle(KH);
   },
-  headExtras: (KH) => hairTail(KH, { a: 150, y: -0.78, rel: 0.06, len: 2.5, w: 0.5, lift: 0.32, z: -0.76, seed: 5, tie: 'scarf' }),
+  headExtras: (KH) => hairTail(KH, { a: 150, y: -0.7, rel: 0.06, len: 2.4, w: 0.5, lift: 0.08, z: -0.76, seed: 5, tie: 'scarf' }),
   faceOver: (KH, E) => { faceDirt(KH); sweatDrops(KH, Math.max(E.sweat || 0, KH.opts.sweat || 0)); },
   bust: (K, KB) => { teamBust(K, KB); wrenBustScarf(K, KB); },
   poseTweaks: {
     stance: { handR: 'grip', handL: 'grip', expr: 'determined' },
     idle: { handR: 'grip', handL: 'grip' },
     bladeStance: { sR: 0.9, eR: 1.2, wR: 0.9, sL: 1.45, eL: 0.7, wL: 0.8, expr: 'determined' },
-    bladeBlock: { wR: 0.6, wL: 0.6, expr: 'determined' },
+    bladeBlock: { wR: 0.2, wL: 0.2, gaR: -0.8, gaL: 0.75, expr: 'determined' },
+    xSlash: { gaR: -0.7, gaL: 0.6 },
     perch: { wR: 0.7, wL: 0.7, expr: 'determined' },
     odmSwing: { expr: 'determined' },
     odmLaunch: { expr: 'determined' },

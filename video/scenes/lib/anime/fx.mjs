@@ -190,7 +190,7 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
     const gI = dt < K.flash ? 1 : 0.85 * (1 - smooth(u / 0.7));
     if (gI > 0.01) {
       ctx.globalCompositeOperation = 'lighter';
-      const R = r * (2.2 + 0.9 * u);
+      const R = r * (1.9 + 0.7 * u);
       const g = ctx.createRadialGradient(x, cy, 0, x, cy, R);
       g.addColorStop(0, rgba('#FFD98A', 0.75 * gI)); g.addColorStop(0.28, rgba('#FF8A2A', 0.4 * gI)); g.addColorStop(1, rgba('#FF5A00', 0));
       ctx.fillStyle = g;
@@ -256,9 +256,10 @@ export function explosion(ctx, x, y, r, { t = 0, t0 = 0, seed = 1, size = 'blast
     ctx.fill();
   }
   if (u < 0.32) {
-    const cu = 1 - u / 0.32;
+    const cu = (1 - u / 0.32) ** 0.7;
     ctx.beginPath();
-    for (const [px, py, pr, d] of P) if (d < 0.55) circ(ctx, lerp(px, cx, 0.45), lerp(py, cy, 0.45), pr * 0.72 * cu);
+    circ(ctx, cx, cy, r * E * 0.42 * cu);
+    for (const [px, py, pr, d] of P) if (d < 0.5) circ(ctx, lerp(px, cx, 0.55), lerp(py, cy, 0.55), pr * 0.62 * cu);
     ctx.fillStyle = u < 0.1 ? '#FFFFFF' : '#FFF8DC';
     ctx.fill();
   }
@@ -399,18 +400,13 @@ export function apBeam(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, width = 70, charge 
   }
   const sm = dt - hold;
   if (sm > 0) {
-    const a = 1 - smooth(sm / (fade + 0.7));
-    const n = Math.max(6, Math.round(L / (width * 0.38)));
-    for (let pass = 0; pass < 2; pass++) {
+    const a = 1 - smooth(sm / (fade + 0.7)), n = Math.max(6, Math.round(L / (width * 0.5))), pts = [];
+    for (let k = 0; k <= n; k++) pts.push([(k / n) * L, Math.sin(k * 0.9 + sm * 2.5) * width * 0.16 - sm * (30 + 26 * H(sd, k, 121))]);
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    for (const [colr, lw, dy] of [['#4E4246', 0.62, 0], ['#7E655E', 0.26, -0.15]]) {
       ctx.beginPath();
-      for (let k = 0; k < n; k++) {
-        const xx = ((k + 0.5) / n) * L, pr = width * (0.3 + 0.3 * smooth(sm / 0.6)) * (0.7 + 0.6 * H(sd, k, 120));
-        const yy = Math.sin(k * 1.3 + sm * 2) * width * 0.15 - sm * (30 + 30 * H(sd, k, 121));
-        if (pass === 0) circ(ctx, xx, yy, pr); else if (k % 2 === 0) circ(ctx, xx - pr * 0.25, yy - pr * 0.28, pr * 0.5);
-      }
-      ctx.fillStyle = pass === 0 ? '#5A4C50' : '#8A6E66';
-      ctx.globalAlpha = A0 * a * 0.75;
-      ctx.fill();
+      pts.forEach(([xx, yy], k) => (k ? ctx.lineTo(xx, yy + dy * width) : ctx.moveTo(xx, yy + dy * width)));
+      ctx.strokeStyle = colr; ctx.lineWidth = width * lw * (0.6 + 0.6 * smooth(sm / 0.6)); ctx.globalAlpha = A0 * a * 0.8; ctx.stroke();
     }
   }
   ctx.restore();
@@ -426,7 +422,7 @@ export function apBeam(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, width = 70, charge 
  * part 'back' | 'front' | 'all': the half behind or in front of Bakugo (pops and the detonation come with
  * 'front' and 'all').
  */
-export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, part = 'all', alpha = 1, h = null, turns = 1.3, ribbons = 3 } = {}) {
+export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, part = 'all', alpha = 1, h = null, turns = 1.3, ribbons = 4 } = {}) {
   const dt = t - t0;
   if (dt < 0 || alpha <= 0.002) return;
   const sd = seedOf(seed, 307), bo = boil(t), det = dt - detT;
@@ -452,8 +448,8 @@ export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, 
     };
     const fireB = [], smokeB = [];
     for (let k = 0; k < ribbons; k++) {
-      fireB.push(band((k / ribbons) * TAU + H(sd, k, 1) * 0.4, 0.13, 1, 1));
-      smokeB.push(band(((k + 0.5) / ribbons) * TAU + H(sd, k, 2) * 0.4, 0.17, 1.1, 0.93));
+      fireB.push(band((k / ribbons) * TAU + H(sd, k, 1) * 0.4, 0.17, 1, 1));
+      smokeB.push(band(((k + 0.5) / ribbons) * TAU + H(sd, k, 2) * 0.4, 0.2, 1.1, 0.93));
     }
     const addRuns = (P, front, k, dy = 0) => {
       const emit = (a, e) => {
@@ -485,6 +481,10 @@ export function howitzer(ctx, cx, cy, r, { t = 0, t0 = 0, seed = 5, detT = 2.0, 
     for (const front of passes) {
       ctx.globalAlpha = A0 * vanish;
       if (!front) {
+        ctx.beginPath();
+        for (let i = 0; i <= 20; i++) ctx.lineTo(cx - Rf(i / 20) * 1.05, cy - hh + (2 * hh * i) / 20);
+        for (let i = 20; i >= 0; i--) ctx.lineTo(cx + Rf(i / 20) * 1.05, cy - hh + (2 * hh * i) / 20);
+        ctx.closePath(); ctx.fillStyle = rgba('#3A2A2C', 0.5 * build); ctx.fill();
         ctx.globalCompositeOperation = 'lighter';
         glowDisc(ctx, cx, cy, r * (1.3 + 0.9 * build), '#FF8A2A', 0.55 * build);
         ctx.globalCompositeOperation = 'source-over';
@@ -880,13 +880,15 @@ export function smokescreen(ctx, { t = 0, t0 = 0, cx = 960, cy = 640, w = 1700, 
     if (fu > 0) { c.fillStyle = colors[1]; c.beginPath(); c.ellipse(cx, cy, w * 0.46 * fu, h * 0.42 * fu, 0, 0, TAU); c.fill(); }
     const shell = (col, k, o, minLit) => {
       c.beginPath();
-      for (const [px, py, pr, , lx, ly, lit] of items) if (lit >= minLit) circ(c, px + lx * pr * o, py + ly * pr * o, pr * k * (minLit > 0.4 ? lit : 1));
+      for (const [px, py, pr, , lx, ly, lit] of items) if (lit >= minLit) circ(c, px + lx * pr * o, py + ly * pr * o, pr * k);
       c.fillStyle = col; c.fill();
     };
-    shell(colors[0], 1, -0.1, -1);
-    shell(colors[1], 0.9, 0.05, -1);
-    shell(colors[2], 0.62, 0.24, 0.2);
-    shell(colors[3], 0.34, 0.44, 0.45);
+    // rims: a shadow shell away from the light, a lit shell towards it (warmer on the upper puffs), then the
+    // body on top, so only the outer edges keep their light and shade
+    shell(colors[0], 1, -0.12, -1);
+    shell(colors[2], 0.97, 0.13, -1);
+    shell(colors[3], 0.97, 0.13, 0.35);
+    shell(colors[1], 0.94, 0, -1);
     c.strokeStyle = colors[0]; c.lineCap = 'round';
     for (const [px, py, pr, i, lx, ly] of items) {
       if (H(sd, i, 9) < 0.55) continue;
@@ -1028,7 +1030,7 @@ export function odmWire(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, slack = 0, speed =
 }
 
 /** A white ODM gas burst from the nozzle (x, y) along dir (radians), fired at t0: a jet of puffs that slows, swells and fades by dur (0.8 s). */
-export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1.3, alpha = 1, dur = 0.8, n = 12 } = {}) {
+export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1, alpha = 1, dur = 0.8, n = 12 } = {}) {
   const dt = t - t0;
   if (dt < 0 || dt > dur || alpha <= 0.002) return;
   const sd = seedOf(seed, 901);
@@ -1047,9 +1049,9 @@ export function gasPuff(ctx, x, y, { t = 0, t0 = 0, dir = 0, seed = 1, size = 1.
   for (let i = 0; i < n; i++) {
     const a = dt - 0.09 * H(sd, i, 1);
     if (a <= 0) continue;
-    const ang = dir + S(sd, i, 2) * 0.55, v = 1300 * size * (0.5 + 0.5 * H(sd, i, 3)), kd = 6;
+    const ang = dir + S(sd, i, 2) * 0.38, v = 1500 * size * (0.35 + 0.65 * H(sd, i, 5)) * (0.5 + 0.5 * H(sd, i, 3)), kd = 6;
     const d = (v * (1 - Math.exp(-kd * a))) / kd;
-    P.push([x + Math.cos(ang) * d, y + Math.sin(ang) * d - 40 * a * a, size * (10 + 44 * easeOut(a / 0.35)) * (0.7 + 0.5 * H(sd, i, 4)), 1 - smooth((a - 0.12) / (dur - 0.2))]);
+    P.push([x + Math.cos(ang) * d, y + Math.sin(ang) * d - 40 * a * a, size * (8 + 30 * easeOut(a / 0.35)) * (0.6 + 0.6 * H(sd, i, 4)), (1 - smooth((a - 0.1) / (dur - 0.2))) * 0.8]);
   }
   for (const [px, py, pr, al] of P) {
     ctx.globalAlpha = A0 * al * 0.9;
@@ -1240,20 +1242,23 @@ export function thunderSpear(ctx, x0, y0, x1, y1, { t = 0, t0 = 0, blastT = null
 
 // ------------------------------------------------------------------------------ Naoya: film and cels
 
-function celStatic(ctx, x, y, w, h, b, tint) {
+function celStatic(ctx, x, y, w, h, b, tint, holes = true) {
   ctx.fillStyle = rgba(tint, 0.3); ctx.fillRect(x, y, w, h);
+  if (holes) {
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
   ctx.fillStyle = 'rgba(255,255,255,0.17)';
   ctx.beginPath(); ctx.moveTo(x + w * 0.12, y); ctx.lineTo(x + w * 0.34, y); ctx.lineTo(x + w * 0.1, y + h); ctx.lineTo(x - w * 0.12, y + h); ctx.closePath(); ctx.fill();
   ctx.beginPath(); ctx.moveTo(x + w * 0.4, y); ctx.lineTo(x + w * 0.45, y); ctx.lineTo(x + w * 0.21, y + h); ctx.lineTo(x + w * 0.16, y + h); ctx.closePath(); ctx.fill();
   ctx.restore();
+  }
   ctx.beginPath(); ctx.rect(x - b, y - b, w + 2 * b, h + 2 * b); ctx.rect(x, y, w, h);
   ctx.fillStyle = '#0B0B10'; ctx.fill('evenodd');
   const l1 = Math.max(3, b * 0.16), l2 = Math.max(2, b * 0.1);
   ctx.strokeStyle = '#FFFFFF';
   ctx.lineWidth = l1; ctx.strokeRect(x + l1 / 2, y + l1 / 2, w - l1, h - l1);
   ctx.lineWidth = l2; ctx.strokeRect(x - b + l2 / 2, y - b + l2 / 2, w + 2 * b - l2, h + 2 * b - l2);
+  if (!holes) return;
   const hw = b * 0.42, hh = b * 0.3, pitch = b * 0.74;
   ctx.fillStyle = '#EAF9FF';
   ctx.beginPath();
@@ -1297,7 +1302,7 @@ export function celFrame(ctx, { x, y, w, h }, { t = 0, t0 = 0, shatterT = null, 
   const tau = t - shatterT;
   if (tau > 0.95) { ctx.restore(); return { state: 'gone' }; }
   const [hx, hy] = hit ? xy(hit) : [x + w / 2, y + h / 2];
-  const X0 = x - b, Y0 = y - b, Wt = w + 2 * b, Ht = h + 2 * b, cols = 5, rows = 4;
+  const X0 = x - b, Y0 = y - b, Wt = w + 2 * b, Ht = h + 2 * b, cols = 4, rows = 3, tm = Math.max(0, tau - 0.06);
   const V = [];
   for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) {
     const edge = i === 0 || j === 0 || i === cols || j === rows;
@@ -1314,14 +1319,22 @@ export function celFrame(ctx, { x, y, w, h }, { t = 0, t0 = 0, shatterT = null, 
     let vx = gx - hx, vy = gy - hy;
     const l = Math.hypot(vx, vy) || 1; vx /= l; vy /= l;
     const sp = 380 + 600 * H(sd, k, 51);
-    const px = gx + (vx * sp + S(sd, k, 52) * 150) * tau, py = gy + (vy * sp - 250) * tau + 0.5 * 1900 * tau * tau;
-    const rot = S(sd, k, 53) * 3.5 * tau;
+    const px = gx + (vx * sp + S(sd, k, 52) * 150) * tm, py = gy + (vy * sp - 250) * tm + 0.5 * 1900 * tm * tm;
+    const rot = S(sd, k, 53) * 3.5 * tm;
     ctx.save();
     ctx.globalAlpha = A0 * fa;
     ctx.translate(px, py); ctx.rotate(rot); ctx.translate(-gx, -gy);
     ctx.beginPath(); ctx.moveTo(tr[0][0], tr[0][1]); ctx.lineTo(tr[1][0], tr[1][1]); ctx.lineTo(tr[2][0], tr[2][1]); ctx.closePath();
-    ctx.save(); ctx.clip(); celStatic(ctx, x, y, w, h, b, tint); ctx.restore();
-    ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5; ctx.lineJoin = 'miter'; ctx.stroke();
+    if (tau >= 0.06) { ctx.fillStyle = rgba(tint, 0.55); ctx.fill(); }
+    ctx.save(); ctx.clip(); celStatic(ctx, x, y, w, h, b, tint, tau < 0.06); ctx.restore();
+    ctx.lineJoin = 'miter';
+    if (tau < 0.06) { ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.stroke(); }
+    else {
+      let e = 0, best = -1;
+      for (let i = 0; i < 3; i++) { const P0 = tr[i], P1 = tr[(i + 1) % 3], l = Math.hypot(P1[0] - P0[0], P1[1] - P0[1]); if (l > best) { best = l; e = i; } }
+      ctx.strokeStyle = 'rgba(255,255,255,0.35)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(tr[e][0], tr[e][1]); ctx.lineTo(tr[(e + 1) % 3][0], tr[(e + 1) % 3][1]); ctx.stroke();
+    }
     ctx.restore();
   });
   if (tau < 0.18) {
